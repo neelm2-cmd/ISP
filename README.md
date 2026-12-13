@@ -21,7 +21,7 @@ We are currently researching three finance-focused agent concepts. Our final pro
 | :--- | :--- | :--- | :--- |
 | **1** | **Gold Investment & Purchase Advisory** | Compares physical gold (24K/22K/18K), Gold ETFs, and digital gold by factoring in live rates, making charges, GST, and macro trends to guide buy/hold decisions. | Live gold price APIs (XAU/INR & city-wise rates), Python for cost & tax calculations |
 | **2** | **Crypto Agent Trader** | Monitors crypto pairs 24/7, evaluates technical indicators and sentiment against strict risk rules, executes simulated paper trades, and logs a rationale for every trade. | Alpaca Paper Trading API, Python for indicators & hard-coded risk guardrails |
-| **3** | **Personal Financial Activity Hub** | Consolidates bank, UPI, and card statements to auto-categorize spending, flag recurring leaks/subscriptions, track budgets, and answer natural-language cash flow queries. | Claude PDF/CSV parsing, Python + local SQLite ledger for deterministic math |
+| **3** | **Personal Financial Activity Hub (MoneyTrail)** | Consolidates bank, UPI, and card statements to auto-categorize spending, find any transaction, flag upcoming bills and forgotten subscriptions, keep every record, build a yearly income statement, and guide the user through income-tax filings (advance tax, AIS check, ITR, e-verification). | Claude PDF/CSV parsing, Account Aggregator data (with consent), Python + local SQLite ledger for deterministic tax math |
 
 ---
 
@@ -35,9 +35,16 @@ We are currently researching three finance-focused agent concepts. Our final pro
 * **Problem:** Crypto markets operate 24/7 with high volatility, making manual tracking difficult and prone to emotional trading errors.
 * **Agent Workflow:** Fetches live market data, checks predefined technical and risk rules, places simulated buy/sell orders via a paper-trading API, and maintains a structured trade journal explaining each action.
 
-#### 3. Personal Financial Activity Hub
-* **Problem:** Managing multiple bank accounts, UPI transactions, credit cards, and investments makes it hard to get a unified view of monthly cash flow and spending habits.
-* **Agent Workflow:** Ingests exported statements (CSV/PDF), categorizes transactions, identifies unusual charges or unused subscriptions, tracks savings goals, and provides interactive financial summaries.
+#### 3. Personal Financial Activity Hub (MoneyTrail)
+* **Problem:** Managing multiple bank accounts, UPI transactions, credit cards, and investments makes it hard to get a unified view of monthly cash flow and spending habits. Once a year, the same data has to be rebuilt for income tax, often with a paid CA.
+* **What it does:** One view of every account; search any transaction; alerts for upcoming bills and forgotten subscriptions; all records kept; a yearly income statement; and a tax filing guide with a running tax estimate and deadline reminders.
+* **Tax filings it guides (salaried, ITR-1/ITR-2):** Form 124 (was 12BB) to the employer, Form 121 (was 15G/15H), advance tax, AIS check and feedback, ITR filing and e-verification, and belated, revised or updated returns. Business income, F&O, crypto, foreign assets and GST are referred to a CA.
+* **Agent Workflow:** Four agents, one job each:
+  1. **Intake:** reads statements, receipts, Form 16 and AIS into one ledger.
+  2. **Categorise:** sorts spending, finds bills and subscriptions, tags tax items.
+  3. **Records & Tax:** builds the income statement, tax estimate (coded rules, not the LLM) and filing deadlines.
+  4. **Communicate:** sends alerts, answers questions and prepares review packs.
+* **Human control:** The user confirms categories and AIS mismatches. Agents never pay bills, cancel subscriptions, file, e-verify, pay tax or move money, and never hold portal passwords or OTPs.
 
 ---
 
