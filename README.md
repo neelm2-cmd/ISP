@@ -60,7 +60,39 @@ We are currently researching three finance-focused agent concepts. Our final pro
 - [x] Activate Claude Pro subscription
 - [x] Initialize GitHub repository & add `README.md`
 - [x] Research 3 finance-domain agent ideas
-- [ ] Lock final agent concept (End of Session 2)
-- [ ] Build MVP & integrate live data/tools
+- [x] Lock final agent concept: **MoneyTrail** ([deck](docs/MoneyTrail_PPT.pdf), [spec](docs/SPEC.md))
+- [x] Build v1 of the four agents (CLI, sample data, tests)
+- [ ] Integrate live data (Account Aggregator, Form 16)
 - [ ] Test, evaluate, and prepare final demo
-- [ ] 
+
+---
+
+## MoneyTrail v1: run it
+
+Four agents, one job each, sharing one local ledger (`moneytrail.db`):
+
+| Agent | Code | Job |
+| :--- | :--- | :--- |
+| 1 · Intake | `moneytrail/intake.py` | Reads statements (CSV, or PDF with Claude) and AIS into the ledger; unclear lines go to you |
+| 2 · Categorise | `moneytrail/categorise.py` | Suggests categories and tax tags, finds bills and subscriptions |
+| 3 · Records & Tax | `moneytrail/records_tax.py` | Income statement, new-regime tax estimate, AIS mismatches, deadlines. Fixed code, no AI |
+| 4 · Communicate | `moneytrail/communicate.py` | Alerts, search ("What did I pay the electrician in March?"), review pack. Cannot change any number |
+
+Needs Python 3.10+. Works with no API key (rules only). For Claude features: `pip install -r requirements.txt`, then `ant auth login` and `export MONEYTRAIL_AI=1`, or set `ANTHROPIC_API_KEY`.
+
+```bash
+python -m moneytrail import sample_data/hdfc_savings_sample.csv --account "HDFC savings"
+python -m moneytrail import-ais sample_data/ais_sample.csv
+python -m moneytrail categorise
+python -m moneytrail review          # check the suggestions
+python -m moneytrail confirm         # or: fix <id> <Category> --tag <tax_tag>
+python -m moneytrail recurring
+python -m moneytrail tax
+python -m moneytrail --today 2026-12-02 alerts
+python -m moneytrail ask "What did I pay the electrician in March?"
+python -m moneytrail pack --out review_pack.md
+python -m unittest discover tests
+```
+
+Sample data is fake. Never commit real statements.
+

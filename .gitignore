@@ -1,0 +1,4 @@
+*.db
+review_pack.md
+__pycache__/
+.venv/

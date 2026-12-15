@@ -1,0 +1,139 @@
+"""Agent 3 - Records & Tax: income statement, tax estimate, deadlines.
+
+Fixed code only: no AI model, no internet. Uses confirmed ledger lines and AIS.
+When tax law changes, only this file changes.
+
+Scope (version one): salaried person, new tax regime, ITR-1/ITR-2. Business income,
+F&O, crypto, foreign assets and income above Rs 50 lakh (surcharge) are referred to a CA.
+"""
+from datetime import date
+
+from .ledger import fy_bounds
+
+# New regime slabs for tax year 2026-27 (Income-tax Act, 2025; same as Finance Act 2025).
+# shortcut: one year's rules hard-coded, add a table per year when the next budget changes them.
+SLABS = [(400_000, 0.00), (800_000, 0.05), (1_200_000, 0.10), (1_600_000, 0.15),
+         (2_000_000, 0.20), (2_400_000, 0.25), (float("inf"), 0.30)]
+STANDARD_DEDUCTION = 75_000
+REBATE_LIMIT = 1_200_000      # no tax up to this taxable income (rebate, with marginal relief above it)
+CESS = 0.04
+ADVANCE_TAX_THRESHOLD = 10_000
+CA_REFERRAL_INCOME = 5_000_000
+MISMATCH_TOLERANCE = 100
+
+
+def slab_tax(taxable):
+    tax, lower = 0.0, 0
+    for upper, rate in SLABS:
+        if taxable > lower:
+            tax += (min(taxable, upper) - lower) * rate
+        lower = upper
+    return tax
+
+
+def tax_new_regime(gross_salary, other_income):
+    """Total tax (with 4% cess) for the year. Returns a dict that shows each step."""
+    std = min(STANDARD_DEDUCTION, gross_salary)
+    taxable = max(0.0, gross_salary - std + other_income)
+    before_rebate = slab_tax(taxable)
+    if taxable <= REBATE_LIMIT:
+        after_rebate = 0.0
+    else:
+        # marginal relief: tax may not exceed the income above the rebate limit
+        after_rebate = min(before_rebate, taxable - REBATE_LIMIT)
+    total = round(after_rebate * (1 + CESS))
+    return {"gross_salary": gross_salary, "standard_deduction": std, "other_income": other_income,
+            "taxable_income": taxable, "slab_tax": round(before_rebate), "after_rebate": round(after_rebate),
+            "cess": round(after_rebate * CESS), "total_tax": total}
+
+
+def income_statement(db, fy):
+    start, end = fy_bounds(fy)
+    rows = db.execute(
+        "SELECT tax_tag, SUM(amount) total, COUNT(*) n, GROUP_CONCAT(source_file || ' ' || source_ref, '; ') refs "
+        "FROM txns WHERE status='confirmed' AND date BETWEEN ? AND ? AND tax_tag LIKE 'income:%' GROUP BY tax_tag",
+        (start, end),
+    ).fetchall()
+    deductions = db.execute(
+        "SELECT tax_tag, -SUM(amount) total, COUNT(*) n FROM txns "
+        "WHERE status='confirmed' AND date BETWEEN ? AND ? AND tax_tag LIKE 'deduction:%' GROUP BY tax_tag",
+        (start, end),
+    ).fetchall()
+    spend = db.execute(
+        "SELECT category, -SUM(amount) total FROM txns WHERE status='confirmed' AND amount < 0 "
+        "AND date BETWEEN ? AND ? GROUP BY category ORDER BY total DESC",
+        (start, end),
+    ).fetchall()
+    unconfirmed = db.execute(
+        "SELECT COUNT(*) FROM txns WHERE status!='confirmed' AND date BETWEEN ? AND ?", (start, end)
+    ).fetchone()[0]
+    return {
+        "fy": fy,
+        "income": {r["tax_tag"].split(":")[1]: {"total": r["total"], "lines": r["n"], "sources": r["refs"]} for r in rows},
+        "deductions_seen": {r["tax_tag"].split(":")[1]: {"total": r["total"], "lines": r["n"]} for r in deductions},
+        "spending": {r["category"]: r["total"] for r in spend},
+        "unconfirmed_lines": unconfirmed,
+    }
+
+
+def ais_totals(db, fy):
+    return {r["info_type"]: r["total"] for r in
+            db.execute("SELECT info_type, SUM(amount) total FROM ais WHERE fy=? GROUP BY info_type", (fy,))}
+
+
+def ais_mismatches(statement, ais):
+    """AIS entries that do not match the user's own records."""
+    out = []
+    for kind in ("interest", "dividend", "rent"):
+        mine = statement["income"].get(kind, {}).get("total", 0.0)
+        theirs = ais.get(kind, 0.0)
+        if abs(mine - theirs) > MISMATCH_TOLERANCE:
+            out.append({"type": kind, "your_records": mine, "ais": theirs, "difference": round(theirs - mine, 2)})
+    if "salary" in ais:
+        net_in_bank = statement["income"].get("salary", {}).get("total", 0.0)
+        expected_net = ais["salary"] - ais.get("tds", 0.0)
+        if net_in_bank < expected_net * 0.85:  # PF and other payroll deductions explain a small gap
+            out.append({"type": "salary", "your_records": net_in_bank, "ais": ais["salary"],
+                        "difference": round(expected_net - net_in_bank, 2),
+                        "note": "bank credits are well below AIS salary minus TDS - check Form 16"})
+    return out
+
+
+def deadlines(fy, tax_due_after_tds):
+    start = int(fy[:4])
+    items = []
+    if tax_due_after_tds >= ADVANCE_TAX_THRESHOLD:
+        for d, pct in ((date(start, 6, 15), 15), (date(start, 9, 15), 45), (date(start, 12, 15), 75), (date(start + 1, 3, 15), 100)):
+            items.append({"date": d.isoformat(), "what": f"Advance tax: {pct}% paid by now",
+                          "amount_cumulative": round(tax_due_after_tds * pct / 100)})
+    items += [
+        {"date": date(start + 1, 7, 31).isoformat(), "what": "ITR-1/ITR-2 due (e-verify within 30 days of filing)"},
+        {"date": date(start + 1, 12, 31).isoformat(), "what": "Last date for belated return"},
+    ]
+    return items
+
+
+def run(db, fy):
+    st = income_statement(db, fy)
+    ais = ais_totals(db, fy)
+    # Bank salary is net pay; AIS (from Form 16 / 24Q) has gross salary, so prefer it.
+    salary_to_date = ais.get("salary", st["income"].get("salary", {}).get("total", 0.0))
+    # Mid-year, project salary to 12 months from the months actually paid so far.
+    start, end = fy_bounds(fy)
+    months_paid = db.execute(
+        "SELECT COUNT(DISTINCT substr(date, 1, 7)) FROM txns WHERE status='confirmed' "
+        "AND tax_tag='income:salary' AND date BETWEEN ? AND ?", (start, end)).fetchone()[0]
+    months_paid = min(max(months_paid, 1), 12)
+    gross_salary = salary_to_date * 12 / months_paid
+    other = sum(st["income"].get(k, {}).get("total", 0.0) for k in ("interest", "dividend", "rent"))
+    tax = tax_new_regime(gross_salary, other)
+    tds = ais.get("tds", 0.0)
+    tax["salary_source"] = ("AIS (gross)" if "salary" in ais else "bank credits (net pay - add AIS for gross)") + (
+        f", {months_paid} months paid so far, projected to 12" if months_paid < 12 else "")
+    tax["tds_already_paid"] = tds
+    tax["balance_due"] = max(0, tax["total_tax"] - tds)
+    refer = []
+    if tax["taxable_income"] > CA_REFERRAL_INCOME:
+        refer.append("Income above Rs 50 lakh: surcharge applies, not covered in version one")
+    return {"statement": st, "ais": ais, "tax": tax, "mismatches": ais_mismatches(st, ais),
+            "deadlines": deadlines(fy, tax["balance_due"]), "refer_to_ca": refer}
