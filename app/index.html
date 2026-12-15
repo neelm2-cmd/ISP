@@ -92,6 +92,7 @@ td select{min-height:36px;padding:2px 6px;font-size:15px;max-width:150px}
 .pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid var(--rule);color:var(--mute);white-space:nowrap}
 .pill.ok{border-color:var(--ok);color:var(--ok)}.pill.chk{border-color:var(--acc);color:var(--acc);font-weight:600}
 .fq{display:grid;gap:10px;margin:10px 0}.fq fieldset{border:1px solid var(--rule);border-radius:8px;padding:8px 12px;margin:0}.fq legend{font-size:15px;padding:0 4px}.fq label{margin-right:18px;font-size:15px;display:inline-flex;align-items:center;gap:6px;min-height:36px}.fq input[type=radio]{min-height:0;width:18px;height:18px;margin:0}
+input[type=checkbox]{min-height:0;width:18px;height:18px;margin:0;padding:0;flex:none}#prep label{display:flex;align-items:center;gap:8px;min-height:36px;font-size:15px}#prep .row label{display:inline-flex}
 #itemsBody button{min-height:36px;padding:4px 12px;font-size:14px}
 .pill.ai{border-color:var(--acc2);color:var(--acc2)}.pill.you{border-color:var(--ok);color:var(--ok)}
 .cmp{display:grid;grid-template-columns:7em minmax(0,1fr) 7em;gap:10px;align-items:center;margin:8px 0}
@@ -259,10 +260,8 @@ details ol{margin:8px 0;padding-left:22px}
   <h2 style="margin-top:22px">How this was calculated</h2>
   <p class="mute">Agent 3 uses fixed tax rules in code, not AI guesses. It has read only the files you uploaded; it has not checked anything on the income-tax portal.</p>
   <div class="panel"><h3>Inputs and where they came from</h3><div class="scroll"><table><thead><tr><th>Input</th><th class="n">₹</th><th>Source and date</th></tr></thead><tbody id="taxInputs"></tbody></table></div></div>
-  <div class="grid">
-    <div class="panel"><h3>New regime, step by step</h3><div class="scroll"><table><tbody id="taxSteps"></tbody></table></div><p class="small mute" id="salSrc"></p></div>
-    <div class="panel"><h3>New regime or old regime?</h3><div id="regime"></div></div>
-  </div>
+  <div class="panel" style="margin-top:14px"><h3>New regime, step by step</h3><div class="scroll"><table><tbody id="taxSteps"></tbody></table></div><p class="small mute" id="salSrc"></p></div>
+  <div class="panel" style="margin-top:14px"><h3>New regime or old regime?</h3><div id="regime"></div></div>
   <h2 style="margin-top:22px">What needs checking</h2>
   <div class="panel"><div id="needs"></div><h3 style="margin-top:12px">AIS compared with your statements</h3><div id="mism"></div></div>
   <div class="panel" style="margin-top:14px"><h3>Tax items found by Agent 3</h3>
