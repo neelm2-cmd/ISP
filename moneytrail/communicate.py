@@ -8,6 +8,7 @@ from datetime import date, timedelta
 
 from . import llm
 from .categorise import CATEGORIES, recurring
+from .intake import missing_months
 
 MONTHS = {m: i for i, m in enumerate(
     ["january", "february", "march", "april", "may", "june", "july", "august",
@@ -30,6 +31,8 @@ def alerts(db, today, tax_result=None, days_ahead=7):
     if subs:
         yearly = sum(r["amount"] * 365 / max(r["every_days"], 1) for r in subs)
         out.append(f"SUBSCRIPTIONS: {len(subs)} active, about Rs {yearly:,.0f} a year - " + ", ".join(r["merchant"] for r in subs))
+    for acc, gaps in missing_months(db).items():
+        out.append(f"MISSING MONTHS: {acc} has no lines for {', '.join(gaps)} - upload those statements, or the tax estimate will be off")
     n = db.execute("SELECT COUNT(*) FROM txns WHERE status='suggested'").fetchone()[0]
     if n:
         out.append(f"TO CHECK: {n} categories waiting for you to confirm (tax figures use confirmed lines only)")

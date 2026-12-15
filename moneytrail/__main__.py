@@ -51,7 +51,8 @@ def main(argv=None):
 
     if a.cmd == "import":
         r = step("1 Intake", intake.import_statement, db, a.file, a.account)
-        print(f"Added {r['added']} lines ({r['skipped_duplicates']} already in the ledger).")
+        print(f"Added {r['added']} lines, {r['skipped_duplicates']} already saved, {len(r['unclear'])} need you"
+              + (f", covers {r['from']} to {r['to']}." if r["from"] else "."))
         show("Lines I could not read - please check these yourself", [f"{u['source_ref']}: {u['raw']}" for u in r["unclear"]])
     elif a.cmd == "import-ais":
         r = step("1 Intake", intake.import_ais, db, a.file)

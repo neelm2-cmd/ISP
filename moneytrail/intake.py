@@ -4,6 +4,7 @@ Only this agent reads documents. Each line keeps its source file and row/page.
 Lines it cannot read clearly are returned for the user to check, never guessed.
 """
 import base64
+import re
 import csv
 import os
 from datetime import datetime
@@ -12,10 +13,11 @@ from . import llm
 from .ledger import fy_of
 
 DATE_FORMATS = ("%d/%m/%y", "%d/%m/%Y", "%Y-%m-%d", "%d-%m-%Y", "%d-%b-%Y", "%d %b %Y")
-DATE_COLS = ("date", "txn date", "transaction date", "value date", "value dt")
-DESC_COLS = ("narration", "description", "particulars", "remarks", "details")
-DEBIT_COLS = ("withdrawal amt.", "withdrawal amt", "withdrawal", "debit", "dr")
-CREDIT_COLS = ("deposit amt.", "deposit amt", "deposit", "credit", "cr")
+# Header names after _norm(): HDFC, SBI, ICICI ("Withdrawal Amount (INR )") and Axis ("Tran Date", "DR").
+DATE_COLS = ("date", "txn date", "tran date", "transaction date", "value date", "value dt")
+DESC_COLS = ("narration", "description", "particulars", "remarks", "transaction remarks", "details")
+DEBIT_COLS = ("withdrawal amt", "withdrawal amount", "withdrawal", "debit", "debit amount", "dr")
+CREDIT_COLS = ("deposit amt", "deposit amount", "deposit", "credit", "credit amount", "cr")
 AMOUNT_COLS = ("amount",)
 
 
@@ -36,9 +38,13 @@ def parse_amount(text):
     return float(text)
 
 
+def _norm(h):
+    return " ".join(re.sub(r"\(.*?\)|\.", " ", h.lower()).split())
+
+
 def _pick(header, names):
     for i, h in enumerate(header):
-        if h.strip().lower() in names:
+        if _norm(h) in names:
             return i
     return None
 
@@ -133,7 +139,24 @@ def import_statement(db, path, account):
         )
         added += cur.rowcount
     db.commit()
-    return {"added": added, "skipped_duplicates": len(rows) - added, "unclear": unclear}
+    dates = sorted(r["date"] for r in rows)
+    return {"added": added, "skipped_duplicates": len(rows) - added, "unclear": unclear,
+            "from": dates[0] if dates else None, "to": dates[-1] if dates else None}
+
+
+def missing_months(db):
+    """{account: ["2026-07", ...]} months with no lines between an account's first and last month."""
+    out = {}
+    for acc, lo, hi in db.execute("SELECT account, MIN(substr(date,1,7)), MAX(substr(date,1,7)) FROM txns GROUP BY account"):
+        have = {r[0] for r in db.execute("SELECT DISTINCT substr(date,1,7) FROM txns WHERE account=?", (acc,))}
+        y, m, gaps = int(lo[:4]), int(lo[5:]), []
+        while f"{y}-{m:02d}" < hi:
+            if f"{y}-{m:02d}" not in have:
+                gaps.append(f"{y}-{m:02d}")
+            y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+        if gaps:
+            out[acc] = gaps
+    return out
 
 
 AIS_TYPES = {"salary": "salary", "interest": "interest", "dividend": "dividend", "rent": "rent", "tds": "tds"}

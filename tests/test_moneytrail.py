@@ -50,6 +50,20 @@ class Pipeline(unittest.TestCase):
         self.assertEqual(len(self.r["unclear"]), 1)  # the smudged line goes to the user, not the ledger
         again = intake.import_statement(self.db, str(SAMPLE / "hdfc_savings_sample.csv"), "HDFC")
         self.assertEqual(again["added"], 0)
+        self.assertEqual(intake.missing_months(self.db), {})  # sample covers every month
+
+    def test_icici_axis_headers_and_missing_months(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            icici, axis = Path(d, "icici.csv"), Path(d, "axis.csv")
+            icici.write_text('Value Date,Transaction Date,Transaction Remarks,Withdrawal Amount (INR ),Deposit Amount (INR ),Balance (INR )\n'
+                             '01/04/2026,01/04/2026,UPI/SWIGGY,450.00,0,1000\n01/07/2026,01/07/2026,NEFT SALARY,0,50000,51000\n')
+            axis.write_text('Tran Date,CHQNO,PARTICULARS,DR,CR,BAL\n05-04-2026,,ZOMATO,300,,700\n')
+            r = intake.import_statement(self.db, str(icici), "ICICI")
+            self.assertEqual((r["added"], r["from"], r["to"]), (2, "2026-04-01", "2026-07-01"))
+            self.assertEqual(intake.import_statement(self.db, str(axis), "Axis")["added"], 1)
+        self.assertEqual(intake.missing_months(self.db), {"ICICI": ["2026-05", "2026-06"]})
+        self.assertTrue(any("MISSING MONTHS: ICICI" in a for a in communicate.alerts(self.db, date(2026, 12, 1))))
 
     def test_whole_word_rules(self):
         self.assertEqual(categorise.rule_for("BILLDESK-TORRENT POWER ELECTRICITY")[0], "Bills")

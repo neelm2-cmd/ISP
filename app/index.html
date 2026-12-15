@@ -348,8 +348,10 @@ function parseDate(t) {
 }
 const parseAmount = t => { t = (t||'').replace(/[,₹\s]/g, ''); if (!t) return 0; return /^-?\d+(\.\d+)?$/.test(t) ? +t : NaN; };
 const COLS = {date:['date','txn date','transaction date','value date','value dt','tran date'], desc:['narration','description','particulars','remarks','details','transaction remarks'],
-  dr:['withdrawal amt.','withdrawal amt','withdrawal','withdrawal amount (inr )','debit','debit amount','dr'], cr:['deposit amt.','deposit amt','deposit','deposit amount (inr )','credit','credit amount','cr'], amt:['amount']};
-const pick = (h, names) => { const i = h.findIndex(x => names.includes(x.trim().toLowerCase())); return i < 0 ? null : i; };
+  dr:['withdrawal amt','withdrawal','withdrawal amount','debit','debit amount','dr'], cr:['deposit amt','deposit','deposit amount','credit','credit amount','cr'], amt:['amount']};
+// HDFC "Withdrawal Amt.", ICICI "Withdrawal Amount (INR )", Axis "DR" all normalise to a name above.
+const norm = x => x.toLowerCase().replace(/\(.*?\)|\./g, ' ').split(/\s+/).filter(Boolean).join(' ');
+const pick = (h, names) => { const i = h.findIndex(x => names.includes(norm(x))); return i < 0 ? null : i; };
 
 function importStatement(text, file, account) {
   const lines = parseCSV(text);
@@ -358,7 +360,7 @@ function importStatement(text, file, account) {
   const h = lines[start], d = pick(h,COLS.date), n = pick(h,COLS.desc), dr = pick(h,COLS.dr), cr = pick(h,COLS.cr), am = pick(h,COLS.amt);
   if (n === null || (am === null && dr === null && cr === null)) throw new Error(`${file}: I need a description column and amount or debit/credit columns.`);
   const keys = new Set(S.txns.map(t => t.key)), seen = {};
-  let added = 0, dup = 0, bad = 0;
+  let added = 0, dup = 0, bad = 0, from = null, to = null;
   lines.slice(start+1).forEach((l, i) => {
     if (!l.some(c => c.trim())) return;
     const cell = j => j === null ? '' : (l[j] || '');
@@ -367,6 +369,7 @@ function importStatement(text, file, account) {
     if (!date || !isFinite(amount) || amount === 0) { if (desc || cell(d)) { S.unclear.push({file, ref, raw: l.filter(Boolean).join(', ')}); bad++; } return; }
     // Same payment in a re-downloaded or overlapping statement is skipped, even under another file name.
     const base = `${account}|${date}|${desc}|${amount}`, nth = (seen[base] = (seen[base]||0) + 1), key = base + '|' + nth;
+    if (!from || date < from) from = date; if (!to || date > to) to = date;
     if (keys.has(key)) { dup++; return; }
     keys.add(key);
     S.txns.push({id: S.nextId++, key, account, date, desc, amount, src: file, ref, cat: null, tag: null, by: null});
@@ -374,7 +377,16 @@ function importStatement(text, file, account) {
   });
   if (!S.files.includes(file)) S.files.push(file);
   if (!S.banks.includes(account)) S.banks.push(account);
-  return {added, dup, bad};
+  return {added, dup, bad, from, to};
+}
+// Months with no lines between an account's first and last month: a gap makes the tax estimate wrong.
+function missingMonths() {
+  const out = {};
+  S.banks.forEach(acc => { const have = new Set(S.txns.filter(t => t.account === acc).map(t => t.date.slice(0,7))); if (!have.size) return;
+    const ms = [...have].sort(), gaps = []; let [y, m] = ms[0].split('-').map(Number);
+    for (let k = `${y}-${String(m).padStart(2,'0')}`; k < ms[ms.length-1]; [y, m] = m === 12 ? [y+1, 1] : [y, m+1], k = `${y}-${String(m).padStart(2,'0')}`) if (!have.has(k)) gaps.push(k);
+    if (gaps.length) out[acc] = gaps; });
+  return out;
 }
 const AIS_TYPES = ['salary','interest','dividend','rent','tds'];
 function importAis(text, file) {
@@ -553,6 +565,7 @@ function notifications(R) {
   const [, fyEnd] = fyBounds(R.fy);
   if (dayN(today()) > dayN(fyEnd)) out.push({k:'Filing season', b:`Tax year ${R.fy} is over. File your ITR before 31 July.`, guide:'itr'});
   R.mism.forEach(m => out.push({k:'AIS mismatch', b:`${m.k}: the tax department's AIS shows ₹${inr(m.th)}, your accounts show ₹${inr(m.mine)}. ${m.note || 'If AIS is wrong, give feedback; if you have another account, upload its statement.'}`, guide:'ais'}));
+  Object.entries(missingMonths()).forEach(([acc, g]) => out.push({k:'Missing months', b:`${acc} has no lines for ${g.join(', ')}. Upload those statements, or your tax estimate will be off.`, go:'connect'}));
   if (S.unclear.length) out.push({k:'Check', b:`${S.unclear.length} line(s) in your files could not be read, so they are left out.`, go:'money'});
   if (R.ca) out.push({k:'See a CA', b:'Your income is above ₹50 lakh, which needs surcharge rules not covered yet.'});
   return out;
@@ -759,7 +772,7 @@ async function afterImport(msgParts) {
 $('banks').addEventListener('click', e => { const b = e.target.closest('[data-bank]'); if (!b) return; pickedBank = b.dataset.bank; $('linkBox').hidden = false; $('linkTitle').textContent = 'Add your ' + pickedBank + ' statement'; render('connect'); });
 $('fStmt').onchange = async e => {
   snapshot(); const out = [];
-  for (const f of e.target.files) { try { const r = importStatement(await f.text(), f.name, pickedBank || 'My bank'); out.push(`${f.name}: ${r.added} new${r.dup ? `, ${r.dup} already there` : ''}${r.bad ? `, ${r.bad} unreadable` : ''}`); } catch (err) { out.push('Could not read it: ' + err.message); } }
+  for (const f of e.target.files) { try { const r = importStatement(await f.text(), f.name, pickedBank || 'My bank'); out.push(`${f.name}: ${r.added} new, ${r.dup} already saved, ${r.bad} need you${r.from ? `, covers ${r.from} to ${r.to}` : ''}`); } catch (err) { out.push('Could not read it: ' + err.message); } }
   e.target.value = ''; await afterImport(out);
 };
 $('fAis').onchange = async e => {
