@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MoneyTrail</title>
+<meta name="claude:search" content="MoneyTrail is a personal finance app with four agents: Intake reads bank statements and AIS, Categorise sorts spending and finds bills and subscriptions, Records and Tax builds an income statement and Indian new-regime tax estimate, and Communicate gives alerts, search and a review pack. You upload CSV statements or load sample data, confirm categories, and see tax, deadlines and alerts. It looks like a ruled ledger on stone-grey paper with brick-red highlights.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#221f1c);--ink:light-dark(#111,#eeeae4);--mute:light-dark(#5d5850,#a9a298);--rule:light-dark(#d6d1c9,#3a3530);--acc:#c8371e;--acc2:light-dark(#c8371e,#ef6a50);--ok:light-dark(#1d6b3a,#6ccf8f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(22px,3.5vw,48px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(36px,5vw,52px);line-height:1.05;margin:0 0 8px;font-weight:700}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 6px}
+h3{font-size:18px;margin:18px 0 8px}
+p{margin:0 0 10px;max-width:70ch}
+.mute{color:var(--mute)}
+.small{font-size:14px}
+button,.btn,input,select{font:inherit;font-size:16px}
+button,.btn{min-height:44px;padding:8px 16px;border:1.5px solid var(--ink);background:var(--panel);color:var(--ink);border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+button.pri,.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button:focus-visible,.btn:focus-within,input:focus-visible,select:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+.btn input{position:absolute;width:1px;height:1px;opacity:0}
+input,select{min-height:44px;padding:6px 10px;border:1.5px solid var(--rule);border-radius:6px;background:var(--panel);color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.top{background:var(--panel);border-bottom:2px solid var(--ink)}
+.pipe{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin-top:22px;border:2px solid var(--ink);border-radius:8px;overflow:hidden;background:var(--panel)}
+.pipe a{display:block;padding:16px;color:inherit;text-decoration:none;border-right:1px solid var(--rule);position:relative}
+.pipe a:last-child{border-right:0;background:var(--ink);color:var(--bg)}
+.pipe a:not(:last-child)::after{content:"";position:absolute;right:-9px;top:50%;width:16px;height:16px;background:var(--panel);border-top:1px solid var(--rule);border-right:1px solid var(--rule);transform:translateY(-50%) rotate(45deg);z-index:1}
+.pipe b{display:block;font-size:15px}
+.pipe .big{display:block;font-size:clamp(22px,2.6vw,30px);font-weight:700;line-height:1.15;margin:6px 0 2px}
+.pipe .st{font-size:13px;color:var(--mute)}
+.pipe a:last-child .st{color:inherit;opacity:.8}
+.hot{color:var(--acc2)}
+@media(max-width:820px){.pipe{grid-template-columns:minmax(0,1fr)}.pipe a{border-right:0;border-bottom:1px solid var(--rule)}.pipe a:not(:last-child)::after{right:50%;top:auto;bottom:-9px;transform:translateX(50%) rotate(135deg)}}
+.nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule)}
+.nav .scroll{display:flex;gap:4px;padding:6px max(5vw,16px)}
+.nav a{flex:none;padding:10px 12px;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;border-radius:6px}
+.nav a:hover{background:var(--panel)}
+.scroll{overflow-x:auto}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:clamp(14px,2vw,24px);margin-top:14px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:600;border-bottom:2px solid var(--ink);padding:8px 8px 6px;white-space:nowrap}
+td{border-bottom:1px solid var(--rule);padding:6px 8px;vertical-align:middle}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.neg{color:var(--ink)}.pos{color:var(--ok)}
+.tall{max-height:520px;overflow:auto;border:1px solid var(--rule);border-radius:6px}
+.tall th{position:sticky;top:0;background:var(--panel)}
+td select{min-height:36px;padding:2px 6px;font-size:15px;max-width:160px}
+.tag{font-size:13px;color:var(--mute)}
+.pill{display:inline-block;font-size:13px;padding:2px 8px;border-radius:99px;border:1px solid var(--rule)}
+.pill.ok{border-color:var(--ok);color:var(--ok)}
+.pill.wait{border-color:var(--acc2);color:var(--acc2)}
+.chk{min-height:36px;padding:2px 10px;font-size:14px}
+ul.al{list-style:none;padding:0;margin:0}
+ul.al li{padding:12px 0;border-bottom:1px solid var(--rule);display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:10px}
+ul.al li span:first-child{font-weight:700;font-size:13px;color:var(--acc2)}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:8px 0 4px}
+.kpi div{border-top:2px solid var(--ink);padding-top:6px}
+.kpi b{display:block;font-size:clamp(24px,3vw,32px);line-height:1.1}
+.kpi .hot b{color:var(--acc2)}
+.bar{height:10px;background:var(--acc);border-radius:2px}
+pre{background:var(--bg);padding:14px;border-radius:6px;white-space:pre-wrap;font-size:14px;max-height:420px;overflow:auto}
+.note{font-size:14px;color:var(--mute);margin-top:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chips button{min-height:38px;font-size:14px;padding:4px 12px;border-width:1px}
+footer{font-size:14px;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}ul.al li{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+  <h1>MoneyTrail</h1>
+  <p>Four agents, one job each. Add a bank statement and your AIS, check what the agents suggest, and see your bills, tax estimate and deadlines. Everything stays in this browser.</p>
+  <div class="row" style="margin-top:14px">
+    <button class="pri" id="sample">Load sample data</button>
+    <label class="btn">Upload bank statement (CSV)<input type="file" id="fStmt" accept=".csv,text/csv" multiple></label>
+    <label class="btn">Upload AIS (CSV)<input type="file" id="fAis" accept=".csv,text/csv"></label>
+    <label class="row small" for="today">Today <input type="date" id="today"></label>
+    <button id="reset">Start over</button>
+  </div>
+  <p class="note" id="msg" role="status"></p>
+  <nav class="pipe" id="pipe" aria-label="The four agents"></nav>
+</div></header>
+
+<div class="nav"><div class="scroll"><a href="#intake">1 · Intake</a><a href="#categorise">2 · Categorise</a><a href="#tax">3 · Records &amp; Tax</a><a href="#communicate">4 · Communicate</a></div></div>
+
+<section class="band" id="intake"><div class="wrap">
+  <h2>1 · Intake reads your statements</h2>
+  <p class="mute">Each line keeps the file and row it came from. Lines it cannot read clearly are shown to you, never guessed. Uploading the same file twice adds nothing.</p>
+  <div class="grid2">
+    <div class="panel"><h3 style="margin-top:0">Files in the ledger</h3><div id="files"></div></div>
+    <div class="panel"><h3 style="margin-top:0">Lines to check yourself</h3><div id="unclear"></div></div>
+  </div>
+</div></section>
+
+<section class="band" id="categorise"><div class="wrap">
+  <h2>2 · Categorise sorts every rupee</h2>
+  <p class="mute">Categories are suggestions until you confirm them. Change any category in the list; a change counts as confirmed. Only confirmed lines go into your tax figures.</p>
+  <div class="panel">
+    <div class="row">
+      <button class="pri" id="confirmAll">Confirm all suggestions</button>
+      <input id="filter" type="search" placeholder="Filter: swiggy, rent, October…" aria-label="Filter transactions" style="flex:1 1 220px">
+      <select id="show" aria-label="Which lines"><option value="all">All lines</option><option value="suggested">Waiting for me</option><option value="confirmed">Confirmed</option></select>
+      <button id="undo" disabled>Undo</button>
+    </div>
+    <p class="note" id="catNote"></p>
+    <div class="tall"><table class="stack"><thead><tr><th>Date</th><th>Description</th><th class="n">Amount (₹)</th><th>Category</th><th>Tax tag</th><th>Status</th></tr></thead><tbody id="txBody"></tbody></table></div>
+  </div>
+  <div class="grid2">
+    <div class="panel"><h3 style="margin-top:0">Bills and subscriptions found</h3><p class="note" style="margin-top:0">Payments that repeat at a steady gap with a similar amount.</p><div id="recur"></div></div>
+    <div class="panel"><h3 style="margin-top:0">Where the money went (confirmed)</h3><div id="spend"></div></div>
+  </div>
+</div></section>
+
+<section class="band" id="tax"><div class="wrap">
+  <h2>3 · Records &amp; Tax does the maths</h2>
+  <p class="mute">Fixed rules, no AI guessing: new tax regime, tax year <span id="fyLbl"></span>, salaried person (ITR-1/ITR-2). Business income, F&amp;O, crypto, foreign assets and income above ₹50 lakh go to a CA.</p>
+  <div class="panel"><div class="kpi" id="kpi"></div></div>
+  <div class="grid2">
+    <div class="panel"><h3 style="margin-top:0">Tax estimate, step by step</h3><div class="scroll"><table><tbody id="taxSteps"></tbody></table></div><p class="note" id="salSrc"></p></div>
+    <div class="panel"><h3 style="margin-top:0">Income statement (confirmed lines)</h3><div class="scroll"><table><thead><tr><th>Income</th><th class="n">Amount (₹)</th><th>Lines</th></tr></thead><tbody id="incBody"></tbody></table></div>
+      <h3>AIS check</h3><div id="mism"></div>
+      <h3>Claims seen (for Form 124 if you pick the old regime)</h3><div id="ded"></div></div>
+  </div>
+  <div class="panel"><h3 style="margin-top:0">Deadlines</h3><div class="scroll"><table><thead><tr><th>Date</th><th>What</th><th class="n">Amount (₹)</th></tr></thead><tbody id="dl"></tbody></table></div></div>
+</div></section>
+
+<section class="band" id="communicate"><div class="wrap">
+  <h2>4 · Communicate tells you what matters</h2>
+  <p class="mute">It only reads the figures above; it cannot change any number.</p>
+  <div class="grid2">
+    <div class="panel"><h3 style="margin-top:0">Alerts</h3><ul class="al" id="alerts"></ul></div>
+    <div class="panel"><h3 style="margin-top:0">Find any payment</h3>
+      <form id="askF" class="row"><input id="q" type="search" placeholder="What did I pay the electrician in March?" aria-label="Question" style="flex:1 1 240px"><button class="pri">Search</button></form>
+      <div class="chips" id="chips"></div>
+      <div id="ans"></div></div>
+  </div>
+  <div class="panel"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Review pack for you or your CA</h3><button id="copy">Copy</button></div>
+    <pre id="pack"></pre><p class="note">You file, e-verify and pay yourself. MoneyTrail never pays bills, cancels subscriptions, files or moves money.</p></div>
+</div></section>
+
+<footer class="band"><div class="wrap">MoneyTrail v1 · Neel Maheshwari, Mansi Mehta, Aum Gandhi · Sample data is made up. Tax rules: new regime, tax year 2026-27; check with a CA before relying on any figure.</div></footer>
+
+<script>
+{
+const SAMPLE_STMT = "FAKE SAMPLE DATA - HDFC-style savings statement export\n\nDate,Narration,Chq./Ref.No.,Value Dt,Withdrawal Amt.,Deposit Amt.,Closing Balance\n18/03/26,UPI-RAMESH ELECTRICIAN-ramesh@okaxis,874289922637,18/03/26,1800.00,,48200.00\n01/04/26,SALARY CREDIT ACME TECHNOLOGIES PVT LTD SAL CR,848865219904,01/04/26,,105000.00,153200.00\n02/04/26,UPI-UBER INDIA,520409406981,02/04/26,194.00,,153006.00\n03/04/26,UPI-LANDLORD RAJESH SHAH-RENT-rajesh@oksbi,357516494685,03/04/26,25000.00,,128006.00\n03/04/26,UPI-SWIGGY-swiggy@icici,190842513597,03/04/26,728.00,,127278.00\n04/04/26,UPI-SWIGGY-swiggy@icici,263965606640,04/04/26,554.00,,126724.00\n05/04/26,ACH D- NETFLIX COM-SUB,822550752886,05/04/26,649.00,,126075.00\n05/04/26,UPI-SWIGGY-swiggy@icici,113887072746,05/04/26,584.00,,125491.00\n07/04/26,UPI-SPOTIFY INDIA-spotify@ybl,300098761823,07/04/26,119.00,,125372.00\n09/04/26,BILLDESK-TORRENT POWER ELECTRICITY,410366133445,09/04/26,1881.00,,123491.00\n10/04/26,AIRTEL BROADBAND BILL,258931371865,10/04/26,999.00,,122492.00\n12/04/26,NACH-LIC OF INDIA PREMIUM,685914913775,12/04/26,4200.00,,118292.00\n14/04/26,AMAZON PAY INDIA,771600830189,14/04/26,2212.00,,116080.00\n15/04/26,CULTFIT GYM MEMBERSHIP,450324768017,15/04/26,1499.00,,114581.00\n17/04/26,UPI-BLINKIT-blinkit@hdfc,241532477888,17/04/26,739.00,,113842.00\n19/04/26,UPI-BLINKIT-blinkit@hdfc,819912079092,19/04/26,418.00,,113424.00\n21/04/26,UPI-SWIGGY-swiggy@icici,914653076187,21/04/26,229.00,,113195.00\n01/05/26,SALARY CREDIT ACME TECHNOLOGIES PVT LTD SAL CR,598448104037,01/05/26,,105000.00,218195.00\n03/05/26,UPI-LANDLORD RAJESH SHAH-RENT-rajesh@oksbi,851080315027,03/05/26,25000.00,,193195.00\n03/05/26,UPI-SWIGGY-swiggy@icici,717607162275,03/05/26,744.00,,192451.00\n05/05/26,ACH D- NETFLIX COM-SUB,535476951459,05/05/26,649.00,,191802.00\n07/05/26,UPI-SPOTIFY INDIA-spotify@ybl,531210330628,07/05/26,119.00,,191683.00\n08/05/26,UPI-SWIGGY-swiggy@icici,628725665836,08/05/26,243.00,,191440.00\n08/05/26,UPI-UBER INDIA,540810917131,08/05/26,173.00,,191267.00\n09/05/26,BILLDESK-TORRENT POWER ELECTRICITY,306425782568,09/05/26,1817.00,,189450.00\n10/05/26,AIRTEL BROADBAND BILL,581932968202,10/05/26,999.00,,188451.00\n12/05/26,NACH-LIC OF INDIA PREMIUM,220956171173,12/05/26,4200.00,,184251.00\n13/05/26,UPI-BLINKIT-blinkit@hdfc,758590515605,13/05/26,401.00,,183850.00\n14/05/26,UPI-SWIGGY-swiggy@icici,211894960221,14/05/26,240.00,,183610.00\n15/05/26,CULTFIT GYM MEMBERSHIP,722771259848,15/05/26,1499.00,,182111.00\n18/05/26,AMAZON PAY INDIA,689060197503,18/05/26,1045.00,,181066.00\n19/05/26,UPI-BLINKIT-blinkit@hdfc,775871558191,19/05/26,1499.00,,179567.00\n27/05/26,UPI-SWIGGY-swiggy@icici,177418936826,27/05/26,306.00,,179261.00\n01/06/26,SALARY CREDIT ACME TECHNOLOGIES PVT LTD SAL CR,331388495671,01/06/26,,105000.00,284261.00\n03/06/26,UPI-LANDLORD RAJESH SHAH-RENT-rajesh@oksbi,514954266652,03/06/26,25000.00,,259261.00\n04/06/26,UPI-SWIGGY-swiggy@icici,796422721437,04/06/26,372.00,,258889.00\n04/06/26,UPI-SWIGGY-swiggy@icici,762916990321,04/06/26,495.00,,258394.00\n05/06/26,ACH D- NETFLIX COM-SUB,621255112872,05/06/26,649.00,,257745.00\n05/06/26,UPI-SWIGGY-swiggy@icici,225081654955,05/06/26,733.00,,257012.00\n07/06/26,UPI-SPOTIFY INDIA-spotify@ybl,636222101030,07/06/26,119.00,,256893.00\n09/06/26,BILLDESK-TORRENT POWER ELECTRICITY,625987419607,09/06/26,1872.00,,255021.00\n10/06/26,AIRTEL BROADBAND BILL,441380470411,10/06/26,999.00,,254022.00\n12/06/26,NACH-LIC OF INDIA PREMIUM,254987694494,12/06/26,4200.00,,249822.00\n12/06/26,UPI-BLINKIT-blinkit@hdfc,920777646003,12/06/26,499.00,,249323.00\n15/06/26,CULTFIT GYM MEMBERSHIP,913220428670,15/06/26,1499.00,,247824.00\n18/06/26,UPI-BLINKIT-blinkit@hdfc,625123132314,18/06/26,428.00,,247396.00\n18/06/26,UPI-SWIGGY-swiggy@icici,863769118139,18/06/26,365.00,,247031.00\n19/06/26,UPI-UBER INDIA,667629056622,19/06/26,180.00,,246851.00\n20/06/26,AMAZON PAY INDIA,323437494771,20/06/26,1343.00,,245508.00\n30/06/26,INT.PD SAVINGS A/C,497405839480,30/06/26,,2350.00,247858.00\n01/07/26,SALARY CREDIT ACME TECHNOLOGIES PVT LTD SAL CR,856543897195,01/07/26,,105000.00,352858.00\n03/07/26,UPI-LANDLORD RAJESH SHAH-RENT-rajesh@oksbi,933339802029,03/07/26,25000.00,,327858.00\n03/07/26,UPI-UBER INDIA,428685727269,03/07/26,444.00,,327414.00\n05/07/26,ACH D- NETFLIX COM-SUB,808577267371,05/07/26,649.00,,326765.00\n07/07/26,UPI-SPOTIFY INDIA-spotify@ybl,202492200594,07/07/26,119.00,,326646.00\n08/07/26,UPI-BLINKIT-blinkit@hdfc,668057164296,08/07/26,668.00,,325978.00\n09/07/26,BILLDESK-TORRENT POWER ELECTRICITY,491559464006,09/07/26,1924.00,,324054.00\n10/07/26,AIRTEL BROADBAND BILL,348128583958,10/07/26,999.00,,323055.00\n10/07/26,AMAZON PAY INDIA,694992953764,10/07/26,2651.00,,320404.00\n12/07/26,NACH-LIC OF INDIA PREMIUM,653101829152,12/07/26,4200.00,,316204.00\n12/07/26,UPI-SWIGGY-swiggy@icici,797200602306,12/07/26,486.00,,315718.00\n15/07/26,CULTFIT GYM MEMBERSHIP,770972854850,15/07/26,1499.00,,314219.00\n15/07/26,UPI-SWIGGY-swiggy@icici,966773840736,15/07/26,644.00,,313575.00\n18/07/26,UPI-SWIGGY-swiggy@icici,937453880587,18/07/26,617.00,,312958.00\n22/07/26,UPI-STAR HEALTH INSURANCE,314115410314,22/07/26,18500.00,,294458.00\n23/07/26,UPI-BLINKIT-blinkit@hdfc,365455086226,23/07/26,799.00,,293659.00\n25/07/26,UPI-SWIGGY-swiggy@icici,541601377431,25/07/26,501.00,,293158.00\n01/08/26,SALARY CREDIT ACME TECHNOLOGIES PVT LTD SAL CR,983646026087,01/08/26,,105000.00,398158.00\n03/08/26,UPI-LANDLORD RAJESH SHAH-RENT-rajesh@oksbi,320017170789,03/08/26,25000.00,,373158.00\n04/08/26,UPI-SUNRISE PHARMACY,643389120696,04/08/26,640.00,,372518.00\n04/08/26,UPI-SWIGGY-swiggy@icici,904686013838,04/08/26,704.00,,371814.00\n05/08/26,ACH D- NETFLIX COM-SUB,967703382620,05/08/26,649.00,,371165.00\n05/08/26,UPI-BLINKIT-blinkit@hdfc,616596169019,05/08/26,1301.00,,369864.00\n07/08/26,UPI-SPOTIFY INDIA-spotify@ybl,311566542930,07/08/26,119.00,,369745.00\n09/08/26,BILLDESK-TORRENT POWER ELECTRICITY,764399322660,09/08/26,1924.00,,367821.00\n10/08/26,AIRTEL BROADBAND BILL,482065323016,10/08/26,999.00,,366822.00\n10/08/26,UPI-SWIGGY-swiggy@icici,986684091209,10/08/26,254.00,,366568.00\n11/08/26,UPI-SWIGGY-swiggy@icici,898593425159,11/08/26,639.00,,365929.00\n12/08/26,NACH-LIC OF INDIA PREMIUM,486495680492,12/08/26,4200.00,,361729.00\n14/08/26,UPI-SWIGGY-swiggy@icici,187465445125,14/08/26,348.00,,361381.00\n14/08/26,UPI-UBER INDIA,212616028160,14/08/26,170.00,,361211.00\n15/08/26,CULTFIT GYM MEMBERSHIP,616370370940,15/08/26,1499.00,,359712.00\n20/08/26,DIV INFOSYS LTD,470212034013,20/08/26,,1200.00,360912.00\n22/08/26,AMAZON PAY INDIA,629158754323,22/08/26,817.00,,360095.00\n25/08/26,UPI-BLINKIT-blinkit@hdfc,773881693045,25/08/26,1000.00,,359095.00\n01/09/26,SALARY CREDIT ACME TECHNOLOGIES PVT LTD SAL CR,103609643115,01/09/26,,105000.00,464095.00\n03/09/26,AMAZON PAY INDIA,480761641401,03/09/26,748.00,,463347.00\n03/09/26,UPI-BLINKIT-blinkit@hdfc,807809080281,03/09/26,491.00,,462856.00\n03/09/26,UPI-LANDLORD RAJESH SHAH-RENT-rajesh@oksbi,231686212665,03/09/26,25000.00,,437856.00\n05/09/26,ACH D- NETFLIX COM-SUB,529109225353,05/09/26,649.00,,437207.00\n07/09/26,UPI-SPOTIFY INDIA-spotify@ybl,885044013168,07/09/26,119.00,,437088.00\n09/09/26,BILLDESK-TORRENT POWER ELECTRICITY,322265160850,09/09/26,1991.00,,435097.00\n09/09/26,UPI-BLINKIT-blinkit@hdfc,577508114815,09/09/26,1270.00,,433827.00\n10/09/26,AIRTEL BROADBAND BILL,799174012831,10/09/26,999.00,,432828.00\n11/09/26,UPI-SWIGGY-swiggy@icici,195917431033,11/09/26,538.00,,432290.00\n12/09/26,NACH-LIC OF INDIA PREMIUM,894447218737,12/09/26,4200.00,,428090.00\n15/09/26,CULTFIT GYM MEMBERSHIP,608506254334,15/09/26,1499.00,,426591.00\n19/09/26,UPI-SWIGGY-swiggy@icici,917767729486,19/09/26,501.00,,426090.00\n19/09/26,UPI-SWIGGY-swiggy@icici,194260775405,19/09/26,647.00,,425443.00\n20/09/26,UPI-SWIGGY-swiggy@icici,274911678402,20/09/26,688.00,,424755.00\n23/09/26,UPI-UBER INDIA,130610396724,23/09/26,490.00,,424265.00\n30/09/26,INT.PD SAVINGS A/C,749189249020,30/09/26,,2410.00,426675.00\n01/10/26,SALARY CREDIT ACME TECHNOLOGIES PVT LTD SAL CR,614987418377,01/10/26,,105000.00,531675.00\n01/10/26,UPI-SWIGGY-swiggy@icici,820723438068,01/10/26,652.00,,531023.00\n03/10/26,UPI-LANDLORD RAJESH SHAH-RENT-rajesh@oksbi,770642712057,03/10/26,25000.00,,506023.00\n05/10/26,ACH D- NETFLIX COM-SUB,756384864470,05/10/26,649.00,,505374.00\n07/10/26,AMAZON PAY INDIA,623901424790,07/10/26,3646.00,,501728.00\n07/10/26,UPI-SPOTIFY INDIA-spotify@ybl,269008713362,07/10/26,119.00,,501609.00\n09/10/26,BILLDESK-TORRENT POWER ELECTRICITY,703651898398,09/10/26,1983.00,,499626.00\n10/10/26,AIRTEL BROADBAND BILL,122037407870,10/10/26,999.00,,498627.00\n10/10/26,UPI-SWIGGY-swiggy@icici,976234501313,10/10/26,575.00,,498052.00\n10/10/26,UPI-SWIGGY-swiggy@icici,898738891307,10/10/26,636.00,,497416.00\n12/10/26,NACH-LIC OF INDIA PREMIUM,214459481157,12/10/26,4200.00,,493216.00\n12/10/26,UPI-BLINKIT-blinkit@hdfc,922600401913,12/10/26,644.00,,492572.00\n15/10/26,CULTFIT GYM MEMBERSHIP,254333743371,15/10/26,1499.00,,491073.00\n16/10/26,UPI-UBER INDIA,314197504889,16/10/26,180.00,,490893.00\n18/10/26,UPI-RAMESH ELECTRICIAN-ramesh@okaxis,130971191036,18/10/26,650.00,,490243.00\n20/10/26,UPI-BLINKIT-blinkit@hdfc,333009856266,20/10/26,539.00,,489704.00\n22/10/26,UPI-SWIGGY-swiggy@icici,651014096081,22/10/26,535.00,,489169.00\n01/11/26,SALARY CREDIT ACME TECHNOLOGIES PVT LTD SAL CR,938551731532,01/11/26,,105000.00,594169.00\n03/11/26,UPI-LANDLORD RAJESH SHAH-RENT-rajesh@oksbi,459001014029,03/11/26,25000.00,,569169.00\n03/11/26,UPI-SWIGGY-swiggy@icici,698114417457,03/11/26,350.00,,568819.00\n05/11/26,ACH D- NETFLIX COM-SUB,164987466619,05/11/26,649.00,,568170.00\n05/11/26,UPI-UBER INDIA,915657312445,05/11/26,569.00,,567601.00\n07/11/26,UPI-SPOTIFY INDIA-spotify@ybl,827817259469,07/11/26,119.00,,567482.00\n09/11/26,BILLDESK-TORRENT POWER ELECTRICITY,995858661470,09/11/26,1872.00,,565610.00\n10/11/26,AIRTEL BROADBAND BILL,670819608136,10/11/26,999.00,,564611.00\n12/11/26,NACH-LIC OF INDIA PREMIUM,243888486581,12/11/26,4200.00,,560411.00\n13/11/26,UPI-SWIGGY-swiggy@icici,265492928086,13/11/26,580.00,,559831.00\n14/11/26,AMAZON PAY INDIA,660594192153,14/11/26,2753.00,,557078.00\n15/11/26,CULTFIT GYM MEMBERSHIP,952293846700,15/11/26,1499.00,,555579.00\n15/11/26,UPI-BLINKIT-blinkit@hdfc,766506373277,15/11/26,1122.00,,554457.00\n18/11/26,UPI-BLINKIT-blinkit@hdfc,950420414481,18/11/26,869.00,,553588.00\n24/11/26,UPI-SWIGGY-swiggy@icici,266641168198,24/11/26,433.00,,553155.00\n28/11/26,UPI-SWIGGY-swiggy@icici,255359046175,28/11/26,688.00,,552467.00\n3?/11/26,SMUDGED LINE FROM SCAN,,,\"1,2O0.00\",,\n";
+const SAMPLE_AIS = "Date,Information Category,Source,Amount\n30/11/2026,Salary,ACME TECHNOLOGIES PVT LTD (Form 24Q),1000000\n30/11/2026,TDS,ACME TECHNOLOGIES PVT LTD,60000\n30/09/2026,Interest from savings bank,HDFC BANK,4760\n31/10/2026,Interest from deposit,SBI FD,2040\n20/08/2026,Dividend,INFOSYS LTD,1200\n";
+
+/* ---------- shared ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const inr = (n, d=0) => (n < 0 ? '−' : '') + Math.abs(n).toLocaleString('en-IN', {minimumFractionDigits:d, maximumFractionDigits:d});
+const dayN = s => Date.UTC(+s.slice(0,4), +s.slice(5,7)-1, +s.slice(8,10)) / 864e5;
+const fromDay = n => new Date(n*864e5).toISOString().slice(0,10);
+const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+const fyOf = d => { const y=+d.slice(0,4), m=+d.slice(5,7), s = m>=4 ? y : y-1; return `${s}-${String(s+1).slice(2)}`; };
+const fyBounds = fy => [`${fy.slice(0,4)}-04-01`, `${+fy.slice(0,4)+1}-03-31`];
+const median = a => { const s=[...a].sort((x,y)=>x-y), m=s.length>>1; return s.length%2 ? s[m] : (s[m-1]+s[m])/2; };
+
+let S = {txns:[], ais:[], unclear:[], files:[], nextId:1};
+let undoStack = [];
+const save = () => { try { localStorage.setItem('moneytrail-v1', JSON.stringify(S)); } catch(e) {} };
+try { const s = JSON.parse(localStorage.getItem('moneytrail-v1')); if (s && s.txns) S = s; } catch(e) {}
+
+function parseCSV(text) {
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"' && text[i+1] === '"') { cell += '"'; i++; } else if (c === '"') q = false; else cell += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(cell); cell = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i+1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += c;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+const MON = {jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+function parseDate(t) {
+  t = (t||'').trim(); let m, y, mo, d;
+  if (m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/)) [y,mo,d] = [+m[1],+m[2],+m[3]];
+  else if (m = t.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{2}|\d{4})$/)) [d,mo,y] = [+m[1],+m[2],+m[3]];
+  else if (m = t.match(/^(\d{1,2})[ -]([A-Za-z]{3})[a-z]*[ -](\d{2}|\d{4})$/)) [d,mo,y] = [+m[1],MON[m[2].toLowerCase()],+m[3]];
+  else return null;
+  if (y < 100) y += 2000;
+  if (!mo || mo > 12 || !d || d > 31) return null;
+  const s = `${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  return fromDay(dayN(s)) === s ? s : null;
+}
+function parseAmount(t) {
+  t = (t||'').replace(/[,₹\s]/g, '');
+  if (!t) return 0;
+  return /^-?\d+(\.\d+)?$/.test(t) ? +t : NaN;
+}
+
+/* ---------- Agent 1: Intake ---------- */
+const COLS = {date:['date','txn date','transaction date','value date','value dt'], desc:['narration','description','particulars','remarks','details'],
+  dr:['withdrawal amt.','withdrawal amt','withdrawal','debit','dr'], cr:['deposit amt.','deposit amt','deposit','credit','cr'], amt:['amount']};
+const pick = (h, names) => { const i = h.findIndex(x => names.includes(x.trim().toLowerCase())); return i < 0 ? null : i; };
+
+function importStatement(text, file, account) {
+  const lines = parseCSV(text);
+  const start = lines.findIndex(l => pick(l, COLS.date) !== null);
+  if (start < 0) throw new Error(`${file}: I could not find a date column. Is this a bank statement CSV?`);
+  const h = lines[start], d = pick(h,COLS.date), n = pick(h,COLS.desc), dr = pick(h,COLS.dr), cr = pick(h,COLS.cr), am = pick(h,COLS.amt);
+  if (n === null || (am === null && dr === null && cr === null)) throw new Error(`${file}: I need a description column and amount or debit/credit columns.`);
+  let added = 0, dup = 0, bad = 0;
+  lines.slice(start+1).forEach((l, i) => {
+    if (!l.some(c => c.trim())) return;
+    const cell = j => j === null ? '' : (l[j] || '');
+    const ref = `row ${start + i + 2}`, date = parseDate(cell(d));
+    const amount = am !== null ? parseAmount(cell(am)) : parseAmount(cell(cr)) - parseAmount(cell(dr));
+    if (!date || !isFinite(amount) || amount === 0) { S.unclear.push({file, ref, raw: l.join(', ')}); bad++; return; }
+    if (S.txns.some(t => t.account === account && t.src === file && t.ref === ref)) { dup++; return; }
+    S.txns.push({id: S.nextId++, account, date, desc: cell(n).trim(), amount, src: file, ref, cat: null, tag: null, status: 'new'});
+    added++;
+  });
+  if (!S.files.includes(file)) S.files.push(file);
+  return {added, dup, bad};
+}
+const AIS_TYPES = ['salary','interest','dividend','rent','tds'];
+function importAis(text, file) {
+  const [h, ...rows] = parseCSV(text).filter(r => r.some(c => c.trim()));
+  const k = h.map(x => x.trim().toLowerCase()), col = name => k.indexOf(name);
+  let added = 0, bad = 0;
+  rows.forEach((r, i) => {
+    const ref = `row ${i+2}`, cat = (r[col('information category')]||'').toLowerCase();
+    const type = AIS_TYPES.find(t => cat.includes(t)), date = parseDate(r[col('date')]), amount = parseAmount(r[col('amount')]);
+    if (!type || !date || !amount || !isFinite(amount)) { S.unclear.push({file, ref, raw: r.join(', ')}); bad++; return; }
+    if (S.ais.some(a => a.src === file && a.ref === ref)) return;
+    S.ais.push({fy: fyOf(date), type, source: r[col('source')]||'', amount, src: file, ref}); added++;
+  });
+  if (!S.files.includes(file)) S.files.push(file);
+  return {added, bad};
+}
+
+/* ---------- Agent 2: Categorise ---------- */
+const RULES = [["salary","Salary","income:salary"],["sal cr","Salary","income:salary"],["int.pd","Interest","income:interest"],["interest","Interest","income:interest"],
+ ["dividend","Dividend","income:dividend"],["div","Dividend","income:dividend"],["rent","Rent","deduction:hra_rent"],["lic","Insurance","deduction:80c_life_insurance"],
+ ["ppf","Investment","deduction:80c_ppf"],["elss","Investment","deduction:80c_elss"],["health ins","Insurance","deduction:80d_health"],["star health","Insurance","deduction:80d_health"],
+ ["home loan","Loan EMI","deduction:home_loan"],["emi","Loan EMI",null],["netflix","Subscriptions",null],["spotify","Subscriptions",null],["hotstar","Subscriptions",null],
+ ["prime","Subscriptions",null],["youtube","Subscriptions",null],["icloud","Subscriptions",null],["gym","Subscriptions",null],["electricity","Bills",null],["bescom","Bills",null],
+ ["torrent power","Bills",null],["airtel","Bills",null],["jio","Bills",null],["broadband","Bills",null],["gas","Bills",null],["credit card","Card payment",null],["cc payment","Card payment",null],
+ ["swiggy","Food",null],["zomato","Food",null],["blinkit","Groceries",null],["bigbasket","Groceries",null],["zepto","Groceries",null],["dmart","Groceries",null],["uber","Travel",null],
+ ["ola","Travel",null],["irctc","Travel",null],["petrol","Fuel",null],["amazon","Shopping",null],["flipkart","Shopping",null],["myntra","Shopping",null],["pharmacy","Health",null],
+ ["hospital","Health",null],["electrician","Home services",null],["plumber","Home services",null],["atm","Cash",null]]
+ .map(([k,c,t]) => [new RegExp('\\b' + k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + '\\b'), c, t]); // whole words: TORRENT is not "rent"
+const CATS = [...new Set(RULES.map(r => r[1]).concat(['Transfers','Other']))].sort();
+const TAGS = [...new Set(RULES.map(r => r[2]).filter(Boolean))].sort();
+const DEFAULT_TAG = Object.fromEntries(RULES.filter(r => r[2]).map(r => [r[1], r[2]]));
+
+function categorise() {
+  let n = 0;
+  for (const t of S.txns.filter(t => t.status === 'new')) {
+    const hit = RULES.find(([re]) => re.test(t.desc.toLowerCase()));
+    [t.cat, t.tag] = hit ? [hit[1], hit[2]] : ['Other', null];
+    t.status = 'suggested'; n++;
+  }
+  return n;
+}
+const STOPW = new Set(['upi','pos','neft','imps','ach','nach','debit','ref','to','by','ybl','okaxis','oksbi','paytm','of','d']);
+const merchantKey = d => d.toLowerCase().replace(/[^a-z ]/g,' ').split(/\s+/).filter(w => w.length > 1 && !STOPW.has(w)).slice(0,2).join(' ');
+function recurring() {
+  const g = {};
+  for (const t of [...S.txns].filter(t => t.amount < 0).sort((a,b) => a.date < b.date ? -1 : 1)) (g[merchantKey(t.desc)] ||= []).push(t);
+  const out = [];
+  for (const [key, rows] of Object.entries(g)) {
+    if (!key || new Set(rows.map(r => r.date.slice(0,7))).size < 3) continue;
+    const amts = rows.map(r => -r.amount), mid = median(amts);
+    if (amts.some(a => Math.abs(a - mid) > 0.15 * mid)) continue; // varies too much: shopping, not a bill
+    const days = rows.map(r => dayN(r.date)), gap = median(days.slice(1).map((d,i) => d - days[i]));
+    const last = rows[rows.length-1];
+    out.push({merchant: key, cat: last.cat, amount: mid, every: gap, seen: rows.length, last: last.date, next: fromDay(days[days.length-1] + gap), src: `${last.src} ${last.ref}`});
+  }
+  return out.sort((a,b) => a.next < b.next ? -1 : 1);
+}
+
+/* ---------- Agent 3: Records & Tax (fixed rules, no AI) ---------- */
+// New regime, tax year 2026-27 (Income-tax Act 2025; same slabs as Finance Act 2025).
+const SLABS = [[400000,0],[800000,.05],[1200000,.10],[1600000,.15],[2000000,.20],[2400000,.25],[Infinity,.30]];
+const STD = 75000, REBATE = 1200000, CESS = .04, ADV = 10000, CA_LIMIT = 5000000;
+function slabTax(x) { let tax = 0, lo = 0; for (const [hi, r] of SLABS) { if (x > lo) tax += (Math.min(x, hi) - lo) * r; lo = hi; } return tax; }
+function taxNew(salary, other) {
+  const std = Math.min(STD, salary), taxable = Math.max(0, salary - std + other), slab = slabTax(taxable);
+  const after = taxable <= REBATE ? 0 : Math.min(slab, taxable - REBATE); // rebate, with marginal relief above ₹12 lakh
+  return {salary, std, other, taxable, slab: Math.round(slab), after: Math.round(after), cess: Math.round(after*CESS), total: Math.round(after*(1+CESS))};
+}
+function records(fy) {
+  const [a, b] = fyBounds(fy), conf = S.txns.filter(t => t.status === 'confirmed' && t.date >= a && t.date <= b);
+  const sumBy = (rows, key, sign=1) => rows.reduce((m, t) => { const k = key(t); (m[k] ||= {total:0, n:0, refs:[]}); m[k].total += sign*t.amount; m[k].n++; m[k].refs.push(`${t.src} ${t.ref}`); return m; }, {});
+  const income = sumBy(conf.filter(t => t.tag?.startsWith('income:')), t => t.tag.split(':')[1]);
+  const ded = sumBy(conf.filter(t => t.tag?.startsWith('deduction:')), t => t.tag.split(':')[1], -1);
+  const spend = sumBy(conf.filter(t => t.amount < 0), t => t.cat, -1);
+  const unconf = S.txns.filter(t => t.status !== 'confirmed' && t.date >= a && t.date <= b).length;
+  const ais = {}; S.ais.filter(x => x.fy === fy).forEach(x => ais[x.type] = (ais[x.type]||0) + x.amount);
+  const months = Math.min(12, Math.max(1, new Set(conf.filter(t => t.tag === 'income:salary').map(t => t.date.slice(0,7))).size));
+  const toDate = ais.salary ?? income.salary?.total ?? 0;
+  const other = ['interest','dividend','rent'].reduce((s,k) => s + (income[k]?.total||0), 0);
+  const tax = taxNew(toDate * 12 / months, other);
+  tax.salSrc = (ais.salary != null ? 'Salary from AIS (gross)' : 'Salary from bank credits (net pay; add your AIS for gross)') + (months < 12 ? `, ${months} months paid so far, projected to 12.` : '.');
+  tax.tds = ais.tds || 0; tax.due = Math.max(0, tax.total - tax.tds);
+  const mism = [];
+  for (const k of ['interest','dividend','rent']) { const mine = income[k]?.total||0, th = ais[k]||0; if (Math.abs(mine - th) > 100) mism.push({k, mine, th}); }
+  if (ais.salary != null && (income.salary?.total||0) < (ais.salary - (ais.tds||0)) * .85) mism.push({k:'salary', mine: income.salary?.total||0, th: ais.salary, note:'Bank credits are well below AIS salary minus TDS. Check Form 16.'});
+  const y = +fy.slice(0,4), dl = [];
+  if (tax.due >= ADV) [[`${y}-06-15`,15],[`${y}-09-15`,45],[`${y}-12-15`,75],[`${y+1}-03-15`,100]].forEach(([d,p]) => dl.push({d, what:`Advance tax: ${p}% of the year's tax paid by now`, amt: Math.round(tax.due*p/100)}));
+  dl.push({d:`${y+1}-07-31`, what:'ITR-1 / ITR-2 due. E-verify within 30 days of filing.'}, {d:`${y+1}-12-31`, what:'Last date for a belated return'});
+  const ca = tax.taxable > CA_LIMIT ? ['Income above ₹50 lakh: surcharge applies, not covered in version one. See a CA.'] : [];
+  return {fy, income, ded, spend, unconf, ais, tax, mism, dl, ca};
+}
+
+/* ---------- Agent 4: Communicate (reads only) ---------- */
+function alerts(R, today) {
+  const out = [], t = dayN(today);
+  const rec = recurring();
+  for (const r of rec) {
+    const due = dayN(r.next);
+    if (due >= t && due <= t + 7) out.push(['Bill due ' + r.next, `${r.merchant}: about ₹${inr(r.amount)} (paid ${r.seen} times, last on ${r.last})`]);
+    else if (due < t - r.every) out.push(['Stopped?', `${r.merchant} (₹${inr(r.amount)} every ~${Math.round(r.every)} days) not seen since ${r.last}`]);
+  }
+  const subs = rec.filter(r => r.cat === 'Subscriptions');
+  if (subs.length) out.push(['Subscriptions', `${subs.length} active, about ₹${inr(subs.reduce((s,r) => s + r.amount*365/Math.max(r.every,1), 0))} a year: ${subs.map(r => r.merchant).join(', ')}`]);
+  const wait = S.txns.filter(x => x.status === 'suggested').length;
+  if (wait) out.push(['To check', `${wait} categories are waiting for you to confirm. Tax figures leave them out.`]);
+  R.dl.forEach(d => { const dd = dayN(d.d); if (dd >= t && dd <= t + 30) out.push(['Tax deadline ' + d.d, d.what + (d.amt ? `: ₹${inr(d.amt)} in total` : '')]); });
+  R.mism.forEach(m => out.push(['AIS mismatch', `${m.k}: AIS says ₹${inr(m.th)}, your records say ₹${inr(m.mine)}`]));
+  R.ca.forEach(c => out.push(['See a CA', c]));
+  return out;
+}
+const MONTHS = ['january','february','march','april','may','june','july','august','september','october','november','december'];
+const QSTOP = new Set('what did i pay paid the in on for to my how much show me spend spent a an of find when last all payments payment did'.split(' '));
+function search(q, today) {
+  const f = {words:[], cat:null, from:null, to:null};
+  for (let w of q.toLowerCase().split(/\s+/)) {
+    w = w.replace(/[?.,!"']/g, ''); if (!w) continue;
+    const mi = MONTHS.findIndex(m => m === w || m.slice(0,3) === w);
+    if (mi >= 0) { const m = mi+1, ty = +today.slice(0,4), y = m <= +today.slice(5,7) ? ty : ty - 1, ms = `${y}-${String(m).padStart(2,'0')}`;
+      f.from = ms + '-01'; f.to = fromDay(dayN(m === 12 ? `${y+1}-01-01` : `${y}-${String(m+1).padStart(2,'0')}-01`) - 1); }
+    else if (CATS.some(c => c.toLowerCase() === w)) f.cat = CATS.find(c => c.toLowerCase() === w);
+    else if (!QSTOP.has(w) && !/^\d+$/.test(w)) f.words.push(w.endsWith('s') && w.length > 4 ? w.slice(0,-1) : w);
+  }
+  const rows = S.txns.filter(t => (!f.from || t.date >= f.from) && (!f.to || t.date <= f.to) && (!f.cat || t.cat === f.cat)
+    && (!f.words.length || f.words.some(w => t.desc.toLowerCase().includes(w) || (t.cat||'').toLowerCase().includes(w))));
+  return {f, rows: rows.sort((a,b) => a.date < b.date ? -1 : 1)};
+}
+function pack(R) {
+  const T = R.tax, L = [`MONEYTRAIL REVIEW PACK · TAX YEAR ${R.fy}`, 'Prepared by MoneyTrail. You file, e-verify and pay yourself. Check every line.', ''];
+  if (R.unconf) L.push(`Note: ${R.unconf} lines are not confirmed yet and are left out of every figure.`, '');
+  L.push('INCOME STATEMENT (confirmed lines)');
+  Object.entries(R.income).forEach(([k,v]) => L.push(`  ${k.padEnd(10)} ₹${inr(v.total,2).padStart(14)}   ${v.n} lines, e.g. ${v.refs.slice(0,3).join('; ')}`));
+  L.push('', 'TAX ESTIMATE (new regime)');
+  [['Gross salary',T.salary],['Standard deduction',-T.std],['Other income',T.other],['Taxable income',T.taxable],['Tax on slabs',T.slab],['After rebate / relief',T.after],['Cess 4%',T.cess],['Total tax',T.total],['TDS already paid',-T.tds],['Balance due',T.due]]
+    .forEach(([k,v]) => L.push(`  ${k.padEnd(24)} ₹${inr(v).padStart(12)}`));
+  L.push('  ' + T.salSrc, '', 'AIS CHECK');
+  L.push(...(R.mism.length ? R.mism.map(m => `  ${m.k}: AIS ₹${inr(m.th)} vs your records ₹${inr(m.mine)}. Confirm with the bank, or give feedback on the Compliance Portal.`) : ['  No mismatches found.']));
+  if (Object.keys(R.ded).length) { L.push('', 'CLAIMS SEEN (useful for Form 124 if you choose the old regime)'); Object.entries(R.ded).forEach(([k,v]) => L.push(`  ${k}: ₹${inr(v.total)} (${v.n} payments)`)); }
+  L.push('', 'DEADLINES', ...R.dl.map(d => `  ${d.d}  ${d.what}${d.amt ? ' (₹' + inr(d.amt) + ')' : ''}`));
+  if (R.ca.length) L.push('', 'REFER TO A CA', ...R.ca.map(c => '  ' + c));
+  return L.join('\n');
+}
+
+/* ---------- screen ---------- */
+const today = () => $('today').value || localToday();
+function msg(t) { $('msg').textContent = t; }
+function snapshot() { undoStack.push(JSON.stringify(S)); if (undoStack.length > 30) undoStack.shift(); $('undo').disabled = false; }
+
+function render() {
+  const fy = fyOf(today()), R = records(fy), A = alerts(R, today());
+  const sug = S.txns.filter(t => t.status === 'suggested').length, conf = S.txns.filter(t => t.status === 'confirmed').length;
+  const steps = [
+    ['intake','1 · Intake', S.txns.length ? `${S.txns.length} lines` : 'No data yet', S.unclear.length ? `${S.unclear.length} to check yourself` : `${S.files.length} files`],
+    ['categorise','2 · Categorise', `${conf} confirmed`, sug ? `${sug} waiting for you` : 'Nothing waiting'],
+    ['tax','3 · Records & Tax', `₹${inr(R.tax.total)} tax`, `₹${inr(R.tax.due)} still due after TDS`],
+    ['communicate','4 · Communicate', `${A.length} alerts`, 'Search and review pack'],
+    ['communicate','You (and a CA)', sug ? 'Confirm categories' : (R.mism.length ? 'Check AIS mismatch' : 'All checked'), 'Only you pay, file or e-verify']];
+  $('pipe').innerHTML = steps.map(([h,t,b,s]) => `<a href="#${h}"><b>${esc(t)}</b><span class="big">${esc(b)}</span><span class="st">${esc(s)}</span></a>`).join('');
+
+  $('files').innerHTML = S.files.length ? '<ul>' + S.files.map(f => `<li>${esc(f)}: ${S.txns.filter(t => t.src === f).length || S.ais.filter(a => a.src === f).length} lines</li>`).join('') + '</ul>' : '<p class="mute">Nothing yet. Load the sample data or upload a statement.</p>';
+  $('unclear').innerHTML = S.unclear.length ? '<ul>' + S.unclear.map(u => `<li><b>${esc(u.file)} ${esc(u.ref)}</b>: ${esc(u.raw)}</li>`).join('') + '</ul><p class="note">Add these by hand if they are real. MoneyTrail will not guess them.</p>' : '<p class="mute">None. Every line was read clearly.</p>';
+
+  const fq = $('filter').value.toLowerCase(), show = $('show').value;
+  const rows = S.txns.filter(t => (show === 'all' || t.status === show) && (!fq || `${t.desc} ${t.cat} ${t.date} ${MONTHS[+t.date.slice(5,7)-1]}`.toLowerCase().includes(fq)))
+    .sort((a,b) => a.date < b.date ? 1 : -1);
+  $('txBody').innerHTML = rows.map(t => `<tr><td>${t.date}</td><td>${esc(t.desc)}<div class="tag">${esc(t.src)} ${esc(t.ref)}</div></td><td class="n ${t.amount > 0 ? 'pos' : 'neg'}">${inr(t.amount,2)}</td>
+    <td><select data-id="${t.id}" aria-label="Category for line ${t.id}">${CATS.map(c => `<option${c === t.cat ? ' selected' : ''}>${c}</option>`).join('')}</select></td>
+    <td class="tag">${esc(t.tag || '')}</td>
+    <td>${t.status === 'confirmed' ? '<span class="pill ok">Confirmed</span>' : `<button class="chk" data-ok="${t.id}">Confirm</button>`}</td></tr>`).join('')
+    || '<tr><td colspan="6" class="mute">No lines to show.</td></tr>';
+  $('catNote').textContent = `${rows.length} of ${S.txns.length} lines shown.`;
+
+  const rec = recurring();
+  $('recur').innerHTML = rec.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Payee</th><th class="n">About (₹)</th><th>Every</th><th>Next due</th></tr></thead><tbody>${rec.map(r => `<tr><td>${esc(r.merchant)}<div class="tag">${esc(r.cat)}</div></td><td class="n">${inr(r.amount)}</td><td>${Math.round(r.every)} days</td><td>${r.next}</td></tr>`).join('')}</tbody></table></div>` : '<p class="mute">Needs at least three months of statements.</p>';
+  const sp = Object.entries(R.spend).sort((a,b) => b[1].total - a[1].total), top = sp[0]?.[1].total || 1;
+  $('spend').innerHTML = sp.length ? sp.map(([k,v]) => `<div style="display:grid;grid-template-columns:8em minmax(0,1fr) 6.5em;gap:8px;align-items:center;margin:6px 0"><span>${esc(k)}</span><div class="bar" style="width:${Math.max(1, v.total/top*100)}%"></div><span class="n" style="text-align:right">₹${inr(v.total)}</span></div>`).join('') : '<p class="mute">Confirm some lines to see this.</p>';
+
+  const T = R.tax;
+  $('fyLbl').textContent = R.fy;
+  $('kpi').innerHTML = [['Income this year (confirmed)', '₹' + inr(Object.values(R.income).reduce((s,v) => s + v.total, 0))], ['Estimated tax for the year', '₹' + inr(T.total)], ['TDS already paid', '₹' + inr(T.tds)], ['Still due', '₹' + inr(T.due), 1]]
+    .map(([l,v,h]) => `<div class="${h ? 'hot' : ''}"><span class="small mute">${l}</span><b>${v}</b></div>`).join('');
+  $('taxSteps').innerHTML = [['Gross salary (projected)',T.salary],['Standard deduction',-T.std],['Interest, dividend, rent',T.other],['Taxable income',T.taxable,1],['Tax on slabs',T.slab],['After ₹12 lakh rebate and relief',T.after],['Cess 4%',T.cess],['Total tax',T.total,1],['TDS already paid',-T.tds],['Balance due',T.due,1]]
+    .map(([k,v,b]) => `<tr><td>${b ? '<b>' + k + '</b>' : k}</td><td class="n">${b ? '<b>₹' + inr(v) + '</b>' : '₹' + inr(v)}</td></tr>`).join('');
+  $('salSrc').textContent = T.salSrc + (R.unconf ? ` ${R.unconf} unconfirmed lines are left out.` : '');
+  $('incBody').innerHTML = Object.entries(R.income).map(([k,v]) => `<tr><td>${esc(k)}</td><td class="n">${inr(v.total,2)}</td><td class="tag">${v.n}</td></tr>`).join('') || '<tr><td colspan="3" class="mute">Confirm lines in step 2 to build this.</td></tr>';
+  $('mism').innerHTML = R.mism.length ? '<ul>' + R.mism.map(m => `<li><b class="hot">${esc(m.k)}</b>: AIS says ₹${inr(m.th)}, your records say ₹${inr(m.mine)}. ${esc(m.note || 'Confirm with the bank, or give feedback on the Compliance Portal.')}</li>`).join('') + '</ul>' : `<p class="mute">${S.ais.length ? 'No mismatches found.' : 'Upload your AIS to check it.'}</p>`;
+  $('ded').innerHTML = Object.keys(R.ded).length ? '<ul>' + Object.entries(R.ded).map(([k,v]) => `<li>${esc(k)}: ₹${inr(v.total)} (${v.n} payments)</li>`).join('') + '</ul>' : '<p class="mute">None seen yet.</p>';
+  const t0 = today();
+  $('dl').innerHTML = R.dl.map(d => `<tr><td>${d.d}${d.d < t0 ? ' <span class="pill">passed</span>' : (dayN(d.d) - dayN(t0) <= 30 ? ' <span class="pill wait">soon</span>' : '')}</td><td>${esc(d.what)}</td><td class="n">${d.amt ? inr(d.amt) : ''}</td></tr>`).join('');
+
+  $('alerts').innerHTML = A.length ? A.map(([k,v]) => `<li><span>${esc(k)}</span><span>${esc(v)}</span></li>`).join('') : '<li><span>All clear</span><span>Nothing needs you right now.</span></li>';
+  $('pack').textContent = pack(R);
+}
+
+function ask(q) {
+  $('q').value = q;
+  const {f, rows} = search(q, today());
+  const looked = [f.words.length && `words: ${f.words.join(', ')}`, f.cat && `category: ${f.cat}`, f.from && `${f.from} to ${f.to}`].filter(Boolean).join(' · ') || 'everything';
+  const total = rows.reduce((s,r) => s + r.amount, 0);
+  $('ans').innerHTML = `<p class="note">Looked for ${esc(looked)}</p>` + (rows.length
+    ? `<p><b>${rows.length} payment${rows.length > 1 ? 's' : ''}, total ₹${inr(total,2)}</b></p><div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Description</th><th class="n">₹</th></tr></thead><tbody>${rows.slice(0,50).map(r => `<tr><td>${r.date}</td><td>${esc(r.desc)}<div class="tag">${esc(r.src)} ${esc(r.ref)}</div></td><td class="n">${inr(r.amount,2)}</td></tr>`).join('')}</tbody></table></div>`
+    : '<p>No matching payments. Try fewer words, or a payee name as it appears on the statement.</p>');
+}
+
+function loadText(fn, file, text) {
+  try { const r = fn(text, file.name); return r; } catch (e) { msg('Stopped at Intake: ' + e.message + ' Nothing after this step was changed.'); return null; }
+}
+
+$('sample').onclick = () => {
+  snapshot();
+  const a = importStatement(SAMPLE_STMT, 'hdfc_savings_sample.csv', 'HDFC savings'), b = importAis(SAMPLE_AIS, 'ais_sample.csv'), c = categorise();
+  save(); render(); msg(`Sample loaded (made-up data): ${a.added} new bank lines, ${b.added} AIS entries, ${a.bad} line to check yourself. ${c} categories suggested: confirm them in step 2.`);
+};
+$('fStmt').onchange = async e => {
+  snapshot(); const out = [];
+  for (const f of e.target.files) {
+    try { const r = importStatement(await f.text(), f.name, f.name.replace(/\.csv$/i, '')); out.push(`${f.name}: ${r.added} new lines, ${r.dup} already in, ${r.bad} to check`); }
+    catch (err) { out.push('Stopped at Intake: ' + err.message); }
+  }
+  const c = categorise(); save(); render(); msg(out.join('. ') + `. ${c} categories suggested.`); e.target.value = '';
+};
+$('fAis').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return; snapshot();
+  try { const r = importAis(await f.text(), f.name); msg(`${f.name}: ${r.added} AIS entries added, ${r.bad} to check.`); } catch (err) { msg('Stopped at Intake: ' + err.message); }
+  save(); render(); e.target.value = '';
+};
+$('reset').onclick = () => { snapshot(); S = {txns:[], ais:[], unclear:[], files:[], nextId:1}; save(); render(); $('ans').innerHTML = ''; msg('Cleared. Use Undo in step 2 if that was a mistake.'); };
+$('confirmAll').onclick = () => { snapshot(); let n = 0; S.txns.forEach(t => { if (t.status === 'suggested') { t.status = 'confirmed'; n++; } }); save(); render(); msg(`Confirmed ${n} lines.`); };
+$('undo').onclick = () => { const s = undoStack.pop(); if (s) { S = JSON.parse(s); save(); render(); msg('Undone.'); } $('undo').disabled = !undoStack.length; };
+$('txBody').addEventListener('change', e => {
+  const id = +e.target.dataset.id; if (!id) return; snapshot();
+  const t = S.txns.find(x => x.id === id); t.cat = e.target.value; t.tag = DEFAULT_TAG[t.cat] && (t.amount > 0) === DEFAULT_TAG[t.cat].startsWith('income') ? DEFAULT_TAG[t.cat] : null; t.status = 'confirmed';
+  save(); render();
+});
+$('txBody').addEventListener('click', e => { const id = +e.target.dataset.ok; if (!id) return; snapshot(); S.txns.find(x => x.id === id).status = 'confirmed'; save(); render(); });
+$('filter').oninput = render; $('show').onchange = render;
+$('today').value = localToday(); $('today').onchange = render;
+$('askF').onsubmit = e => { e.preventDefault(); if ($('q').value.trim()) ask($('q').value.trim()); };
+const CHIPS = ['What did I pay the electrician in March?', 'Swiggy in October', 'Subscriptions', 'Rent', 'Interest'];
+$('chips').innerHTML = CHIPS.map(c => `<button type="button">${c}</button>`).join('');
+$('chips').onclick = e => { if (e.target.tagName === 'BUTTON') ask(e.target.textContent); };
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText($('pack').textContent); $('copy').textContent = 'Copied'; } catch (e) { $('copy').textContent = 'Select the text to copy'; } setTimeout(() => $('copy').textContent = 'Copy', 2000); };
+
+// Open mid-use: first visit shows the sample, already checked.
+if (!S.txns.length && !S.files.length) { importStatement(SAMPLE_STMT, 'hdfc_savings_sample.csv', 'HDFC savings'); importAis(SAMPLE_AIS, 'ais_sample.csv'); categorise(); S.txns.forEach(t => t.status = 'confirmed'); save(); msg('Showing made-up sample data. Upload your own statement CSV, or press Start over.'); }
+render();
+if (!$('ans').innerHTML) ask(CHIPS[0]);
+}
+</script>
+</body>
+</html>

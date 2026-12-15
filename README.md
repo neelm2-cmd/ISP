@@ -69,6 +69,10 @@ We are currently researching three finance-focused agent concepts. Our final pro
 
 ## MoneyTrail v1: run it
 
+**No coding needed:** open `app/index.html` in any browser (or the shared Claude link). Click *Load sample data*, or upload your bank statement CSV and AIS CSV. Everything runs in the browser.
+
+For developers, the same four agents also run in Python:
+
 Four agents, one job each, sharing one local ledger (`moneytrail.db`):
 
 | Agent | Code | Job |
