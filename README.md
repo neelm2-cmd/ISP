@@ -92,6 +92,8 @@ python -m moneytrail review          # check the suggestions
 python -m moneytrail confirm         # or: fix <id> <Category> --tag <tax_tag>
 python -m moneytrail recurring
 python -m moneytrail tax
+python -m moneytrail items           # tax items: source, possible treatment, why, and whether you must check it
+python -m moneytrail filing --answers capital_gains=no,business_income=no,foreign_assets_or_income=no,fno_or_crypto=no,other_income=no
 python -m moneytrail --today 2026-12-02 alerts
 python -m moneytrail ask "What did I pay the electrician in March?"
 python -m moneytrail pack --out review_pack.md
@@ -100,3 +102,12 @@ python -m unittest discover tests
 
 Sample data is fake. Never commit real statements.
 
+
+## Filing guidance: what is and isn't verified
+
+`moneytrail/filing_guide.py` suggests an ITR form only when the guide for that tax year has `verified_on` set.
+Today no year is verified: the official pages could not be opened from the build session, and the
+Income Tax Department says the forms for tax year 2026-27 (Income-tax Act, 2025) are not notified yet.
+To switch a year on, open its `official_url`, check every rule in `VERIFIED_GUIDES` (also in `app/index.html`)
+against the page, fix any that differ, and set `verified_on` to that date. Until then MoneyTrail gives a
+document checklist, checks before submitting and the official portal link, but no form.

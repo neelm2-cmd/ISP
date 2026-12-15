@@ -6,7 +6,7 @@ from pathlib import Path
 
 os.environ["MONEYTRAIL_AI"] = "0"
 
-from moneytrail import categorise, communicate, intake, records_tax
+from moneytrail import categorise, communicate, filing_guide, intake, records_tax
 from moneytrail.ledger import connect, fy_of
 
 SAMPLE = Path(__file__).resolve().parent.parent / "sample_data"
@@ -100,3 +100,75 @@ class Pipeline(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Agent3Suggestions(unittest.TestCase):
+    def setUp(self):
+        self.db = connect(":memory:")
+        intake.import_statement(self.db, str(SAMPLE / "hdfc_savings_sample.csv"), "HDFC")
+        intake.import_ais(self.db, str(SAMPLE / "ais_sample.csv"))
+        categorise.categorise(self.db)
+
+    def test_items_have_source_reason_and_status(self):
+        items = records_tax.tax_items(self.db, "2026-27")
+        for i in items:
+            self.assertTrue(i["source"] and i["treatment"] and i["why"])
+            self.assertIn(i["status"], ("confirmed", "suggested", "needs_review"))
+        # a bank payment never proves a deduction
+        self.assertTrue(all(i["status"] == "needs_review" for i in items if "old regime" in i["treatment"]))
+        # card bill payments and spending are not tax items
+        self.assertFalse(any("CREDIT CARD" in i["description"].upper() for i in items))
+
+    def test_unknown_credit_needs_review_and_refund_is_not_income(self):
+        self.db.execute("INSERT INTO txns (account,date,description,amount,source_file,source_ref,category,status) "
+                        "VALUES ('HDFC','2026-06-02','IMPS FROM RAHUL',25000,'x.csv','row 1','Other','suggested'),"
+                        "('HDFC','2026-06-03','AMAZON REFUND',1999,'x.csv','row 2','Shopping','suggested')")
+        items = {i["description"]: i for i in records_tax.tax_items(self.db, "2026-27")}
+        self.assertEqual(items["IMPS FROM RAHUL"]["status"], "needs_review")
+        self.assertEqual(items["AMAZON REFUND"]["treatment"], "Refund, not income")
+
+    def test_confirmed_deduction_stays_confirmed(self):
+        tid = self.db.execute("SELECT id FROM txns WHERE tax_tag='deduction:80d_health'").fetchone()[0]
+        categorise.confirm(self.db, [tid])
+        item = next(i for i in records_tax.tax_items(self.db, "2026-27") if i["id"] == tid)
+        self.assertEqual(item["status"], "confirmed")
+
+
+class FilingGuide(unittest.TestCase):
+    BASE = {"capital_gains": False, "business_income": False, "foreign_assets_or_income": False,
+            "fno_or_crypto": False, "other_income": False}
+
+    def setUp(self):
+        db = connect(":memory:")
+        intake.import_statement(db, str(SAMPLE / "hdfc_savings_sample.csv"), "HDFC")
+        intake.import_ais(db, str(SAMPLE / "ais_sample.csv"))
+        categorise.categorise(db)
+        categorise.confirm(db)
+        self.r = records_tax.run(db, "2026-27")
+
+    def test_asks_before_guiding(self):
+        rv = filing_guide.build_filing_review(self.r, {"tax_year": "2026-27"})
+        self.assertEqual(rv["status"], "need_user_answers")
+        self.assertEqual(len(rv["questions_for_user"]), 5)
+
+    def test_unsupported_goes_to_professional(self):
+        rv = filing_guide.build_filing_review(self.r, {**self.BASE, "tax_year": "2026-27", "fno_or_crypto": True})
+        self.assertEqual(rv["status"], "professional_review")
+        self.assertNotIn("possible_route", rv)
+
+    def test_no_form_without_verified_guide(self):
+        rv = filing_guide.build_filing_review(self.r, {**self.BASE, "tax_year": "2026-27"})
+        self.assertEqual(rv["status"], "guide_needs_verification")
+        self.assertNotIn("possible_route", rv)
+        self.assertTrue(rv["documents"] and rv["before_you_submit"] and rv["official_portal"].startswith("https://"))
+
+    def test_route_from_verified_guide(self):
+        guides = {"2026-27": {"verified_on": "2027-01-01", "official_url": "https://example.gov.in/itr",
+                              "itr1": {"max_total_income": 5_000_000, "max_ltcg_112a": 125_000, "max_agri_income": 5_000, "max_house_properties": 2}}}
+        p = {**self.BASE, "tax_year": "2026-27"}
+        self.assertEqual(filing_guide.build_filing_review(self.r, p, guides)["status"], "need_user_answers")  # asks route questions
+        p.update(resident=True, director_or_unlisted_shares=False, house_properties=1, agri_income=0)
+        rv = filing_guide.build_filing_review(self.r, p, guides)
+        self.assertEqual((rv["status"], rv["possible_route"]), ("guided_review", "ITR-1"))
+        p.update(capital_gains=True, ltcg_112a=0, other_capital_gains=True)
+        self.assertEqual(filing_guide.build_filing_review(self.r, p, guides)["possible_route"], "ITR-2")

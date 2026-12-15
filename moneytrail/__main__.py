@@ -5,7 +5,7 @@ import sys
 from datetime import date
 
 from . import categorise as cat_agent
-from . import communicate, intake, records_tax
+from . import communicate, filing_guide, intake, records_tax
 from .ledger import connect, fy_of
 
 
@@ -40,6 +40,9 @@ def main(argv=None):
     s.add_argument("id", type=int); s.add_argument("category"); s.add_argument("--tag")
     sub.add_parser("recurring", help="Bills and subscriptions found")
     s = sub.add_parser("tax", help="Records & Tax: income statement and tax estimate"); s.add_argument("--fy")
+    s = sub.add_parser("items", help="Records & Tax: tax items found, with source, reason and status"); s.add_argument("--fy")
+    s = sub.add_parser("filing", help="Records & Tax: which return may fit, checklist and official link")
+    s.add_argument("--fy"); s.add_argument("--answers", default="", help="e.g. capital_gains=no,business_income=no,house_properties=1")
     sub.add_parser("alerts", help="Communicate: what needs your attention")
     s = sub.add_parser("ask", help="Communicate: find transactions"); s.add_argument("question")
     s = sub.add_parser("pack", help="Communicate: write a review pack for you or your CA")
@@ -77,6 +80,30 @@ def main(argv=None):
         show("Income (confirmed lines)", [f"{k}: Rs {v['total']:,.2f}" for k, v in r["statement"]["income"].items()])
         if r["statement"]["unconfirmed_lines"]:
             print(f"\nNote: {r['statement']['unconfirmed_lines']} unconfirmed lines are left out.")
+    elif a.cmd == "items":
+        r = step("3 Records & Tax", records_tax.run, db, fy)
+        label = {"confirmed": "CONFIRMED", "suggested": "suggested", "needs_review": "CHECK"}
+        show("Tax items (a bank line is a hint, not proof: CHECK items need you)",
+             [f"{label[i['status']]:<9} {i['treatment']:<40} Rs {i['amount']:>11,.2f}  {i['description'][:35]}  [{i['source']}]\n            {i['why']}"
+              for i in r["items"]])
+    elif a.cmd == "filing":
+        r = step("3 Records & Tax", records_tax.run, db, fy)
+        profile = {"tax_year": fy}
+        for pair in filter(None, a.answers.split(",")):
+            k, _, v = pair.partition("=")
+            v = v.strip().lower()
+            profile[k.strip()] = True if v in ("yes", "y", "true") else False if v in ("no", "n", "false") else float(v)
+        rv = filing_guide.build_filing_review(r, profile)
+        print(f"Status: {rv['status']}\n{rv['message']}")
+        if rv.get("note"):
+            print(rv["note"])
+        if rv["status"] == "guided_review":
+            print(f"Possible form: {rv['possible_route']} - {rv['why']}\nOfficial page: {rv['official_link']} (checked {rv['source_checked_on']})")
+            show("Steps", [f"{n}. {s}" for n, s in enumerate(rv["steps"], 1)])
+        show("Questions for you (answer with --answers key=yes/no)", rv["questions_for_user"])
+        show("Documents to keep ready", rv["documents"])
+        show("Check before you submit", rv["before_you_submit"])
+        print(f"\nOfficial portal: {rv['official_portal']} - you file, e-verify and pay there yourself.")
     elif a.cmd == "alerts":
         r = step("3 Records & Tax", records_tax.run, db, fy)
         show(f"Alerts for {a.today}", step("4 Communicate", communicate.alerts, db, a.today, r))

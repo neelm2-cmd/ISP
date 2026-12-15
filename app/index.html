@@ -90,6 +90,9 @@ td{border-bottom:1px solid var(--rule);padding:7px 8px;vertical-align:middle}
 .tall th{position:sticky;top:0;background:var(--panel);z-index:1}
 td select{min-height:36px;padding:2px 6px;font-size:15px;max-width:150px}
 .pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid var(--rule);color:var(--mute);white-space:nowrap}
+.pill.ok{border-color:var(--ok);color:var(--ok)}.pill.chk{border-color:var(--acc);color:var(--acc);font-weight:600}
+.fq{display:grid;gap:10px;margin:10px 0}.fq fieldset{border:1px solid var(--rule);border-radius:8px;padding:8px 12px;margin:0}.fq legend{font-size:15px;padding:0 4px}.fq label{margin-right:18px;font-size:15px;display:inline-flex;align-items:center;gap:6px;min-height:36px}.fq input[type=radio]{min-height:0;width:18px;height:18px;margin:0}
+#itemsBody button{min-height:36px;padding:4px 12px;font-size:14px}
 .pill.ai{border-color:var(--acc2);color:var(--acc2)}.pill.you{border-color:var(--ok);color:var(--ok)}
 .cmp{display:grid;grid-template-columns:7em minmax(0,1fr) 7em;gap:10px;align-items:center;margin:8px 0}
 .cmp i{display:block;height:16px;border-radius:3px;background:var(--ink)}
@@ -262,6 +265,10 @@ details ol{margin:8px 0;padding-left:22px}
       <h3 style="margin-top:16px">AIS check</h3><div id="mism"></div></div>
     <div class="panel"><h3>Deadlines</h3><div class="scroll"><table><tbody id="dl"></tbody></table></div></div>
   </div>
+  <div class="panel" style="margin-top:14px"><h3>Tax items found by Agent 3</h3>
+    <p class="small mute">Each line shows where it came from and why it may matter for tax. A bank payment is a hint, not proof, so lines marked <b>Check</b> need you. Card bill payments, spending and transfers between your own accounts are left out so nothing is counted twice.</p>
+    <div class="scroll"><table><thead><tr><th>Source</th><th>Item</th><th class="n">₹</th><th>May count as, and why</th><th>Status</th></tr></thead><tbody id="itemsBody"></tbody></table></div></div>
+  <div class="panel" style="margin-top:14px"><h3>Which return may fit you?</h3><div id="filing"></div></div>
   <div class="panel" style="margin-top:14px"><h3>How to do each step yourself</h3><div id="guides"></div>
     <p class="small mute">You file, e-verify and pay yourself on the official portal. MoneyTrail never asks for your portal password or OTP.</p></div>
   <div class="panel" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Review pack for your CA</h3><button id="copy">Copy</button></div><pre id="pack" style="white-space:pre-wrap;font-size:13px;max-height:360px;overflow:auto;background:var(--soft);padding:12px;border-radius:8px"></pre></div>
@@ -300,7 +307,7 @@ let toastT;
 function toast(t) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 4500); }
 
 /* ===== storage: private per signed-in user, else this browser ===== */
-const EMPTY = () => ({txns:[], ais:[], unclear:[], files:[], banks:[], nextId:1, learned:{}, chat:[]});
+const EMPTY = () => ({txns:[], ais:[], unclear:[], files:[], banks:[], nextId:1, learned:{}, chat:[], profile:{}});
 let S = EMPTY(), undoStack = [], db = null, uid = null, userName = '', saveT, saving = false, acct = null;
 let mode = (() => { try { return localStorage.getItem('moneytrail-mode'); } catch(e) { return null; } })();
 const localKey = () => mode === 'demo' ? 'moneytrail-demo' : 'moneytrail-v2';
@@ -498,7 +505,7 @@ function records(fy) {
   const months = Math.min(12, Math.max(1, new Set(rows.filter(t => t.tag === 'income:salary').map(t => t.date.slice(0,7))).size));
   const scale = 12 / months;
   const salary = (ais.salary ?? income.salary?.total ?? 0) * scale;
-  const other = ['interest','dividend','rent'].reduce((s,k) => s + (income[k]?.total||0), 0);
+  const other = ['interest','dividend','rent','other'].reduce((s,k) => s + (income[k]?.total||0), 0);
   const tds = (ais.tds || 0) * scale; // employer keeps deducting TDS every month
   const nw = regimeTax(NEW, salary, other);
   const d80c = Math.min(150000, ['80c_life_insurance','80c_ppf','80c_elss'].reduce((s,k) => s + (ded[k]?.total||0), 0));
@@ -514,6 +521,88 @@ function records(fy) {
   dl.push({d:`${y+1}-07-31`, what:'File ITR-1 / ITR-2', guide:'itr'}, {d:`${y+1}-12-31`, what:'Last date for a belated return', guide:'itr'});
   return {fy, income, ded, spend, ais, months, nw, od, d80c, d80d, tds, due, refund, salSrc, mism, dl, ca: nw.taxable > CA_LIMIT};
 }
+/* ===== Agent 3: tax items (fixed rules; a bank line is a hint, never proof) ===== */
+const TREATMENT = {
+  'income:salary': ['Salary', 'A credit from your employer. Tax uses gross salary from Form 16 / AIS, not take-home pay.'],
+  'income:interest': ['Other income: interest', 'Bank or deposit interest is taxable.'],
+  'income:dividend': ['Other income: dividend', 'Dividends are taxable in your hands.'],
+  'income:rent': ['House property income', 'Rent you receive may be taxable.'],
+  'income:other': ['Other income (you confirmed)', 'You told MoneyTrail this money is income.'],
+  'deduction:hra_rent': ['HRA claim (old regime, via employer)', 'Rent you pay may cut tax under the old regime. Needs rent receipts; landlord PAN if rent is above ₹1 lakh a year.'],
+  'deduction:80c_life_insurance': ['80C: life insurance (old regime only)', 'Looks like a premium. Counts only if the policy is for you, your spouse or children. Keep the receipt.'],
+  'deduction:80c_ppf': ['80C: PPF (old regime only)', 'Looks like a PPF deposit. Keep the passbook entry.'],
+  'deduction:80c_elss': ['80C: ELSS (old regime only)', 'Looks like an ELSS purchase. Keep the fund statement.'],
+  'deduction:80d_health': ['80D: health insurance (old regime only)', 'Looks like a health premium. Counts only for you or your family. Keep the receipt.'],
+  'deduction:home_loan': ['Home-loan interest (old regime)', 'Only the interest part counts, from the lender\'s certificate, not the whole EMI.']};
+const NOT_INCOME = /\b(refund|reversal|reversed|cashback|return)\b/i, REVIEW_CREDIT = 5000;
+const AIS_LABEL = {salary:'Salary (gross, from Form 16 / 24Q)', tds:'Tax already deducted (TDS)', interest:'Interest reported to the tax department', dividend:'Dividend reported to the tax department', rent:'Rent reported to the tax department'};
+function taxItems(fy) {
+  const [a, b] = fyBounds(fy), aisTypes = new Set(S.ais.filter(x => x.fy === fy).map(x => x.type)), out = [];
+  S.txns.filter(t => t.date >= a && t.date <= b).forEach(t => {
+    const src = `${t.src} ${t.ref}`; let tr, why, status;
+    if (TREATMENT[t.tag]) {
+      [tr, why] = TREATMENT[t.tag]; const kind = t.tag.split(':')[1];
+      if (aisTypes.has(kind)) why += ` Your AIS also lists ${kind}: it is counted once, and any difference shows as an AIS mismatch.`;
+      status = t.taxOk ? 'confirmed' : t.tag.startsWith('deduction:') ? 'review' : 'suggested';
+    } else if (t.amount > 0 && NOT_INCOME.test(t.desc)) { tr = 'Refund, not income'; why = 'Looks like money given back for a purchase, so it is not taxed.'; status = t.taxOk ? 'confirmed' : 'suggested'; }
+    else if (t.amount >= REVIEW_CREDIT && !t.tag && !t.taxOk) { tr = 'Money in: not counted as income yet'; why = 'Could be a transfer from your own account, a gift, a loan repaid, or income. Tell MoneyTrail which.'; status = 'review'; }
+    else return; // spending, card bill payments and own-account transfers: not tax items, and never counted twice
+    out.push({id: t.id, source: src, date: t.date, item: t.desc, amount: t.amount, treatment: tr, why, status, tag: t.tag});
+  });
+  S.ais.filter(x => x.fy === fy).forEach(x => out.push({id: null, source: `AIS ${x.src} ${x.ref}`, date: null, item: x.source, amount: x.amount, treatment: AIS_LABEL[x.type] || x.type, why: 'From your AIS (the tax department\'s record). Check it against Form 16 and your bank.', status: 'suggested'}));
+  return out;
+}
+
+/* ===== Agent 3: which return may fit (no form until the official rules for that year are checked) ===== */
+const PORTAL = 'https://www.incometax.gov.in/iec/foportal/', LINKS_CHECKED = '15 Dec 2026';
+// To switch a year on: read official_url, check every rule against it, then set verified_on. Never without reading the page.
+const VERIFIED_GUIDES = {
+  '2025-26': {verified_on: null, official_url: 'https://www.incometax.gov.in/iec/foportal/help/all-topics/e-filing-services/file-itr-1-sahaj-online',
+    note: 'Rules for this year are a draft from search summaries of official pages, not yet read on the page itself.',
+    itr1: {max_total_income: 5000000, max_ltcg_112a: 125000, max_agri_income: 5000, max_house_properties: 2}},
+  '2026-27': {verified_on: null, official_url: null,
+    note: 'The Income Tax Department says the new return forms for tax year 2026-27 (Income-tax Act, 2025) will be notified before the filing due date. Until then MoneyTrail will not pick a form.'}};
+const PROFILE_Q = {capital_gains:'Did you sell shares, property, or other investments?', business_income:'Did you have business or professional income?',
+  foreign_assets_or_income:'Did you hold foreign assets or earn foreign income?', fno_or_crypto:'Did you have F&O or crypto activity?', other_income:'Is there any income missing from your uploaded statements or AIS?'};
+const ROUTE_Q = {resident:'Were you resident in India for this tax year?', director_or_unlisted_shares:'Were you a company director, or did you hold unlisted shares at any time in the year?',
+  house_properties:'How many house properties do you own?', agri_income:'How much agricultural income did you have (₹, 0 if none)?',
+  ltcg_112a:'Long-term gain from selling listed shares or equity funds (₹, 0 if none)?', other_capital_gains:'Any other capital gains (property, debt funds, short-term gains)?'};
+const NUM_Q = new Set(['house_properties','agri_income','ltcg_112a']);
+const UNSUPPORTED = {business_income:'business or professional income', foreign_assets_or_income:'foreign assets or income', fno_or_crypto:'F&O or crypto'};
+const DOCUMENTS = ['Form 16 from your employer (gross salary, TDS)', 'AIS and TIS from the e-filing portal (download after you log in)', 'Bank interest certificates for savings and fixed deposits',
+  'Proofs for any old-regime claims: rent receipts, insurance and PPF/ELSS receipts, home-loan interest certificate', 'Your bank account for any refund (it must be pre-validated on the portal)'];
+const BEFORE_SUBMIT = ['Salary and TDS match Form 16 and AIS.', 'Every interest and dividend in AIS is in the return, or you have given AIS feedback if it is wrong.',
+  'The regime you pick is the one you meant (new regime is the default).', 'Every deduction you claim has a proof you can show.', 'After submitting, e-verify within 30 days, or the return does not count.'];
+function routeFor(g, p, R) {
+  const L = g.itr1; if (!L) return {};
+  const need = ['resident','director_or_unlisted_shares','house_properties','agri_income', ...(p.capital_gains ? ['ltcg_112a','other_capital_gains'] : [])];
+  const missing = need.filter(k => p[k] == null); if (missing.length) return {missing};
+  const why = [];
+  if (!p.resident) why.push('you were not resident in India');
+  if (p.director_or_unlisted_shares) why.push('you were a director or held unlisted shares');
+  if (p.house_properties > L.max_house_properties) why.push(`you have more than ${L.max_house_properties} house properties`);
+  if (p.agri_income > L.max_agri_income) why.push(`agricultural income is above ₹${inr(L.max_agri_income)}`);
+  if (R.nw.taxable > L.max_total_income) why.push(`total income is above ₹${inr(L.max_total_income)}`);
+  if (p.capital_gains && (p.other_capital_gains || p.ltcg_112a > L.max_ltcg_112a)) why.push('you have capital gains beyond the small listed-share gain ITR-1 allows');
+  return why.length ? {route: 'ITR-2', why: `ITR-1 does not fit because ${why.join('; ')}.`} : {route: 'ITR-1', why: 'Your answers and records show only income types and limits that ITR-1 allows.'};
+}
+function filingReview(p = S.profile || {}) {
+  const R = records(fyOf(today())), items = taxItems(R.fy);
+  const base = {tax_year: R.fy, income_found: Object.keys(R.income), deductions_seen: Object.keys(R.ded), items_to_check: items.filter(i => i.status === 'review').length,
+    documents: DOCUMENTS, before_you_submit: BEFORE_SUBMIT, official_portal: PORTAL, links_checked_on: LINKS_CHECKED, user_must_review_and_submit: true};
+  const missing = Object.keys(PROFILE_Q).filter(k => p[k] == null), bad = Object.keys(UNSUPPORTED).filter(k => p[k] === true);
+  if (bad.length) return {...base, status: 'professional_review', unsupported: bad.map(k => UNSUPPORTED[k]), message: `This version does not cover ${bad.map(k => UNSUPPORTED[k]).join(', ')}. Please get help from a qualified tax professional (a CA) instead of filing from this guide.`};
+  if (missing.length) return {...base, status: 'need_user_answers', questions: missing.map(k => ({key: k, q: PROFILE_Q[k]})), message: 'Answer these questions first. They decide which guide is safe to use.'};
+  const g = VERIFIED_GUIDES[R.fy] || {};
+  if (!g.verified_on || !g.official_url) return {...base, status: 'guide_needs_verification', note: g.note, message: `MoneyTrail can't verify the official filing rules for tax year ${R.fy} yet, so it won't recommend a form. Use the checklist below to get ready, and check the official portal.`};
+  const r = routeFor(g, p, R);
+  if (r.missing) return {...base, status: 'need_user_answers', questions: r.missing.map(k => ({key: k, q: ROUTE_Q[k], num: NUM_Q.has(k)})), message: 'A few more answers decide between ITR-1 and ITR-2.'};
+  if (!r.route) return {...base, status: 'guide_needs_verification', message: 'The verified guide has no form rules, so no form is suggested.'};
+  return {...base, status: 'guided_review', possible_route: r.route, why: r.why, official_link: g.official_url, source_checked_on: g.verified_on,
+    steps: ['Log in to the e-filing portal yourself.', `Choose File Income Tax Return, tax year ${R.fy}, and ${r.route}.`, 'Check every pre-filled figure against Form 16, AIS and your MoneyTrail review pack.', 'Pick your regime and review the tax computed, then submit.', 'E-verify within 30 days.'],
+    message: 'This is a guide based on your answers, not a filed return. Review every item and submit it yourself on the official portal.'};
+}
+
 function monthly(fy) {
   const [a, b] = fyBounds(fy), m = {};
   S.txns.filter(t => t.date >= a && t.date <= b && t.cat !== 'Card payment' && t.cat !== 'Transfers').forEach(t => { const k = t.date.slice(0,7); (m[k] ||= {in:0, out:0}); t.amount > 0 ? m[k].in += t.amount : m[k].out -= t.amount; });
@@ -531,7 +620,7 @@ const LINKS = {
   regime: {label:'New vs old regime FAQ (e-filing portal)', url:'https://www.incometax.gov.in/iec/foportal/help/new-tax-vs-old-tax-regime-faqs'}
 };
 const GUIDES = {
-  itr: {title:'File your ITR (ITR-1 or ITR-2)', link:'login', steps:['Log in to the e-filing portal with your PAN and password.','Go to e-File → Income Tax Returns → File Income Tax Return, and pick the tax year.','Choose ITR-1 if you only have salary, one house and interest up to ₹50 lakh; otherwise ITR-2.','Check the pre-filled figures against your MoneyTrail review pack, and fix anything that differs.','Pick the regime MoneyTrail shows as cheaper (new regime is the default).','Submit, then e-verify within 30 days (Aadhaar OTP is quickest).']},
+  itr: {title:'File your ITR (ITR-1 or ITR-2)', link:'login', steps:['Log in to the e-filing portal with your PAN and password.','Go to e-File → Income Tax Returns → File Income Tax Return, and pick the tax year.','Which form fits (ITR-1 or ITR-2) depends on your income types: answer the questions under "Which return may fit you?" first.','Check the pre-filled figures against your MoneyTrail review pack, and fix anything that differs.','Pick the regime MoneyTrail shows as cheaper (new regime is the default).','Submit, then e-verify within 30 days (Aadhaar OTP is quickest).']},
   ais: {title:'Check your AIS and give feedback', link:'login', steps:['Log in to the e-filing portal.','Go to Services → Annual Information Statement (AIS).','Open AIS and compare each entry with the AIS check on this page.','For a wrong entry, choose Optional → Feedback, and say why (for example, "income is not mine" or "amount is different").']},
   advance: {title:'Pay advance tax', link:'epay', steps:['Open e-Pay Tax and enter your PAN and mobile number (OTP comes to your own phone; never share it).','Choose Income Tax → Advance Tax (100), for the current tax year.','Enter the amount MoneyTrail shows for the next deadline and pay by net banking, UPI or card.','Download the challan receipt and keep it; it is needed when you file.']},
   everify: {title:'E-verify your return', link:'login', steps:['Log in to the e-filing portal.','Go to e-File → Income Tax Returns → e-Verify ITR.','Choose Aadhaar OTP (or net banking / bank account EVC) and finish within 30 days of filing.']},
@@ -615,11 +704,16 @@ const TOOLS = () => [
   {name:'get_bills', description:'Bills and subscriptions found from repeating payments, with next expected date.', inputSchema:{type:'object', properties:{}}, execute: () => recurring()},
   {name:'get_tax', description:'Full tax working: new and old regime, deductions seen, TDS, deadlines and AIS mismatches.', inputSchema:{type:'object', properties:{}},
     execute: () => { const R = records(fyOf(today())); return {tax_year:R.fy, new_regime:R.nw, old_regime:R.od, deductions_seen:R.ded, d80c:R.d80c, d80d:R.d80d, tds_full_year:Math.round(R.tds), balance_due:R.due, refund:R.refund, note:R.salSrc, deadlines:R.dl, ais_mismatches:R.mism, refer_to_ca:R.ca}; }},
+  {name:'get_tax_items', description:'Tax-relevant lines found in statements and AIS: source, possible treatment, why, and status (confirmed, suggested, or review = needs the user).', inputSchema:{type:'object', properties:{}},
+    execute: () => { const it = taxItems(fyOf(today())); return {count: it.length, need_review: it.filter(i => i.status === 'review').length, items: it.slice(0, 40).map(({id, tag, ...i}) => i), left_out: 'Card bill payments, spending and own-account transfers are not tax items and are never counted twice.'}; }},
+  {name:'get_filing_review', description:'Decide safely which return guide applies. Pass any answers the user just gave (true/false, or numbers for house_properties, agri_income, ltcg_112a); they are saved. Returns status (need_user_answers with questions, professional_review, guide_needs_verification, or guided_review with possible_route), a document checklist, checks before submitting and the official portal.',
+    inputSchema:{type:'object', properties:{answers:{type:'object', properties:Object.fromEntries([...Object.keys(PROFILE_Q), ...Object.keys(ROUTE_Q)].map(k => [k, {type: NUM_Q.has(k) ? 'number' : 'boolean'}]))}}},
+    execute: i => { if (i?.answers && Object.keys(i.answers).length) { S.profile = {...(S.profile || {}), ...i.answers}; save(); } return filingReview(); }},
   {name:'get_guide', description:'Official step-by-step guide and link for a tax task. topic: itr, ais, advance, everify, form124, form121.', inputSchema:{type:'object', properties:{topic:{type:'string', enum:Object.keys(GUIDES)}}, required:['topic']},
     execute: i => { const g = GUIDES[i?.topic]; if (!g) throw new Error('unknown topic'); const R = records(fyOf(today()));
       const yours = {tax_new_regime: R.nw.total, tax_old_regime: R.od.total, cheaper: R.nw.total <= R.od.total ? 'new' : 'old', difference: Math.abs(R.nw.total - R.od.total), balance_due: R.due, refund: R.refund, next_deadlines: R.dl.filter(d => d.d >= today()).slice(0,3)};
       if (i.topic === 'form124') Object.assign(yours, {claims_seen: R.ded, rent_paid_this_year: Math.round(R.ded.hra_rent?.total || 0), landlord_pan_needed: (R.ded.hra_rent?.total || 0) * 12 / R.months > 100000, note: 'Old regime figure excludes HRA and EPF, which need the salary slip.'});
-      return {...g, links: [g.link, ...(g.extra || [])].filter(Boolean).map(k => LINKS[k]), your_figures: yours}; }}
+      return {...g, links: [g.link, ...(g.extra || [])].filter(Boolean).map(k => LINKS[k]), links_checked_on: LINKS_CHECKED, tax_year: R.fy, your_figures: yours}; }}
 ];
 const INSTRUCTIONS = `You are MoneyTrail's assistant (agent 4 of 4) for a salaried person in India. Be warm, polite and simple, like a helpful friend who knows money. Reply in the user's language (English, Hindi or Hinglish).
 Rules:
@@ -630,7 +724,16 @@ Rules:
 - Do, don't offer: if a tool can answer the obvious next question (for Form 124: is the old regime worth it?), call it and include the answer with the user's real figures. Do not end with "Would you like me to...".
 - Never mention tools, guides, data fields or what a tool did or did not return. Speak as one helpful assistant.
 - When it helps, add one useful suggestion (a saving, a deadline, a mismatch to check).
-- Tax rules: tax year 2026-27, new regime default; business income, F&O, crypto, foreign assets or income above ₹50 lakh: suggest a CA.`;
+- Tax rules: tax year 2026-27, new regime default; business income, F&O, crypto, foreign assets or income above ₹50 lakh: suggest a CA.
+- When the user asks how to file a return or which ITR form to use, guide them in steps:
+  1. Call get_filing_review. If it returns questions, ask only those (at most three at a time, yes/no where possible), then call it again with the answers.
+  2. Say which form may apply and why, only if it returns possible_route. If the status is guide_needs_verification, say plainly that the official rules for that tax year can't be verified yet, so you won't pick a form, and point to the official portal.
+  3. Give a numbered checklist of the documents and steps it returns.
+  4. Link only to the official pages it returns, and say when the links were last checked.
+  5. List what to check before submitting.
+  6. If the status is professional_review, recommend a qualified tax professional and do not give filing steps.
+- Tax items: call get_tax_items. Say a bank payment is a hint, not proof, and ask the user to confirm items marked review. Never present an estimate or a form as certain; show what it assumes.
+- Never invent URLs, deadlines, form names or rules. If you are not sure, say so and point to the official portal.`;
 
 function fmt(text) { // escape first, then light formatting; only https links become links
   let h = esc(text).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
@@ -668,8 +771,18 @@ async function sendChat(q) {
     setBusy(4, false); chatBusy = false; ctrl = null; $('send').textContent = 'Send'; renderChat(); save();
   }
 }
+function offlineFiling() {
+  const v = filingReview(), L = [`**Filing your return for tax year ${v.tax_year}**`, v.message];
+  if (v.questions) L.push('', 'Please answer these on the Tax page, under "Which return may fit you?":', ...v.questions.map((x, n) => `${n + 1}. ${x.q}`));
+  if (v.status === 'guided_review') L.push('', `**${v.possible_route}** may fit: ${v.why}`, ...v.steps.map((s, n) => `${n + 1}. ${s}`), v.official_link);
+  if (v.status !== 'professional_review') L.push('', '**Keep these ready:**', ...v.documents.map(d => '- ' + d), '', '**Check before you submit:**', ...v.before_you_submit.map(d => '- ' + d));
+  if (v.items_to_check) L.push('', `${v.items_to_check} tax item(s) on the Tax page need you to confirm them first.`);
+  L.push('', `Official portal (you file, e-verify and pay there yourself): ${v.official_portal}`, `Links last checked ${v.links_checked_on}.`);
+  return L.join('\n');
+}
 function offlineAnswer(q) {
   const l = q.toLowerCase(), g = Object.entries({form124:/124|12bb|hra proof/, form121:/121|15g|15h/, advance:/advance/, ais:/\bais\b/, everify:/verify/, itr:/itr|file|return|filing/}).find(([, re]) => re.test(l));
+  if (/which (itr|form|return)|itr-?[12]\b|how (do|can|to) i file|file my (itr|return|tax)/.test(l)) return offlineFiling();
   if (g) { const G = GUIDES[g[0]]; const R = records(fyOf(today())); return `**${G.title}**\n` + G.steps.map(s => '- ' + s).join('\n') + '\n' + [G.link, ...(G.extra || [])].filter(Boolean).map(k => LINKS[k].url).join('\n')
       + (g[0] === 'form124' ? `\n\nFor you: the new regime costs ₹${inr(R.nw.total)} and the old one about ₹${inr(R.od.total)} (HRA not counted), so ${R.nw.total <= R.od.total ? 'staying on the new regime looks better and you can likely skip Form 124' : 'the old regime may save money, so Form 124 is worth filling'}.` : ''); }
   if (/tax|refund|regime/.test(l)) { const R = records(fyOf(today())); return `Your estimated tax for ${R.fy} is **₹${inr(R.nw.total)}** (new regime). Old regime would be ₹${inr(R.od.total)}. ${R.refund ? `You may get a refund of about ₹${inr(R.refund)}.` : `About ₹${inr(R.due)} is still due after TDS.`}`; }
@@ -753,6 +866,24 @@ function render(v) {
     $('mism').innerHTML = R.mism.length ? '<ul class="note">' + R.mism.map(m => noteItem({k: m.k, b:`AIS shows ₹${inr(m.th)}, your accounts show ₹${inr(m.mine)}. ${m.note || 'Upload the other account, or give feedback if AIS is wrong.'}`, guide:'ais'})).join('') + '</ul>' : `<p class="mute">${S.ais.length ? 'Everything matches.' : 'Upload your AIS on the Accounts page to check it.'}</p>`;
     const t0 = today();
     $('dl').innerHTML = R.dl.map(d => `<tr><td style="white-space:nowrap">${d.d}${d.d < t0 ? ' <span class="pill">passed</span>' : ''}</td><td>${esc(d.what)}${d.amt ? ` <b>₹${inr(d.amt)}</b>` : ''}</td><td><button data-ask="Guide me step by step: ${esc(GUIDES[d.guide].title)}" style="min-height:36px;font-size:14px;padding:4px 10px">How</button></td></tr>`).join('');
+    const ST = {confirmed:'<span class="pill ok">Confirmed</span>', suggested:'<span class="pill">Suggested</span>', review:'<span class="pill chk">Check</span>'};
+    const btns = i => { if (!i.id) return ''; const B = (act, label) => `<button type="button" class="small" data-tx="${i.id}" data-act="${act}">${label}</button>`;
+      if (i.status === 'confirmed') return '';
+      if (i.tag?.startsWith('deduction:')) return B('ok', 'I have proof') + B('not', 'Not a deduction');
+      if (!i.tag && i.status === 'review') return B('income', 'It\'s income') + B('not', 'Not income');
+      return B('ok', 'Confirm') + (i.tag ? B('not', 'Not tax') : ''); };
+    const ORD = {review:0, suggested:1, confirmed:2}, allItems = taxItems(R.fy).sort((x, y) => ORD[x.status] - ORD[y.status]), items = showAllItems ? allItems : allItems.slice(0, 12);
+    $('itemsBody').innerHTML = items.map(i => `<tr><td class="tag">${esc(i.source)}${i.date ? `<br>${i.date}` : ''}</td><td>${esc(i.item)}</td><td class="n">${inr(i.amount)}</td><td><b>${esc(i.treatment)}</b><br><span class="small mute">${esc(i.why)}</span></td><td>${ST[i.status]}<div class="row" style="margin-top:6px;gap:6px">${btns(i)}</div></td></tr>`).join('') + (allItems.length > 12 ? `<tr><td colspan="5"><button type="button" id="itemsMore">${showAllItems ? 'Show fewer' : `Show all ${allItems.length} items`}</button></td></tr>` : '') || '<tr><td colspan="5" class="mute">No tax items yet. Upload a statement or your AIS.</td></tr>';
+    const fv = filingReview(), P = S.profile || {};
+    const qHtml = [...Object.keys(PROFILE_Q).map(k => ({key: k, q: PROFILE_Q[k]})), ...Object.keys(ROUTE_Q).filter(k => P[k] != null || (fv.questions || []).some(x => x.key === k)).map(k => ({key: k, q: ROUTE_Q[k], num: NUM_Q.has(k)}))].map(x => `<fieldset><legend>${esc(x.q)}</legend>${x.num ? `<input type="number" min="0" inputmode="numeric" data-fq="${x.key}" data-num="1" value="${P[x.key] ?? ''}" aria-label="${esc(x.q)}" style="max-width:160px">` : ['Yes','No'].map(v => `<label><input type="radio" name="fq-${x.key}" data-fq="${x.key}" value="${v === 'Yes'}"${P[x.key] === (v === 'Yes') ? ' checked' : ''}> ${v}</label>`).join('')}</fieldset>`).join('');
+    const list = (h, a, tag = 'ul') => `<h4 style="margin:14px 0 4px">${h}</h4><${tag}>${a.map(x => `<li>${esc(x)}</li>`).join('')}</${tag}>`;
+    $('filing').innerHTML = `<p><b>${esc(fv.message)}</b></p>${fv.note ? `<p class="small mute">${esc(fv.note)}</p>` : ''}
+      ${qHtml ? `<div class="fq">${qHtml}</div>` : ''}
+      ${fv.status === 'guided_review' ? `<p>Possible form: <b>${fv.possible_route}</b>. ${esc(fv.why)}</p>${list('Steps', fv.steps, 'ol')}<a class="btn" href="${fv.official_link}" target="_blank" rel="noopener">Official page (rules checked ${esc(fv.source_checked_on)})</a>` : ''}
+      ${fv.items_to_check ? `<p class="small">${fv.items_to_check} tax item(s) above need you to confirm them first.</p>` : ''}
+      ${fv.status !== 'professional_review' ? list('Keep these ready', fv.documents) + list('Check before you submit', fv.before_you_submit) : ''}
+      <div class="row" style="margin-top:10px"><a class="btn" href="${PORTAL}" target="_blank" rel="noopener">Official e-filing portal</a>${Object.keys(P).length ? '<button type="button" id="fqReset">Change my answers</button>' : ''}</div>
+      <p class="small mute">Tax year ${fv.tax_year}. Links last checked ${LINKS_CHECKED}. You file, e-verify and pay yourself; MoneyTrail never does it for you.</p>`;
     $('guides').innerHTML = Object.values(GUIDES).map(g => `<details><summary>${esc(g.title)}</summary><ol>${g.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol><div class="row">${[g.link, ...(g.extra || [])].filter(Boolean).map(k => `<a class="btn" href="${LINKS[k].url}" target="_blank" rel="noopener">${esc(LINKS[k].label)}</a>`).join('')}</div></details>`).join('');
     $('pack').textContent = pack(R);
   }
@@ -796,6 +927,12 @@ $('chatF').onsubmit = e => { e.preventDefault(); if (chatBusy) { ctrl?.abort(); 
 $('chatIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('chatF').requestSubmit(); } });
 $('chatIn').addEventListener('input', e => { e.target.style.height = 'auto'; e.target.style.height = Math.min(160, e.target.scrollHeight) + 'px'; });
 $('miniAsk').onsubmit = e => { e.preventDefault(); const q = $('miniQ').value; $('miniQ').value = ''; sendChat(q); };
+let showAllItems = false;
+$('itemsBody').addEventListener('click', e => { if (e.target.id === 'itemsMore') { showAllItems = !showAllItems; render('tax'); return; } const b = e.target.closest('[data-tx]'); if (!b) return; const tx = S.txns.find(x => x.id === +b.dataset.tx); if (!tx) return;
+  snapshot(); tx.taxOk = true; if (b.dataset.act === 'not') tx.tag = null; if (b.dataset.act === 'income') tx.tag = 'income:other'; save(); render('tax'); });
+$('filing').addEventListener('change', e => { const el = e.target.closest('[data-fq]'); if (!el) return;
+  S.profile = {...(S.profile || {}), [el.dataset.fq]: el.dataset.num ? (el.value === '' ? null : +el.value) : el.value === 'true'}; save(); render('tax'); });
+$('filing').addEventListener('click', e => { if (e.target.id === 'fqReset') { S.profile = {}; save(); render('tax'); } });
 $('copy').onclick = async () => { try { await navigator.clipboard.writeText($('pack').textContent); $('copy').textContent = 'Copied'; } catch (e) { $('copy').textContent = 'Select the text to copy'; } setTimeout(() => $('copy').textContent = 'Copy', 2000); };
 window.addEventListener('hashchange', route);
 

@@ -6,6 +6,7 @@ When tax law changes, only this file changes.
 Scope (version one): salaried person, new tax regime, ITR-1/ITR-2. Business income,
 F&O, crypto, foreign assets and income above Rs 50 lakh (surcharge) are referred to a CA.
 """
+import re
 from datetime import date
 
 from .ledger import fy_bounds
@@ -99,6 +100,62 @@ def ais_mismatches(statement, ais):
     return out
 
 
+# What each tax tag may mean. A bank line is a hint, never proof: deductions always need the user's own check.
+TREATMENT = {
+    "income:salary": ("Salary", "A credit from your employer. Tax uses the gross salary in Form 16 / AIS, not take-home pay."),
+    "income:interest": ("Income from other sources: interest", "Bank or deposit interest is taxable."),
+    "income:dividend": ("Income from other sources: dividend", "Dividends are taxable in your hands."),
+    "income:rent": ("Income from house property", "Rent you receive may be taxable."),
+    "income:other": ("Other income (you confirmed)", "You told MoneyTrail this money is income."),
+    "deduction:hra_rent": ("HRA claim (old regime, via employer)", "Rent you pay may reduce tax under the old regime. Needs rent receipts; landlord PAN if rent is above Rs 1 lakh a year."),
+    "deduction:80c_life_insurance": ("80C: life insurance (old regime only)", "Looks like a premium. Counts only if the policy is for you, your spouse or children. Keep the receipt."),
+    "deduction:80c_ppf": ("80C: PPF (old regime only)", "Looks like a PPF deposit. Keep the passbook entry."),
+    "deduction:80c_elss": ("80C: ELSS (old regime only)", "Looks like an ELSS purchase. Keep the fund statement."),
+    "deduction:80d_health": ("80D: health insurance (old regime only)", "Looks like a health premium. Counts only for you or your family. Keep the receipt."),
+    "deduction:home_loan": ("Home-loan interest (old regime)", "Only the interest part counts, shown on the lender's certificate, not the whole EMI."),
+}
+NOT_INCOME = re.compile(r"\b(refund|reversal|reversed|cashback|return)\b", re.I)
+REVIEW_CREDIT = 5_000  # money in at or above this, with no tax meaning yet, is shown for review
+
+
+def tax_items(db, fy, ais=None):
+    """Agent 3's suggestions: each tax-relevant line with its source, treatment, reason and status.
+
+    status: confirmed (the user said so), suggested (rule match, likely right), needs_review (a bank line alone can't tell).
+    """
+    start, end = fy_bounds(fy)
+    ais = ais_totals(db, fy) if ais is None else ais
+    out = []
+    for r in db.execute("SELECT * FROM txns WHERE date BETWEEN ? AND ? ORDER BY date", (start, end)):
+        src = f"{r['source_file']} {r['source_ref']}"
+        tag, confirmed = r["tax_tag"], r["status"] == "confirmed"
+        if tag in TREATMENT:
+            treatment, why = TREATMENT[tag]
+            kind = tag.split(":")[1]
+            if kind in ais:
+                why += f" Your AIS also lists {kind}: it is counted once, and differences show as an AIS mismatch."
+            status = "confirmed" if confirmed else ("needs_review" if tag.startswith("deduction:") else "suggested")
+        elif r["amount"] > 0 and NOT_INCOME.search(r["description"]):
+            treatment, why, status = "Refund, not income", "Looks like money given back for a purchase, so it is not taxed.", "confirmed" if confirmed else "suggested"
+        elif r["amount"] >= REVIEW_CREDIT and not tag:
+            if confirmed:
+                continue  # the user already said this is not income
+            treatment = "Money in: not counted as income yet"
+            why = "Could be a transfer from your own account, a gift, a loan repaid, or income. Tell MoneyTrail which."
+            status = "needs_review"
+        else:
+            continue  # spending, card bill payments and own-account transfers out: not tax items, and not counted twice
+        out.append({"id": r["id"], "source": src, "date": r["date"], "description": r["description"], "amount": r["amount"],
+                    "treatment": treatment, "why": why, "status": status})
+    labels = {"salary": "Salary (gross, from Form 16 / 24Q)", "tds": "Tax already deducted (TDS)", "interest": "Interest reported to the tax department",
+              "dividend": "Dividend reported to the tax department", "rent": "Rent reported to the tax department"}
+    for r in db.execute("SELECT * FROM ais WHERE fy=? ORDER BY id", (fy,)):
+        out.append({"id": None, "source": f"AIS {r['source_file']} {r['source_ref']}", "date": None, "description": r["source"],
+                    "amount": r["amount"], "treatment": labels.get(r["info_type"], r["info_type"]),
+                    "why": "From your AIS (the tax department's record). Check it against Form 16 and your bank.", "status": "suggested"})
+    return out
+
+
 def deadlines(fy, tax_due_after_tds):
     start = int(fy[:4])
     items = []
@@ -125,7 +182,7 @@ def run(db, fy):
         "AND tax_tag='income:salary' AND date BETWEEN ? AND ?", (start, end)).fetchone()[0]
     months_paid = min(max(months_paid, 1), 12)
     gross_salary = salary_to_date * 12 / months_paid
-    other = sum(st["income"].get(k, {}).get("total", 0.0) for k in ("interest", "dividend", "rent"))
+    other = sum(st["income"].get(k, {}).get("total", 0.0) for k in ("interest", "dividend", "rent", "other"))
     tax = tax_new_regime(gross_salary, other)
     # The employer keeps deducting TDS every month, so project it like salary, or advance tax is overstated.
     tds = ais.get("tds", 0.0) * 12 / months_paid
@@ -137,4 +194,4 @@ def run(db, fy):
     if tax["taxable_income"] > CA_REFERRAL_INCOME:
         refer.append("Income above Rs 50 lakh: surcharge applies, not covered in version one")
     return {"statement": st, "ais": ais, "tax": tax, "mismatches": ais_mismatches(st, ais),
-            "deadlines": deadlines(fy, tax["balance_due"]), "refer_to_ca": refer}
+            "deadlines": deadlines(fy, tax["balance_due"]), "refer_to_ca": refer, "items": tax_items(db, fy, ais)}
