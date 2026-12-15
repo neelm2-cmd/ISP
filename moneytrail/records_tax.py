@@ -127,7 +127,8 @@ def run(db, fy):
     gross_salary = salary_to_date * 12 / months_paid
     other = sum(st["income"].get(k, {}).get("total", 0.0) for k in ("interest", "dividend", "rent"))
     tax = tax_new_regime(gross_salary, other)
-    tds = ais.get("tds", 0.0)
+    # The employer keeps deducting TDS every month, so project it like salary, or advance tax is overstated.
+    tds = ais.get("tds", 0.0) * 12 / months_paid
     tax["salary_source"] = ("AIS (gross)" if "salary" in ais else "bank credits (net pay - add AIS for gross)") + (
         f", {months_paid} months paid so far, projected to 12" if months_paid < 12 else "")
     tax["tds_already_paid"] = tds

@@ -70,6 +70,9 @@ class Pipeline(unittest.TestCase):
         result = records_tax.run(self.db, "2026-27")
         self.assertEqual([m["type"] for m in result["mismatches"]], ["interest"])  # SBI FD interest is missing
         self.assertIn("projected to 12", result["tax"]["salary_source"])
+        # 60,000 TDS in 8 months -> 90,000 for the year; 98,430 - 90,000 = 8,430 < 10,000, so no advance tax
+        self.assertEqual(result["tax"]["balance_due"], 8_430)
+        self.assertFalse(any("Advance tax" in d["what"] for d in result["deadlines"]))
 
     def test_search(self):
         f, rows = communicate.search(self.db, "What did I pay the electrician in March?", date(2026, 12, 2))
