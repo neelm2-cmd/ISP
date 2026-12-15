@@ -37,7 +37,11 @@ def alerts(db, today, tax_result=None, days_ahead=7):
     if n:
         out.append(f"TO CHECK: {n} categories waiting for you to confirm (tax figures use confirmed lines only)")
     if tax_result:
+        if tax_result["tax"].get("status") == "needs_review":
+            out.append("TAX: calculation needs review - " + "; ".join(tax_result["tax"]["needs_review"]))
         for d in tax_result["deadlines"]:
+            if not d["date"]:
+                continue
             dd = date.fromisoformat(d["date"])
             if today <= dd <= today + timedelta(days=30):
                 amt = f" - Rs {d['amount_cumulative']:,} in total" if "amount_cumulative" in d else ""
@@ -111,18 +115,23 @@ def review_pack(result, path):
     L += ["## Income statement (confirmed lines)", "", "| Income | Amount (Rs) | Lines | Source |", "|---|---:|---:|---|"]
     for k, v in st["income"].items():
         L.append(f"| {k} | {v['total']:,.2f} | {v['lines']} | {v['sources'][:120]} |")
-    L += ["", "## Tax estimate (new regime)", "", "| Step | Rs |", "|---|---:|"]
+    L += ["", "## Tax estimate (new regime)", ""]
+    if tax.get("status") == "needs_review":
+        L += ["**Calculation needs review:** " + "; ".join(tax["needs_review"]), ""]
+    L += ["An estimate until Form 16, AIS/TIS, other income and tax credits are checked.", "", "| Step | Rs |", "|---|---:|"]
     for k in ("gross_salary", "standard_deduction", "other_income", "taxable_income", "slab_tax",
-              "after_rebate", "cess", "total_tax", "tds_already_paid", "balance_due"):
+              "rebate", "marginal_relief", "after_rebate", "cess", "total_tax", "tds_already_paid", "balance_due"):
         L.append(f"| {k.replace('_', ' ')} | {tax[k]:,.0f} |")
-    L += ["", f"Salary taken from: {tax['salary_source']}", ""]
+    L += ["", f"Salary taken from: {tax['salary_source']}", "",
+          "Advance tax is generally required when estimated tax payable after credits is Rs 10,000 or more. " + (
+              "On these inputs it may be due." if tax["balance_due"] >= 10000 else "Likely no advance tax due based on these inputs (not a guarantee)."), ""]
     if st["deductions_seen"]:
-        L += ["## Claims seen (useful for Form 124 if you choose the old regime)", ""]
+        L += ["## Claims seen (Form 124 goes to your employer with proofs; check with payroll which claims they can consider)", ""]
         L += [f"- {k}: Rs {v['total']:,.0f} ({v['lines']} payments)" for k, v in st["deductions_seen"].items()] + [""]
     L += ["## AIS check", ""]
     L += [f"- **{m['type']}**: AIS Rs {m['ais']:,.0f}, your records Rs {m['your_records']:,.0f}. "
           f"Confirm with the bank or give feedback on the Compliance Portal." for m in result["mismatches"]] or ["- No mismatches found."]
-    L += ["", "## Deadlines", ""] + [f"- {d['date']}: {d['what']}" + (f" (Rs {d['amount_cumulative']:,})" if "amount_cumulative" in d else "") for d in result["deadlines"]]
+    L += ["", "## Deadlines", ""] + [f"- {d['date'] or d['when']}: {d['what']}" + (f" (Rs {d['amount_cumulative']:,})" if "amount_cumulative" in d else "") for d in result["deadlines"]]
     if result["refer_to_ca"]:
         L += ["", "## Refer to a CA", ""] + [f"- {r}" for r in result["refer_to_ca"]]
     with open(path, "w") as f:

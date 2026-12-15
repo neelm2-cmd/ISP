@@ -111,3 +111,17 @@ Income Tax Department says the forms for tax year 2026-27 (Income-tax Act, 2025)
 To switch a year on, open its `official_url`, check every rule in `VERIFIED_GUIDES` (also in `app/index.html`)
 against the page, fix any that differ, and set `verified_on` to that date. Until then MoneyTrail gives a
 document checklist, checks before submitting and the official portal link, but no form.
+
+## How the tax estimate is kept honest
+
+* **Demo data is labelled.** In the demo account every tax figure says "Illustrative estimate — demo data".
+* **Gross salary and TDS** come only from Form 16 (typed in by you on the Tax page) or AIS, with the source and date shown.
+  Bank credits are take-home pay, so they are never used for gross salary. If salary, TDS or the tax year is missing,
+  the page says "Calculation needs review" and shows no balance.
+* **Every step is shown:** slabs, rebate (₹0 above ₹12 lakh taxable), marginal relief, 4% cess and rounding.
+* **AIS vs your statements:** a difference (for example AIS interest ₹6,800 vs ₹4,760 in statements) is shown with
+  both results, and nothing is counted twice. You say which is right.
+* **Every balance is an estimate.** Advance tax wording follows the ₹10,000 rule, never as a guarantee.
+* **No exact due date or ITR form for tax year 2026-27** until they are announced: the return is expected in July 2027.
+* **Prepare my filing** gathers documents, open questions and a review summary, then opens the official portal in a new tab.
+  You submit, e-verify and pay yourself. MoneyTrail never asks for passwords, OTPs, UPI PINs or card details.

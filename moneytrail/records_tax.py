@@ -37,14 +37,14 @@ def tax_new_regime(gross_salary, other_income):
     std = min(STANDARD_DEDUCTION, gross_salary)
     taxable = max(0.0, gross_salary - std + other_income)
     before_rebate = slab_tax(taxable)
-    if taxable <= REBATE_LIMIT:
-        after_rebate = 0.0
-    else:
-        # marginal relief: tax may not exceed the income above the rebate limit
-        after_rebate = min(before_rebate, taxable - REBATE_LIMIT)
+    rebate = before_rebate if taxable <= REBATE_LIMIT else 0.0
+    # marginal relief: tax may not exceed the income above the rebate limit
+    relief = max(0.0, before_rebate - (taxable - REBATE_LIMIT)) if taxable > REBATE_LIMIT else 0.0
+    after_rebate = before_rebate - rebate - relief
     total = round(after_rebate * (1 + CESS))
     return {"gross_salary": gross_salary, "standard_deduction": std, "other_income": other_income,
-            "taxable_income": taxable, "slab_tax": round(before_rebate), "after_rebate": round(after_rebate),
+            "taxable_income": taxable, "slab_tax": round(before_rebate), "rebate": round(rebate), "marginal_relief": round(relief),
+            "after_rebate": round(after_rebate),
             "cess": round(after_rebate * CESS), "total_tax": total}
 
 
@@ -156,6 +156,9 @@ def tax_items(db, fy, ais=None):
     return out
 
 
+PORTAL_URL = "https://www.incometax.gov.in/iec/foportal/"
+
+
 def deadlines(fy, tax_due_after_tds):
     start = int(fy[:4])
     items = []
@@ -163,10 +166,9 @@ def deadlines(fy, tax_due_after_tds):
         for d, pct in ((date(start, 6, 15), 15), (date(start, 9, 15), 45), (date(start, 12, 15), 75), (date(start + 1, 3, 15), 100)):
             items.append({"date": d.isoformat(), "what": f"Advance tax: {pct}% paid by now",
                           "amount_cumulative": round(tax_due_after_tds * pct / 100)})
-    items += [
-        {"date": date(start + 1, 7, 31).isoformat(), "what": "ITR-1/ITR-2 due (e-verify within 30 days of filing)"},
-        {"date": date(start + 1, 12, 31).isoformat(), "what": "Last date for belated return"},
-    ]
+    # The official due date and forms for the year are not announced yet, so no exact date is given.
+    items.append({"date": None, "when": f"July {start + 1} (expected)",
+                  "what": f"Income tax return for {fy}; check {PORTAL_URL} for the exact due date"})
     return items
 
 
@@ -174,7 +176,9 @@ def run(db, fy):
     st = income_statement(db, fy)
     ais = ais_totals(db, fy)
     # Bank salary is net pay; AIS (from Form 16 / 24Q) has gross salary, so prefer it.
-    salary_to_date = ais.get("salary", st["income"].get("salary", {}).get("total", 0.0))
+    # Bank credits are take-home pay, so gross salary comes only from AIS (Form 16 / 24Q).
+    needs = [f"{k} missing: add your AIS or Form 16" for k in ("salary", "tds") if k not in ais]
+    salary_to_date = ais.get("salary", 0.0)
     # Mid-year, project salary to 12 months from the months actually paid so far.
     start, end = fy_bounds(fy)
     months_paid = db.execute(
@@ -186,7 +190,8 @@ def run(db, fy):
     tax = tax_new_regime(gross_salary, other)
     # The employer keeps deducting TDS every month, so project it like salary, or advance tax is overstated.
     tds = ais.get("tds", 0.0) * 12 / months_paid
-    tax["salary_source"] = ("AIS (gross)" if "salary" in ais else "bank credits (net pay - add AIS for gross)") + (
+    tax["status"], tax["needs_review"] = ("needs_review" if needs else "estimate"), needs
+    tax["salary_source"] = ("AIS (gross)" if "salary" in ais else "missing - not taken from bank credits") + (
         f", {months_paid} months paid so far, projected to 12" if months_paid < 12 else "")
     tax["tds_already_paid"] = tds
     tax["balance_due"] = max(0, tax["total_tax"] - tds)

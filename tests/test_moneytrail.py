@@ -21,6 +21,12 @@ class TaxRules(unittest.TestCase):
     def test_zero_tax_up_to_12_lakh_taxable(self):
         self.assertEqual(self.total(1_275_000), 0)  # 12.75L salary - 75k standard deduction = 12L
 
+    def test_rebate_and_relief_are_explicit(self):
+        r = records_tax.tax_new_regime(1_275_000, 0)  # taxable 12,00,000
+        self.assertEqual((r["rebate"], r["marginal_relief"], r["total_tax"]), (60_000, 0, 0))
+        r = records_tax.tax_new_regime(1_285_000, 0)  # taxable 12,10,000: slab 61,500, relief caps it at 10,000
+        self.assertEqual((r["rebate"], r["marginal_relief"], r["after_rebate"]), (0, 51_500, 10_000))
+
     def test_marginal_relief_just_above_12_lakh(self):
         # slab tax 61,500 but tax may not exceed the 10,000 above 12L; +4% cess
         self.assertEqual(self.total(0, 1_210_000), 10_400)
@@ -87,6 +93,20 @@ class Pipeline(unittest.TestCase):
         # 60,000 TDS in 8 months -> 90,000 for the year; 98,430 - 90,000 = 8,430 < 10,000, so no advance tax
         self.assertEqual(result["tax"]["balance_due"], 8_430)
         self.assertFalse(any("Advance tax" in d["what"] for d in result["deadlines"]))
+        self.assertEqual(result["tax"]["rebate"], 0)  # taxable 14,30,960 is above 12 lakh
+        self.assertEqual(result["tax"]["status"], "estimate")
+        filing = [d for d in result["deadlines"] if d["date"] is None]
+        self.assertEqual(filing[0]["when"], "July 2027 (expected)")  # no exact date until it is announced
+        # If the AIS interest gap of 2,040 is the user's, tax is computed on AIS interest instead (not added twice)
+        with_ais = records_tax.tax_new_regime(1_500_000, 6_800 + 1_200)
+        self.assertEqual(with_ais["total_tax"] - 90_000, 8_748)
+
+    def test_no_ais_means_needs_review_not_bank_credits(self):
+        categorise.confirm(self.db)
+        self.db.execute("DELETE FROM ais")
+        result = records_tax.run(self.db, "2026-27")
+        self.assertEqual(result["tax"]["status"], "needs_review")
+        self.assertEqual(result["tax"]["gross_salary"], 0)
 
     def test_search(self):
         f, rows = communicate.search(self.db, "What did I pay the electrician in March?", date(2026, 12, 2))
