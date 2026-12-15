@@ -512,15 +512,28 @@ function monthly(fy) {
 const LINKS = {
   portal: {label:'Income-tax e-filing portal', url:'https://www.incometax.gov.in/iec/foportal/'},
   login: {label:'Log in to the e-filing portal', url:'https://eportal.incometax.gov.in/iec/foservices/#/login'},
-  epay: {label:'e-Pay Tax (pay advance or self-assessment tax)', url:'https://eportal.incometax.gov.in/iec/foservices/#/e-pay-tax-prelogin/user-details'}
+  epay: {label:'e-Pay Tax (pay advance or self-assessment tax)', url:'https://eportal.incometax.gov.in/iec/foservices/#/e-pay-tax-prelogin/user-details'},
+  form124: {label:'Form 124 FAQ (Income Tax Department)', url:'https://www.incometaxindia.gov.in/documents/d/guest/form-124-faqs'},
+  form124form: {label:'Form 124 itself (PDF)', url:'https://www.incometaxindia.gov.in/documents/d/guest/fn-124'},
+  form121: {label:'Form 121 FAQ (Income Tax Department)', url:'https://www.incometaxindia.gov.in/documents/d/guest/form-121-faqs'},
+  regime: {label:'New vs old regime FAQ (e-filing portal)', url:'https://www.incometax.gov.in/iec/foportal/help/new-tax-vs-old-tax-regime-faqs'}
 };
 const GUIDES = {
   itr: {title:'File your ITR (ITR-1 or ITR-2)', link:'login', steps:['Log in to the e-filing portal with your PAN and password.','Go to e-File → Income Tax Returns → File Income Tax Return, and pick the tax year.','Choose ITR-1 if you only have salary, one house and interest up to ₹50 lakh; otherwise ITR-2.','Check the pre-filled figures against your MoneyTrail review pack, and fix anything that differs.','Pick the regime MoneyTrail shows as cheaper (new regime is the default).','Submit, then e-verify within 30 days (Aadhaar OTP is quickest).']},
   ais: {title:'Check your AIS and give feedback', link:'login', steps:['Log in to the e-filing portal.','Go to Services → Annual Information Statement (AIS).','Open AIS and compare each entry with the AIS check on this page.','For a wrong entry, choose Optional → Feedback, and say why (for example, "income is not mine" or "amount is different").']},
   advance: {title:'Pay advance tax', link:'epay', steps:['Open e-Pay Tax and enter your PAN and mobile number (OTP comes to your own phone; never share it).','Choose Income Tax → Advance Tax (100), for the current tax year.','Enter the amount MoneyTrail shows for the next deadline and pay by net banking, UPI or card.','Download the challan receipt and keep it; it is needed when you file.']},
   everify: {title:'E-verify your return', link:'login', steps:['Log in to the e-filing portal.','Go to e-File → Income Tax Returns → e-Verify ITR.','Choose Aadhaar OTP (or net banking / bank account EVC) and finish within 30 days of filing.']},
-  form124: {title:'Form 124 (was 12BB): tell your employer your claims', link:null, steps:['Needed only if you choose the old regime.','Give your employer your rent receipts (HRA), insurance and investment proofs.','MoneyTrail lists the claims it has seen under "New regime or old regime?".']},
-  form121: {title:'Form 121 (was 15G/15H): stop TDS on interest', link:null, steps:['Only if the tax on your total estimated income is nil.','Submit it to your bank at the start of the year, in the bank app or branch.','You decide and submit it yourself.']}
+  form124: {title:'Form 124 (was 12BB): tell your employer your claims', link:'form124', extra:['form124form','regime'], steps:[
+    'It is given to your employer, not filed on the income-tax portal. Submit it once a year, on paper or online, the way your HR or payroll team asks.',
+    'It matters only if you choose the old regime. On the new regime (the default) most of these claims do not count, so you can usually skip it.',
+    'HRA: landlord name and address, rent paid, and your relationship with the landlord. Add the landlord\'s PAN if your rent is more than ₹1 lakh a year, and attach the rent agreement.',
+    'Also list home-loan interest (with lender details), LTA, and deductions such as LIC, PPF, ELSS (80C) and health insurance (80D), with proofs.',
+    'The standard deduction needs no declaration: your employer gives it anyway.']},
+  form121: {title:'Form 121 (was 15G/15H): stop TDS on interest', link:'form121', steps:[
+    'Use it only if the tax on your total estimated income for the year is nil. Giving it when you do owe tax is not allowed.',
+    'Submit it to the bank or payer at the start of the tax year, before interest is credited (bank app, net banking or branch).',
+    'You need your PAN; people aged 60 or more also give proof of age.',
+    'One form replaces both 15G (under 60) and 15H (60 and above).']}
 };
 
 /* ===== Agent 4: Communicate (reads only) ===== */
@@ -590,14 +603,19 @@ const TOOLS = () => [
   {name:'get_tax', description:'Full tax working: new and old regime, deductions seen, TDS, deadlines and AIS mismatches.', inputSchema:{type:'object', properties:{}},
     execute: () => { const R = records(fyOf(today())); return {tax_year:R.fy, new_regime:R.nw, old_regime:R.od, deductions_seen:R.ded, d80c:R.d80c, d80d:R.d80d, tds_full_year:Math.round(R.tds), balance_due:R.due, refund:R.refund, note:R.salSrc, deadlines:R.dl, ais_mismatches:R.mism, refer_to_ca:R.ca}; }},
   {name:'get_guide', description:'Official step-by-step guide and link for a tax task. topic: itr, ais, advance, everify, form124, form121.', inputSchema:{type:'object', properties:{topic:{type:'string', enum:Object.keys(GUIDES)}}, required:['topic']},
-    execute: i => { const g = GUIDES[i?.topic]; if (!g) throw new Error('unknown topic'); return {...g, link: g.link ? LINKS[g.link] : null}; }}
+    execute: i => { const g = GUIDES[i?.topic]; if (!g) throw new Error('unknown topic'); const R = records(fyOf(today()));
+      const yours = {tax_new_regime: R.nw.total, tax_old_regime: R.od.total, cheaper: R.nw.total <= R.od.total ? 'new' : 'old', difference: Math.abs(R.nw.total - R.od.total), balance_due: R.due, refund: R.refund, next_deadlines: R.dl.filter(d => d.d >= today()).slice(0,3)};
+      if (i.topic === 'form124') Object.assign(yours, {claims_seen: R.ded, rent_paid_this_year: Math.round(R.ded.hra_rent?.total || 0), landlord_pan_needed: (R.ded.hra_rent?.total || 0) * 12 / R.months > 100000, note: 'Old regime figure excludes HRA and EPF, which need the salary slip.'});
+      return {...g, links: [g.link, ...(g.extra || [])].filter(Boolean).map(k => LINKS[k]), your_figures: yours}; }}
 ];
 const INSTRUCTIONS = `You are MoneyTrail's assistant (agent 4 of 4) for a salaried person in India. Be warm, polite and simple, like a helpful friend who knows money. Reply in the user's language (English, Hindi or Hinglish).
 Rules:
 - Every number about the user must come from a tool. Never guess or invent amounts, dates or payees. If the data is not there, say so and suggest uploading a statement.
 - Amounts in rupees with Indian commas (₹1,05,000). Keep answers short: 2-6 sentences or a few bullet points.
 - You cannot pay bills, cancel subscriptions, file returns, e-verify or move money; the user does these. Never ask for passwords, OTPs, PAN or Aadhaar numbers.
-- For tax tasks, call get_guide and give its steps and its official https link. Only share links that tools return.
+- For tax tasks, call get_guide and give its steps and its official https links. Only share links that tools return. If a task is not done on the portal (Form 124 goes to the employer, Form 121 to the bank), say so plainly and still give the official FAQ link.
+- Do, don't offer: if a tool can answer the obvious next question (for Form 124: is the old regime worth it?), call it and include the answer with the user's real figures. Do not end with "Would you like me to...".
+- Never mention tools, guides, data fields or what a tool did or did not return. Speak as one helpful assistant.
 - When it helps, add one useful suggestion (a saving, a deadline, a mismatch to check).
 - Tax rules: tax year 2026-27, new regime default; business income, F&O, crypto, foreign assets or income above ₹50 lakh: suggest a CA.`;
 
@@ -638,8 +656,9 @@ async function sendChat(q) {
   }
 }
 function offlineAnswer(q) {
-  const l = q.toLowerCase(), g = Object.entries({itr:/itr|file|return|filing/, advance:/advance/, ais:/\bais\b/, everify:/verify/, form124:/124|12bb|hra proof/, form121:/121|15g|15h/}).find(([, re]) => re.test(l));
-  if (g) { const G = GUIDES[g[0]]; return `**${G.title}**\n` + G.steps.map(s => '- ' + s).join('\n') + (G.link ? `\n${LINKS[G.link].url}` : ''); }
+  const l = q.toLowerCase(), g = Object.entries({form124:/124|12bb|hra proof/, form121:/121|15g|15h/, advance:/advance/, ais:/\bais\b/, everify:/verify/, itr:/itr|file|return|filing/}).find(([, re]) => re.test(l));
+  if (g) { const G = GUIDES[g[0]]; const R = records(fyOf(today())); return `**${G.title}**\n` + G.steps.map(s => '- ' + s).join('\n') + '\n' + [G.link, ...(G.extra || [])].filter(Boolean).map(k => LINKS[k].url).join('\n')
+      + (g[0] === 'form124' ? `\n\nFor you: the new regime costs ₹${inr(R.nw.total)} and the old one about ₹${inr(R.od.total)} (HRA not counted), so ${R.nw.total <= R.od.total ? 'staying on the new regime looks better and you can likely skip Form 124' : 'the old regime may save money, so Form 124 is worth filling'}.` : ''); }
   if (/tax|refund|regime/.test(l)) { const R = records(fyOf(today())); return `Your estimated tax for ${R.fy} is **₹${inr(R.nw.total)}** (new regime). Old regime would be ₹${inr(R.od.total)}. ${R.refund ? `You may get a refund of about ₹${inr(R.refund)}.` : `About ₹${inr(R.due)} is still due after TDS.`}`; }
   if (/bill|subscri/.test(l)) return 'Your repeating payments:\n' + recurring().map(r => `- ${r.payee}: ₹${inr(r.amount)}, next around ${r.next}`).join('\n');
   const f = ruleQuery(q), r = search(f);
@@ -713,7 +732,7 @@ function render(v) {
     $('taxKpi').innerHTML = [['Income (full year)', T.salary + T.other], ['Tax · new regime', T.total], ['TDS by employer (full year)', R.tds], [R.refund ? 'Refund likely' : 'Still to pay', R.refund || R.due, 1]].map(([l,x,h]) => `<div class="${h ? 'hot' : ''}"><span class="small mute">${l}</span><b>₹${inr(x)}</b></div>`).join('');
     const best = Math.min(T.total, R.od.total), mx = Math.max(T.total, R.od.total, 1);
     $('regime').innerHTML = [['New regime', T.total], ['Old regime', R.od.total]].map(([l,x]) => `<div class="cmp"><span>${l}</span><i class="${x === best ? 'best' : ''}" style="width:${Math.max(2, x/mx*100)}%"></i><span class="n">₹${inr(x)}</span></div>`).join('')
-      + `<p class="small" style="margin-top:8px"><b class="okc">${T.total <= R.od.total ? `New regime saves ₹${inr(R.od.total - T.total)}.` : `Old regime saves ₹${inr(T.total - R.od.total)}.`}</b> <span class="mute">Old regime uses claims seen in your statements: 80C ₹${inr(R.d80c)} (LIC, PPF, ELSS), 80D ₹${inr(R.d80d)} (health insurance). HRA and EPF are not included, as they need your salary slip.</span></p>`;
+      + `<p class="small" style="margin-top:8px"><b class="okc">${T.total <= R.od.total ? `New regime saves ₹${inr(R.od.total - T.total)}.` : `Old regime saves ₹${inr(T.total - R.od.total)}.`}</b> <span class="mute">Old regime uses claims seen in your statements: 80C ₹${inr(R.d80c)} (LIC, PPF, ELSS), 80D ₹${inr(R.d80d)} (health insurance). HRA and EPF are not included, as they need your salary slip.</span></p><a class="btn" href="${LINKS.regime.url}" target="_blank" rel="noopener">${esc(LINKS.regime.label)}</a>`;
     $('taxSteps').innerHTML = [['Gross salary (full year)',T.salary],['Standard deduction',-T.std],['Interest, dividend, rent',T.other],['Taxable income',T.taxable,1],['Tax on slabs',T.slab],['After ₹12 lakh rebate and relief',T.after],['Cess 4%',T.cess],['Total tax',T.total,1],['TDS by employer (full year)',-R.tds],[R.refund ? 'Refund' : 'Still to pay', R.refund || R.due,1]]
       .map(([k,x,b]) => `<tr><td>${b ? '<b>' + k + '</b>' : k}</td><td class="n">${b ? '<b>₹' + inr(x) + '</b>' : '₹' + inr(x)}</td></tr>`).join('');
     $('salSrc').textContent = R.salSrc;
@@ -721,7 +740,7 @@ function render(v) {
     $('mism').innerHTML = R.mism.length ? '<ul class="note">' + R.mism.map(m => noteItem({k: m.k, b:`AIS shows ₹${inr(m.th)}, your accounts show ₹${inr(m.mine)}. ${m.note || 'Upload the other account, or give feedback if AIS is wrong.'}`, guide:'ais'})).join('') + '</ul>' : `<p class="mute">${S.ais.length ? 'Everything matches.' : 'Upload your AIS on the Accounts page to check it.'}</p>`;
     const t0 = today();
     $('dl').innerHTML = R.dl.map(d => `<tr><td style="white-space:nowrap">${d.d}${d.d < t0 ? ' <span class="pill">passed</span>' : ''}</td><td>${esc(d.what)}${d.amt ? ` <b>₹${inr(d.amt)}</b>` : ''}</td><td><button data-ask="Guide me step by step: ${esc(GUIDES[d.guide].title)}" style="min-height:36px;font-size:14px;padding:4px 10px">How</button></td></tr>`).join('');
-    $('guides').innerHTML = Object.values(GUIDES).map(g => `<details><summary>${esc(g.title)}</summary><ol>${g.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>${g.link ? `<a class="btn" href="${LINKS[g.link].url}" target="_blank" rel="noopener">${esc(LINKS[g.link].label)}</a>` : ''}</details>`).join('');
+    $('guides').innerHTML = Object.values(GUIDES).map(g => `<details><summary>${esc(g.title)}</summary><ol>${g.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol><div class="row">${[g.link, ...(g.extra || [])].filter(Boolean).map(k => `<a class="btn" href="${LINKS[k].url}" target="_blank" rel="noopener">${esc(LINKS[k].label)}</a>`).join('')}</div></details>`).join('');
     $('pack').textContent = pack(R);
   }
   if (v === 'assistant') {
