@@ -25,7 +25,7 @@ One place for every rupee a salaried Indian earns and spends, which also prepare
 
 | Job | Agent | What the user sees |
 |---|---|---|
-| Bring the data in | 1 Intake | Upload a statement or AIS. A receipt: "135 new, 0 already saved, 1 needs you, covers 1 Apr to 30 Nov". Missing months are flagged |
+| Bring the data in | 1 Intake | Link a bank through Account Aggregator (UPI payments come with it; live once a licensed partner is in place, demo works now) or upload a statement or AIS. A receipt: "135 new, 0 already saved, 1 needs you, covers 1 Apr to 30 Nov". Missing months are flagged |
 | Sort it | 2 Categorise | Every payment in a category, tax items tagged, bills and subscriptions found. The user confirms or corrects |
 | Stay within budget | 2 Categorise + 4 Assistant | Monthly limit per category (for example Food ₹5,000). Warning at 80%, alert and pop-up when crossed. Email/SMS later ([MCP options](MCP-OPTIONS.md)) |
 | Do the tax maths | 3 Records & Tax | Income statement and a tax estimate with every step and source, AIS mismatches with both results, dates |
@@ -50,5 +50,5 @@ Decided in the Roast Room ([verdict](roast-room/verdict.md), [ADR 0008](adr/0008
 
 ## Out of scope for version one
 
-Automatic bank linking (Account Aggregator), reading Form 16 PDFs, credit-card statements, push notifications,
+Live Account Aggregator linking (the flow is built; it needs a licensed partner), reading Form 16 PDFs, credit-card statements, push notifications,
 surcharge, business income, and anything that files or pays.

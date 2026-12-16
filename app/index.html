@@ -105,6 +105,8 @@ details ol{margin:8px 0;padding-left:22px}
 /* connect */
 .banks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:12px 0}
 .banks button{flex-direction:column;align-items:flex-start;min-height:72px;border-width:1.5px;border-color:var(--rule);text-align:left}
+.aa{border:1.5px solid var(--rule);border-radius:10px;padding:12px 14px}
+.aa table{margin:8px 0}.aa td{padding:3px 12px 3px 0;vertical-align:top}
 .banks button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
 .banks small{color:var(--mute);font-size:13px}
 .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
@@ -192,7 +194,7 @@ details ol{margin:8px 0;padding-left:22px}
   <h1 id="hiTitle">Welcome to MoneyTrail</h1>
   <p id="hiText" class="mute">You are signed in with your Claude account, so there is no new password to make. Your data is saved privately to your account.</p>
   <div class="steps">
-    <div><b>1 · Link a bank</b><p class="small mute">Pick your bank, then add its statement.</p></div>
+    <div><b>1 · Link a bank</b><p class="small mute">Pick your bank and approve sharing. UPI payments come in with it.</p></div>
     <div><b>2 · Agents do the work</b><p class="small mute">Every transaction is sorted automatically; tax is worked out for you.</p></div>
     <div><b>3 · Ask anything</b><p class="small mute">Chat with the assistant about your money and tax steps.</p></div>
   </div>
@@ -201,13 +203,15 @@ details ol{margin:8px 0;padding-left:22px}
     <div class="banks" id="banks"></div>
     <div id="linkBox" hidden>
       <h3 id="linkTitle"></h3>
-      <p class="small"><b>Automatic linking (Account Aggregator):</b> <span class="mute">coming soon. It needs an RBI-licensed partner. Until then, add your statement in two minutes:</span></p>
+      <div id="aaBox" class="aa"></div>
+      <details style="margin-top:12px"><summary class="small"><b>Or upload a statement (CSV)</b></summary>
       <ol class="small">
         <li>Open your bank's net banking or app and go to <b>Account statement</b>.</li>
         <li>Choose the period (this financial year, from 1 April) and download as <b>CSV</b> or <b>Excel → save as CSV</b>.</li>
         <li>Upload it here. MoneyTrail never asks for your net banking password or OTP.</li>
       </ol>
       <div class="row"><label class="btn pri">Upload statement (CSV)<input type="file" id="fStmt" accept=".csv,text/csv" multiple></label></div>
+      </details>
     </div>
     <hr style="border:0;border-top:1px solid var(--rule);margin:18px 0">
     <h3>Tax data from the income-tax portal (optional, improves accuracy)</h3>
@@ -318,7 +322,7 @@ let toastT;
 function toast(t) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 4500); }
 
 /* ===== storage: private per signed-in user, else this browser ===== */
-const EMPTY = () => ({txns:[], ais:[], unclear:[], files:[], banks:[], nextId:1, learned:{}, chat:[], profile:{}, budgets:{}});
+const EMPTY = () => ({txns:[], ais:[], unclear:[], files:[], banks:[], links:{}, nextId:1, learned:{}, chat:[], profile:{}, budgets:{}});
 let S = EMPTY(), undoStack = [], db = null, uid = null, userName = '', saveT, saving = false, acct = null;
 let mode = (() => { try { return localStorage.getItem('moneytrail-mode'); } catch(e) { return null; } })();
 const localKey = () => mode === 'demo' ? 'moneytrail-demo-2' : 'moneytrail-v2';
@@ -986,8 +990,10 @@ function render(v) {
   if (v === 'connect') {
     $('hiTitle').textContent = mode === 'demo' ? 'Demo account' : userName ? `Welcome, ${userName.split(' ')[0]}` : 'Welcome to MoneyTrail';
     $('hiText').textContent = mode === 'demo' ? 'This demo is filled with made-up data. Try uploading, sorting and asking questions; nothing here touches a real account.' : db ? 'You are signed in with your Claude account, so there is no new password to make. Your data is saved privately to your account; only you can see it.' : 'Open this page on claude.ai while signed in to save your data to your account. For now, data stays in this browser.';
-    $('banks').innerHTML = ['HDFC Bank','State Bank of India','ICICI Bank','Axis Bank','Kotak Mahindra','Other bank'].map(b => `<button type="button" aria-pressed="${pickedBank === b}" data-bank="${esc(b)}"><b>${esc(b)}</b><small>${S.banks.includes(b) ? 'Linked · add more' : 'Add statement'}</small></button>`).join('');
-    $('acctList').innerHTML = S.banks.length ? '<ul>' + S.banks.map(b => `<li><b>${esc(b)}</b>: ${S.txns.filter(t => t.account === b).length} transactions</li>`).join('') + (S.ais.length ? `<li><b>AIS</b>: ${S.ais.length} entries</li>` : '') + '</ul>' : '<p class="mute">No accounts yet.</p>';
+    $('banks').innerHTML = ['HDFC Bank','State Bank of India','ICICI Bank','Axis Bank','Kotak Mahindra','Other bank'].map(b => `<button type="button" aria-pressed="${pickedBank === b}" data-bank="${esc(b)}"><b>${esc(b)}</b><small>${S.links?.[b] ? 'Linked automatically' : S.banks.includes(b) ? 'Statement added' : 'Link'}</small></button>`).join('');
+    $('aaBox').innerHTML = pickedBank ? aaCard(pickedBank) : '';
+    $('acctList').innerHTML = S.banks.length ? '<ul>' + S.banks.map(b => { const tx = S.txns.filter(t => t.account === b), L = S.links?.[b];
+      return `<li><b>${esc(b)}</b>: ${tx.length} transactions, ${tx.filter(isUpi).length} of them UPI · ${L ? `linked via Account Aggregator${L.demo ? ' (demo data)' : ''}, last synced ${esc(L.synced)}` : 'from uploaded statements'}</li>`; }).join('') + (S.ais.length ? `<li><b>AIS</b>: ${S.ais.length} entries</li>` : '') + '</ul>' : '<p class="mute">No accounts yet.</p>';
   }
   if (v === 'home') {
     const H = taxHeadline(R); budgetPopup();
@@ -1082,6 +1088,34 @@ function render(v) {
   }
 }
 
+/* ===== Account Aggregator linking =====
+   Real linking needs MoneyTrail onboarded as an FIU with an RBI-licensed Account Aggregator (ADR 0005).
+   The demo runs the same consent steps on made-up data; a real account is never shown a fake link. */
+const isUpi = t => /\bupi\b/i.test(t.desc);
+const AA_TERMS = [['What is shared','Transactions of your savings account, including UPI payments'],['Period','Last 12 months, then new ones daily'],['Purpose','Personal finance and tax tracking'],['Access','Read only · valid 12 months · stop any time']];
+function aaCard(b) {
+  const L = S.links?.[b];
+  if (L) return `<b>${esc(b)} is linked via Account Aggregator${L.demo ? ' (demo data)' : ''}</b><p class="small mute">Last synced ${esc(L.synced)}. New transactions, UPI included, come in when you sync; no statement needed.</p>
+    <div class="row"><button class="pri" data-aa="sync">Sync now</button><button class="ghost" data-aa="stop">Stop sharing</button></div>`;
+  const terms = `<table class="small">${AA_TERMS.map(([k,v]) => `<tr><td class="mute">${k}</td><td>${v}</td></tr>`).join('')}</table>`;
+  const head = `<b>Link ${esc(b)} automatically</b><p class="small mute">India's Account Aggregator system (RBI) lets your bank share read-only transactions after you approve in an AA app such as Finvu or OneMoney. You approve there; MoneyTrail never sees your password, OTP or UPI PIN. UPI apps (GPay, PhonePe, Paytm) need no separate link: their payments show up in this bank account.</p>${terms}`;
+  if (mode === 'demo') return head + `<div class="row"><button class="pri" data-aa="approve">Approve (demo)</button><button class="ghost" data-aa="deny">Deny</button></div><p class="small mute">Demo: approving loads made-up transactions, the same way a real link would.</p>`;
+  return head + `<div class="row"><button class="pri" disabled>Approve in AA app</button></div><p class="small"><b>Not live yet.</b> <span class="mute">Live linking switches on once MoneyTrail is onboarded with an RBI-licensed Account Aggregator partner. Until then, upload a statement below, or try linking in the demo account.</span></p>`;
+}
+async function aaAction(act) {
+  const b = pickedBank; if (!b) return;
+  if (act === 'deny') { pickedBank = null; render('connect'); toast('Nothing was shared.'); return; }
+  snapshot(); S.links = {...(S.links || {})};
+  if (act === 'stop') { delete S.links[b]; save(); render('connect'); toast(`Sharing from ${b} stopped. Transactions already saved stay until you delete them.`); return; }
+  if (mode !== 'demo' && !S.links[b]?.demo) return; // never fake a live link
+  const other = S.banks.find(k => k !== b);
+  // shortcut: the demo has made-up data for one bank only; a real AA link brings each bank's own data
+  if (act === 'approve' && other) { undoStack.pop(); undoState(); toast(`The demo has made-up data for one bank, already in ${other}.`); return; }
+  const r = importStatement(SAMPLE_STMT, 'Account Aggregator (demo)', b);
+  S.links[b] = {demo: true, since: S.links[b]?.since || today(), synced: today()};
+  await afterImport([act === 'approve' ? `${b} linked (demo): ${r.added} transactions, ${S.txns.filter(t => t.account === b && isUpi(t)).length} UPI` : `Synced ${b}: ${r.added} new`]);
+}
+
 /* ===== events ===== */
 let pickedBank = null;
 async function afterImport(msgParts) {
@@ -1089,7 +1123,8 @@ async function afterImport(msgParts) {
   if (fresh) { toast(`Sorting ${fresh} transactions…`); const c = await categorise(); msgParts.push(`${fresh} sorted automatically (${c.byRule} by rules, ${c.byAI} by AI, ${c.byLearn} from what you taught)`); }
   save(); toast(msgParts.join('. ') + '.'); location.hash = 'home'; route();
 }
-$('banks').addEventListener('click', e => { const b = e.target.closest('[data-bank]'); if (!b) return; pickedBank = b.dataset.bank; $('linkBox').hidden = false; $('linkTitle').textContent = 'Add your ' + pickedBank + ' statement'; render('connect'); });
+$('banks').addEventListener('click', e => { const b = e.target.closest('[data-bank]'); if (!b) return; pickedBank = b.dataset.bank; $('linkBox').hidden = false; $('linkTitle').textContent = pickedBank; render('connect'); });
+$('aaBox').addEventListener('click', e => { const b = e.target.closest('[data-aa]'); if (b) aaAction(b.dataset.aa); });
 $('fStmt').onchange = async e => {
   snapshot(); const out = [];
   for (const f of e.target.files) { try { const r = importStatement(await f.text(), f.name, pickedBank || 'My bank'); out.push(`${f.name}: ${r.added} new, ${r.dup} already saved, ${r.bad} need you${r.from ? `, covers ${r.from} to ${r.to}` : ''}`); } catch (err) { out.push('Could not read it: ' + err.message); } }
@@ -1165,7 +1200,7 @@ async function enterAccount() {
 async function enterDemo() {
   setMode('demo'); db = null; undoStack = []; undoState();
   S = loadLocal();
-  if (!S.txns.length) { importStatement(SAMPLE_STMT, 'hdfc_savings_sample.csv', 'HDFC Bank'); importAis(SAMPLE_AIS, 'ais_sample.csv'); await categorise(); save(); }
+  if (!S.txns.length) { importStatement(SAMPLE_STMT, 'hdfc_savings_sample.csv', 'HDFC Bank'); importAis(SAMPLE_AIS, 'ais_sample.csv'); S.links = {'HDFC Bank': {demo: true, since: today(), synced: today()}}; await categorise(); save(); }
   location.hash = 'home'; route(); toast('Welcome to the demo account. All data here is made up.');
 }
 $('goAccount').onclick = enterAccount;
