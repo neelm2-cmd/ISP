@@ -6,6 +6,18 @@ An agentic AI project built with **Claude** in the **finance domain**. This repo
 
 ---
 
+## Project docs
+
+| Doc | What it covers |
+|---|---|
+| [Product](docs/PRODUCT.md) | Problem, users, what it does and never does, business model |
+| [Design](docs/DESIGN.md) | Principles, screens, the Tax page, labels, the assistant's voice |
+| [Architecture](docs/ARCHITECTURE.md) | Four agents, ledger, data flow, trust boundaries, main files |
+| [Engineering](docs/ENGINEERING.md) | Run, test, coding rules, changing tax rules, known limits |
+| [Planning](docs/PLANNING.md) | Done, next steps with dates, backlog, risks |
+| [Decisions (ADRs)](docs/adr/README.md) | Ten decisions: why, what, and what they cost |
+| [Spec](docs/SPEC.md) · [Grilling](docs/GRILLING.md) · [Roast Room](docs/roast-room/verdict.md) | Earlier work |
+
 ## Team Members
 * **Neel Maheshwari**
 * **Mansi Mehta**
