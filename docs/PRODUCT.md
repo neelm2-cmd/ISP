@@ -27,6 +27,7 @@ One place for every rupee a salaried Indian earns and spends, which also prepare
 |---|---|---|
 | Bring the data in | 1 Intake | Upload a statement or AIS. A receipt: "135 new, 0 already saved, 1 needs you, covers 1 Apr to 30 Nov". Missing months are flagged |
 | Sort it | 2 Categorise | Every payment in a category, tax items tagged, bills and subscriptions found. The user confirms or corrects |
+| Stay within budget | 2 Categorise + 4 Assistant | Monthly limit per category (for example Food ₹5,000). Warning at 80%, alert and pop-up when crossed. Email/SMS later ([MCP options](MCP-OPTIONS.md)) |
 | Do the tax maths | 3 Records & Tax | Income statement and a tax estimate with every step and source, AIS mismatches with both results, dates |
 | Talk to the user | 4 Assistant | Alerts, answers ("What did I pay the electrician in March?"), step-by-step guides, "Prepare my filing" and a review summary |
 

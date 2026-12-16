@@ -86,7 +86,8 @@ td{border-bottom:1px solid var(--rule);padding:7px 8px;vertical-align:middle}
 .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .pos{color:var(--ok)}
 .tag{font-size:13px;color:var(--mute)}
-.tall{max-height:560px;overflow:auto}
+.tall{max-height:560px;overflow:auto;max-width:100%}
+.grid>*,.panel{min-width:0}
 .tall th{position:sticky;top:0;background:var(--panel);z-index:1}
 td select{min-height:36px;padding:2px 6px;font-size:15px;max-width:150px}
 .pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid var(--rule);color:var(--mute);white-space:nowrap}
@@ -109,6 +110,7 @@ details ol{margin:8px 0;padding-left:22px}
 .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
 .steps div{border-top:2px solid var(--ink);padding-top:8px}
 @media(max-width:700px){.steps{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){#moneyGrid{grid-template-columns:minmax(0,1fr)!important}}
 /* chat */
 .chat{display:flex;flex-direction:column;height:calc(100dvh - 140px);min-height:480px;max-width:860px;margin:0 auto}
 .msgs{flex:1;overflow:auto;padding:8px 2px 16px;display:flex;flex-direction:column;gap:14px}
@@ -245,6 +247,7 @@ details ol{margin:8px 0;padding-left:22px}
       <div class="tall"><table><thead><tr><th>Date</th><th>Payee</th><th class="n">₹</th><th>Category</th></tr></thead><tbody id="txBody"></tbody></table></div>
     </div>
     <div>
+      <div class="panel" style="margin-bottom:14px"><h3>Monthly limits</h3><p class="small mute">Set the most you want to spend in a category each month. Agent 4 warns you at 80% and when you go over.</p><div id="budgets"></div></div>
       <div class="panel"><h3>Bills and subscriptions</h3><div id="recur"></div></div>
       <div class="panel" style="margin-top:14px"><h3>Spending by category</h3><div id="spend"></div></div>
       <div class="panel" style="margin-top:14px" id="unclearBox" hidden><h3>Lines the bank file made unreadable</h3><div id="unclear"></div></div>
@@ -315,7 +318,7 @@ let toastT;
 function toast(t) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 4500); }
 
 /* ===== storage: private per signed-in user, else this browser ===== */
-const EMPTY = () => ({txns:[], ais:[], unclear:[], files:[], banks:[], nextId:1, learned:{}, chat:[], profile:{}});
+const EMPTY = () => ({txns:[], ais:[], unclear:[], files:[], banks:[], nextId:1, learned:{}, chat:[], profile:{}, budgets:{}});
 let S = EMPTY(), undoStack = [], db = null, uid = null, userName = '', saveT, saving = false, acct = null;
 let mode = (() => { try { return localStorage.getItem('moneytrail-mode'); } catch(e) { return null; } })();
 const localKey = () => mode === 'demo' ? 'moneytrail-demo-2' : 'moneytrail-v2';
@@ -659,6 +662,15 @@ function filingReview(p = S.profile || {}) {
     message: 'This is a guide based on your answers, not a filed return. Review every item and submit it yourself on the official portal.'};
 }
 
+// Monthly limits: checked for the latest month in the statements (today's month once statements are up to date).
+function budgetStatus() {
+  const month = S.txns.map(t => t.date.slice(0,7)).sort().pop(), B = S.budgets || {};
+  if (!month) return {month, list: []};
+  const list = Object.entries(B).filter(([, lim]) => lim > 0).map(([cat, limit]) => {
+    const spent = -S.txns.filter(x => x.cat === cat && x.amount < 0 && x.date.startsWith(month)).reduce((s, x) => s + x.amount, 0);
+    return {cat, limit, spent, pct: Math.round(spent / limit * 100)}; });
+  return {month, label: MONTHS[+month.slice(5,7)-1].replace(/^./, c => c.toUpperCase()) + ' ' + month.slice(0,4), list};
+}
 function monthly(fy) {
   const [a, b] = fyBounds(fy), m = {};
   S.txns.filter(t => t.date >= a && t.date <= b && t.cat !== 'Card payment' && t.cat !== 'Transfers').forEach(t => { const k = t.date.slice(0,7); (m[k] ||= {in:0, out:0}); t.amount > 0 ? m[k].in += t.amount : m[k].out -= t.amount; });
@@ -701,6 +713,9 @@ function notifications(R) {
     if (due >= t && due <= t + 7) out.push({k:`Bill due ${r.next}`, b:`${r.payee}: about ₹${inr(r.amount)}. Paid ${r.seen} times so far.`});
     else if (due < t - r.every) out.push({k:'Stopped?', b:`${r.payee} (₹${inr(r.amount)} every ~${Math.round(r.every)} days) has not been paid since ${r.last}.`});
   }
+  const bs = budgetStatus();
+  bs.list.forEach(b => { if (b.pct >= 100) out.push({k:'Limit crossed', b:`${b.cat}: ₹${inr(b.spent)} spent in ${bs.label}, over your ₹${inr(b.limit)} limit by ₹${inr(b.spent - b.limit)}.`, go:'money'});
+    else if (b.pct >= 80) out.push({k:'Near your limit', b:`${b.cat}: ₹${inr(b.spent)} of your ₹${inr(b.limit)} limit used in ${bs.label} (${b.pct}%).`, go:'money'}); });
   const subs = rec.filter(r => r.cat === 'Subscriptions');
   if (subs.length) out.push({k:'Save money', good:1, b:`You pay for ${subs.length} subscriptions, about ₹${inr(subs.reduce((s,r) => s + r.amount*365/Math.max(r.every,1), 0))} a year: ${subs.map(r => r.payee).join(', ')}. Cancel any you no longer use.`, go:'money'});
   const est = R.demo ? DEMO_LABEL + ': ' : 'Estimate: ';
@@ -912,7 +927,7 @@ function render(v) {
     $('acctList').innerHTML = S.banks.length ? '<ul>' + S.banks.map(b => `<li><b>${esc(b)}</b>: ${S.txns.filter(t => t.account === b).length} transactions</li>`).join('') + (S.ais.length ? `<li><b>AIS</b>: ${S.ais.length} entries</li>` : '') + '</ul>' : '<p class="mute">No accounts yet.</p>';
   }
   if (v === 'home') {
-    const H = taxHeadline(R);
+    const H = taxHeadline(R); budgetPopup();
     $('homeTitle').textContent = !S.txns.length ? H.title : R.status === 'needs_review' ? 'Tax calculation needs review' : `Estimated tax balance: ${H.short}`;
     $('homeSub').textContent = S.txns.length ? `${R.demo ? DEMO_LABEL + ' · ' : ''}Tax year ${fy} · ${S.txns.length} transactions from ${S.banks.length} account${S.banks.length === 1 ? '' : 's'} · updated automatically` : 'Go to Accounts and link a bank.';
     const subs = recurring();
@@ -938,6 +953,11 @@ function render(v) {
     $('recur').innerHTML = rec.length ? '<ul class="note">' + rec.map(r => `<li><b>${esc(r.payee)}</b> · ₹${inr(r.amount)} every ${Math.round(r.every)} days<div class="tag">${esc(r.cat)} · next around ${r.next}</div></li>`).join('') + '</ul>' : '<p class="mute">Needs three months of statements.</p>';
     const sp = Object.entries(R.spend).sort((a,b) => b[1].total - a[1].total), top = sp[0]?.[1].total || 1;
     $('spend').innerHTML = sp.map(([k,x]) => `<div style="display:grid;grid-template-columns:7.5em minmax(0,1fr) 6em;gap:8px;align-items:center;margin:6px 0;font-size:14px"><span>${esc(k)}</span><i style="display:block;height:9px;border-radius:2px;background:var(--acc);width:${Math.max(1, x.total/top*100)}%"></i><span class="n">₹${inr(x.total)}</span></div>`).join('') || '<p class="mute">Nothing yet.</p>';
+    const bs = budgetStatus(), BB = S.budgets || {}, spendCats = CATS.filter(c => !['Salary','Income','Transfers','Card payment','Refund','Interest','Dividend'].includes(c));
+    $('budgets').innerHTML = `<p class="small">${bs.month ? `Checked for <b>${esc(bs.label)}</b>, the latest month in your statements.` : 'Add a statement to start.'}</p>`
+      + bs.list.map(b => `<div style="margin:8px 0"><div class="row" style="justify-content:space-between"><b>${esc(b.cat)}</b><span style="${b.pct >= 100 ? 'color:#c0392b;font-weight:700' : ''}">₹${inr(b.spent)} of ₹${inr(b.limit)}${b.pct >= 100 ? ` · over by ₹${inr(b.spent - b.limit)}` : ` · ${b.pct}%`}</span></div><div style="height:9px;border-radius:4px;background:var(--soft)" role="progressbar" aria-label="${esc(b.cat)} limit used" aria-valuenow="${Math.min(b.pct, 100)}" aria-valuemin="0" aria-valuemax="100"><i style="display:block;height:9px;border-radius:4px;width:${Math.min(b.pct, 100)}%;background:${b.pct >= 100 ? '#c0392b' : b.pct >= 80 ? '#d97706' : '#15803d'}"></i></div></div>`).join('')
+      + `<div class="row" style="margin-top:10px"><select id="budCat" aria-label="Category">${spendCats.map(c => `<option${c === 'Food' ? ' selected' : ''}>${c}</option>`).join('')}</select><input id="budAmt" type="number" min="0" step="100" inputmode="numeric" placeholder="Limit ₹ a month" aria-label="Monthly limit in rupees" style="max-width:170px"><button type="button" id="budSet">Set limit</button></div>`
+      + (Object.keys(BB).length ? `<p class="small mute">Set a limit to 0 to remove it.</p>` : '');
     $('unclearBox').hidden = !S.unclear.length;
     $('unclear').innerHTML = '<ul class="small">' + S.unclear.map(u => `<li>${esc(u.file)} ${esc(u.ref)}: ${esc(u.raw)}</li>`).join('') + '</ul><p class="small mute">MoneyTrail will not guess these. Check them in your bank app.</p>';
   }
@@ -1043,6 +1063,19 @@ $('filing').addEventListener('click', e => { if (e.target.id === 'fqReset') { co
 $('v-tax').addEventListener('change', e => { const el = e.target.closest('[data-p]'); if (!el) return;
   const v = el.type === 'checkbox' ? el.checked : el.type === 'number' ? (el.value === '' ? null : Math.max(0, +el.value)) : el.value;
   S.profile = {...(S.profile || {}), [el.dataset.p]: v}; save(); render('tax'); });
+document.addEventListener('click', e => { if (e.target.id !== 'budSet') return;
+  const cat = $('budCat').value, amt = Math.max(0, Math.round(+$('budAmt').value || 0)), B = {...(S.budgets || {})};
+  if (amt) B[cat] = amt; else delete B[cat];
+  S.budgets = B; save(); render('money'); budgetPopup(true);
+  if (!amt) toast(`Limit for ${cat} removed.`); });
+let budgetWarned = '';
+// Pop-up when a limit is crossed: once per change, so it does not repeat on every screen.
+function budgetPopup(force) {
+  const bs = budgetStatus(), over = bs.list.filter(b => b.pct >= 100), key = over.map(b => b.cat + b.spent).join('|');
+  if (over.length && (force || key !== budgetWarned)) toast(`Over your limit in ${bs.label}: ` + over.map(b => `${b.cat} ₹${inr(b.spent)} of ₹${inr(b.limit)}`).join(', ') + '.');
+  else if (force) { const b = bs.list.find(x => x.cat === $('budCat')?.value); if (b) toast(`${b.cat}: ₹${inr(b.spent)} of ₹${inr(b.limit)} used in ${bs.label}.`); }
+  budgetWarned = key;
+}
 $('copy').onclick = async () => { try { await navigator.clipboard.writeText($('pack').textContent); $('copy').textContent = 'Copied'; } catch (e) { $('copy').textContent = 'Select the text to copy'; } setTimeout(() => $('copy').textContent = 'Copy', 2000); };
 window.addEventListener('hashchange', route);
 
