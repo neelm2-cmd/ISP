@@ -16,3 +16,4 @@ Format: Status · Date/source · Context · Decision · Consequences. To change 
 | 0009 | [One-file web app plus a Python version](0009-single-file-web-app-plus-python.md) | Accepted |
 | 0010 | [Agents as read-only MCP tools](0010-read-only-mcp-server.md) | Accepted |
 | 0011 | [Limit alerts in the app first; email and SMS through MCP later](0011-limit-alerts-in-app-first.md) | Accepted |
+| 0012 | [The assistant offers buttons; the user clicks to change anything](0012-assistant-offers-buttons-user-clicks.md) | Accepted |

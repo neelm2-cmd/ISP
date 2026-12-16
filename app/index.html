@@ -787,6 +787,40 @@ let samplePromise = null;
 const getSample = () => samplePromise ||= (window.claude?.use ? window.claude.use('sample').catch(() => null) : Promise.resolve(null));
 function setBusy(n, on) { const el = document.querySelector(`#agents [data-a="${n}"] .dot`); if (el) el.classList.toggle('busy', on); }
 
+// Average monthly spend per category over the months that have statements, and a suggested limit with ~15% room.
+function limitSuggestions() {
+  const months = [...new Set(S.txns.map(t => t.date.slice(0,7)))], n = Math.max(1, months.length), by = {};
+  S.txns.filter(t => t.amount < 0 && t.cat && !['Card payment','Transfers','Investment','Insurance','Rent','Loan EMI'].includes(t.cat)).forEach(t => by[t.cat] = (by[t.cat] || 0) - t.amount);
+  return Object.entries(by).map(([cat, tot]) => ({category: cat, average_per_month: Math.round(tot / n), suggested_limit: Math.ceil(tot / n * 1.15 / 100) * 100, current_limit: S.budgets?.[cat] || null}))
+    .sort((a, b) => b.average_per_month - a.average_per_month);
+}
+const PAGES = {home:'Home', money:'Transactions', tax:'Tax', connect:'Accounts'};
+// What a button may change. Each is checked here, in code, before it runs; nothing runs until the user clicks.
+const ACTIONS = {
+  set_limit: {check: a => CATS.includes(a.category) && Number.isFinite(+a.amount) && +a.amount >= 0 && +a.amount <= 10000000,
+    label: a => +a.amount ? `Set ${a.category} limit to ₹${inr(+a.amount)} a month` : `Remove the ${a.category} limit`,
+    run: a => { const B = {...(S.budgets || {})}; if (+a.amount) B[a.category] = Math.round(+a.amount); else delete B[a.category]; S.budgets = B; const b = budgetStatus().list.find(x => x.cat === a.category);
+      return +a.amount ? `${a.category} limit set to ₹${inr(+a.amount)}.` + (b ? ` ${budgetStatus().label}: ₹${inr(b.spent)} spent (${b.pct}%).` : '') : `${a.category} limit removed.`; }},
+  change_category: {check: a => CATS.includes(a.category) && typeof a.payee === 'string' && S.txns.some(t => t.desc.toLowerCase().includes(a.payee.toLowerCase())),
+    label: a => `Put "${a.payee}" payments under ${a.category}`,
+    run: a => { const t = S.txns.find(x => x.desc.toLowerCase().includes(a.payee.toLowerCase())); const n = learn(t, a.category); return `Done: ${n} payment${n > 1 ? 's' : ''} to ${merchantKey(t.desc)} moved to ${a.category}, and future ones too.`; }},
+  ais_answer: {check: a => ['interest','dividend','rent'].includes(a.type) && ['ais','records'].includes(a.answer),
+    label: a => a.answer === 'ais' ? `Yes, the AIS ${a.type} is mine (another account)` : `No, the AIS ${a.type} is wrong`,
+    run: a => { S.profile = {...(S.profile || {}), ['ais_' + a.type]: a.answer}; return `Saved. ${taxHeadline(records(fyOf(today()))).title}.`; }},
+  set_form16: {check: a => +a.salary > 0 && +a.tds >= 0 && +a.salary < 1e9,
+    label: a => `Use Form 16: salary ₹${inr(+a.salary)}, TDS ₹${inr(+a.tds)}`,
+    run: a => { S.profile = {...(S.profile || {}), f16_salary: Math.round(+a.salary), f16_tds: Math.round(+a.tds)}; return `Form 16 figures saved. ${taxHeadline(records(fyOf(today()))).title}.`; }},
+  open_page: {check: a => a.page in PAGES, label: a => `Open ${PAGES[a.page]}`, run: a => { location.hash = a.page; return null; }}
+};
+let pendingActions = [], pendingSources = [];
+async function webSearch(query) {
+  const sample = await getSample(), lim = await sample?.limits?.().catch(() => null);
+  if (!sample || !lim?.webSearch) throw new Error('Web search is not available in this view. Answer from what you know and say it may be out of date.');
+  const r = await sample(`Search the web and answer in at most 6 short sentences, for a person in India. Prefer official sources (incometax.gov.in, rbi.org.in, npci.org.in, the company's own site). Say if sources disagree or may be out of date.\n\nQuestion: ${query}`, {webSearch: true, cache: false});
+  const sources = (r.sources || []).filter(s => /^https?:\/\//.test(s.url)).slice(0, 5);
+  pendingSources.push(...sources);
+  return {answer: r.text, sources};
+}
 const TOOLS = () => [
   {name:'get_overview', description:'Totals for this tax year: income, spending, tax estimate, refund or balance due, number of transactions, and the current notifications.', inputSchema:{type:'object', properties:{}},
     execute: () => { const R = records(fyOf(today())); return {today: today(), tax_year: R.fy, income: R.income, total_spent: Math.round(Object.values(R.spend).reduce((s,v)=>s+v.total,0)), demo_data: R.demo, label: R.demo ? DEMO_LABEL : 'Estimate', tax_status: R.status, needs_review: R.needs, headline: taxHeadline(R).title, tax_new_regime: R.nw.total, tax_old_regime: R.od.total, tds_full_year: Math.round(R.tds), balance_due: R.due, refund: R.refund, transactions: S.txns.length, accounts: S.banks, notifications: notifications(R).map(n => n.k + ': ' + n.b)}; }},
@@ -806,7 +840,17 @@ const TOOLS = () => [
     execute: i => { const g = GUIDES[i?.topic]; if (!g) throw new Error('unknown topic'); const R = records(fyOf(today()));
       const yours = {tax_new_regime: R.nw.total, tax_old_regime: R.od.total, lower_estimate: R.nw.total <= R.od.total ? 'new' : 'old', difference: Math.abs(R.nw.total - R.od.total), label: R.demo ? DEMO_LABEL : 'Estimate', status: R.status, balance_due: R.due, refund: R.refund, next_dates: R.dl.filter(d => !d.d || d.d >= today()).slice(0,3)};
       if (i.topic === 'form124') Object.assign(yours, {claims_seen: R.ded, rent_paid_this_year: Math.round(R.ded.hra_rent?.total || 0), note: 'Old regime figure excludes HRA and EPF, which need the salary slip. Which claims the employer counts depends on the regime chosen with them: check with payroll.'});
-      return {...g, links: [g.link, ...(g.extra || [])].filter(Boolean).map(k => LINKS[k]), links_checked_on: LINKS_CHECKED, tax_year: R.fy, your_figures: yours}; }}
+      return {...g, links: [g.link, ...(g.extra || [])].filter(Boolean).map(k => LINKS[k]), links_checked_on: LINKS_CHECKED, tax_year: R.fy, your_figures: yours}; }},
+  {name:'get_limits', description:'Monthly spending limits: the limits set, how much of each is used in the latest month, and per category the average spend per month with a suggested limit.', inputSchema:{type:'object', properties:{}},
+    execute: () => { const bs = budgetStatus(); return {month_checked: bs.label || null, limits: bs.list.map(b => ({category: b.cat, limit: b.limit, spent: Math.round(b.spent), used_percent: b.pct})), suggestions: limitSuggestions(), categories: CATS}; }},
+  {name:'offer_actions', description:'Show the user buttons that change a setting when they click: set_limit {category, amount} (amount 0 removes), change_category {payee, category}, ais_answer {type: interest|dividend|rent, answer: ais|records}, set_form16 {salary, tds}, open_page {page: home|money|tax|connect}. Use this whenever the user wants to change something; nothing changes until they click. Up to 6 buttons.',
+    inputSchema:{type:'object', properties:{actions:{type:'array', maxItems:6, items:{type:'object', properties:{type:{type:'string', enum:Object.keys(ACTIONS)}, category:{type:'string'}, amount:{type:'number'}, payee:{type:'string'}, answer:{type:'string'}, salary:{type:'number'}, tds:{type:'number'}, page:{type:'string'}}, required:['type']}}}, required:['actions']},
+    execute: i => { const ok = [], bad = [];
+      (i?.actions || []).slice(0, 6).forEach(a => (ACTIONS[a.type]?.check(a) ? ok : bad).push(a));
+      pendingActions.push(...ok.map(a => ({...a, label: ACTIONS[a.type].label(a)})));
+      return {shown_as_buttons: ok.map(a => ACTIONS[a.type].label(a)), rejected: bad.map(a => a.type + ': invalid values'), note: 'The user must click a button; nothing has changed yet. Do not say it is done.'}; }},
+  {name:'web_search', description:'Search the internet for public, current facts: tax rules and dates, interest rates, how a bank or app feature works, news. Never put the user\'s amounts, names, payees, PAN or account details in the query.', inputSchema:{type:'object', properties:{query:{type:'string'}}, required:['query']},
+    execute: i => webSearch(String(i?.query || '').slice(0, 300))}
 ];
 const INSTRUCTIONS = `You are MoneyTrail's assistant (agent 4 of 4) for a salaried person in India. Be warm, polite and simple, like a helpful friend who knows money. Reply in the user's language (English, Hindi or Hinglish).
 Rules:
@@ -834,7 +878,11 @@ Rules:
 - Form 124 (earlier Form 12BB) is given to the employer with evidence for claims to be considered in salary TDS. It is not a return, not a portal filing and not a payment. Do not say it is only for the old regime; tell the user to check with payroll.
 - "Prepare my filing" on the Tax page gathers documents, resolves mismatches, and makes a review summary; the user then opens the official portal and submits, e-verifies and pays personally.
 - Never say you verified something you have not read. You have read only the user's uploads and these tools.
-- Never invent URLs, deadlines, form names or rules. If you are not sure, say so and point to the official portal.`;
+- Never invent URLs, deadlines, form names or rules. If you are not sure, say so and point to the official portal.
+- You can reach every agent's data: payments (search_transactions, get_spending, get_bills), tax (get_tax, get_tax_items, get_filing_review), limits (get_limits) and alerts (get_overview).
+- When the user wants to change a setting (set or remove a limit, move a payee to another category, answer an AIS question, use Form 16 figures, open a page), call offer_actions so they get buttons. For "suggest limits", call get_limits and offer set_limit buttons with the suggested amounts. Never say a change is done: the user clicks.
+- Use web_search for public facts you are not sure of or that may have changed (rules, rates, dates, how-to). Keep personal data out of the query. Mention that the answer is from the web and show its sources.
+- You cannot delete data, pay, cancel subscriptions or move money; tell the user where they can do it themselves.`;
 
 function fmt(text) { // escape first, then light formatting; only https links become links
   let h = esc(text).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
@@ -842,11 +890,17 @@ function fmt(text) { // escape first, then light formatting; only https links be
   return h.split('\n').map(l => /^\s*[-*•]\s+/.test(l) ? '<li>' + l.replace(/^\s*[-*•]\s+/, '') + '</li>' : l).join('\n')
     .replace(/(<li>.*?<\/li>\n?)+/gs, m => '<ul>' + m.replace(/\n/g,'') + '</ul>').replace(/\n/g, '<br>');
 }
+function chatExtras(m, i) {
+  let h = '';
+  if (m.sources?.length) h += '<div class="small mute" style="margin-top:6px">From the web: ' + m.sources.map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title || new URL(s.url).hostname)}</a>`).join(' · ') + '</div>';
+  if (m.actions?.length) h += '<div class="row" style="margin-top:8px;gap:6px">' + m.actions.map((a, j) => a.done ? `<span class="pill ok">✓ ${esc(a.label)}</span>` : `<button type="button" data-act-i="${i}" data-act-j="${j}">${esc(a.label)}</button>`).join('') + '</div>';
+  return h;
+}
 function renderChat() {
   const box = $('msgs');
   if (!S.chat.length) {
     box.innerHTML = `<div class="hello"><h2>Hi${userName ? ', ' + esc(userName.split(' ')[0]) : ''}. What would you like to know?</h2><p class="mute" style="margin:0 auto">I can look up any payment, explain your tax, remind you of deadlines and guide you to the right official page.</p></div>`;
-  } else box.innerHTML = S.chat.map((m, i) => `<div class="m ${m.role === 'user' ? 'u' : 'a'}" data-i="${i}">${m.role === 'user' ? esc(m.content) : '<span class="lbl">MoneyTrail assistant</span>' + fmt(m.content)}</div>`).join('');
+  } else box.innerHTML = S.chat.map((m, i) => `<div class="m ${m.role === 'user' ? 'u' : 'a'}" data-i="${i}">${m.role === 'user' ? esc(m.content) : '<span class="lbl">MoneyTrail assistant</span>' + fmt(m.content) + chatExtras(m, i)}</div>`).join('');
   box.scrollTop = box.scrollHeight;
 }
 let chatBusy = false, ctrl = null;
@@ -863,11 +917,14 @@ async function sendChat(q) {
     const msgs = S.chat.slice(0, -1).slice(-12).map(m => ({role:m.role, content:m.content}));
     while (msgs.length && msgs[0].role !== 'user') msgs.shift();
     msgs[0] = {role:'user', content: INSTRUCTIONS + `\nToday is ${today()}.\n\nUser: ` + msgs[0].content};
+    pendingActions = []; pendingSources = [];
     const r = await sample(msgs, {tools: TOOLS(), cache:false, signal: ctrl.signal, onText: ({text}) => { last.content = text; const e = el(); if (e) { e.innerHTML = '<span class="lbl">MoneyTrail assistant</span>' + fmt(text); $('msgs').scrollTop = 1e9; } }});
     last.content = r.text || last.content;
+    if (pendingActions.length) last.actions = pendingActions;
+    if (pendingSources.length) last.sources = [...new Map(pendingSources.map(s => [s.url, s])).values()];
   } catch (e) {
     if (e?.name === 'AbortError') last.content = last.content === 'Thinking…' ? 'Stopped.' : last.content;
-    else last.content = offlineAnswer(q) + (e?.code === 'rate_limited' ? '\n\n(The AI is busy right now; this is a quick answer from your data.)' : '');
+    else { pendingActions = []; last.content = offlineAnswer(q) + (e?.code === 'rate_limited' ? '\n\n(The AI is busy right now; this is a quick answer from your data.)' : ''); if (pendingActions.length) last.actions = pendingActions; }
   } finally {
     setBusy(4, false); chatBusy = false; ctrl = null; $('send').textContent = 'Send'; renderChat(); save();
   }
@@ -889,6 +946,12 @@ function offlineAnswer(q) {
   if (g) { const G = GUIDES[g[0]]; const R = records(fyOf(today())); return `**${G.title}**\n` + G.steps.map(s => '- ' + s).join('\n') + '\n' + [G.link, ...(G.extra || [])].filter(Boolean).map(k => LINKS[k].url).join('\n')
       + (g[0] === 'form124' && R.status === 'estimate' ? `\n\n${R.demo ? DEMO_LABEL : 'Estimate'}: new regime about ₹${inr(R.nw.total)}, old regime about ₹${inr(R.od.total)} (HRA and EPF not counted). Ask your payroll team which claims they can consider.` : ''); }
   if (/tax|refund|regime/.test(l)) { const R = records(fyOf(today())), H = taxHeadline(R); return `**${H.title}**\n${H.sub}` + (R.status === 'estimate' ? `\n${R.advNote}\nSee "How this was calculated" on the Tax page for every step and source.` : ''); }
+  if (/limit|budget|cap\b|kharch/.test(l)) {
+    const cat = CATS.find(c => l.includes(c.toLowerCase())), amt = +(l.replace(/,/g, '').match(/(\d{3,8})/) || [])[1];
+    if (cat && amt) { pendingActions.push({type:'set_limit', category:cat, amount:amt, label: ACTIONS.set_limit.label({category:cat, amount:amt})}); return `Click below to set a monthly limit for **${cat}**. I will warn you at 80% and when you go over.`; }
+    const sg = limitSuggestions().slice(0, 5); sg.forEach(s => pendingActions.push({type:'set_limit', category:s.category, amount:s.suggested_limit, label: ACTIONS.set_limit.label({category:s.category, amount:s.suggested_limit})}));
+    return sg.length ? 'Suggested monthly limits from your average spending (about 15% room). Click one to set it:\n' + sg.map(s => `- ${s.category}: average ₹${inr(s.average_per_month)} a month → limit ₹${inr(s.suggested_limit)}`).join('\n') : 'Add a statement first, then I can suggest limits.';
+  }
   if (/bill|subscri/.test(l)) return 'Your repeating payments:\n' + recurring().map(r => `- ${r.payee}: ₹${inr(r.amount)}, next around ${r.next}`).join('\n');
   const f = ruleQuery(q), r = search(f);
   if (!r.length) return "I couldn't find matching payments. Try a payee name as it appears on your statement, like \"swiggy\" or \"rent\".";
@@ -1015,7 +1078,7 @@ function render(v) {
   }
   if (v === 'assistant') {
     renderChat();
-    $('chips').innerHTML = ['What did I pay the electrician in March?', 'How much tax do I owe?', 'Which subscriptions can I cancel?', 'How do I file my ITR?', 'Food spending in October'].map(c => `<button type="button" data-ask="${esc(c)}">${esc(c)}</button>`).join('');
+    $('chips').innerHTML = ['Suggest monthly limits for me', 'Set my food limit to 5000', 'What did I pay the electrician in March?', 'How much tax do I owe?', 'Which subscriptions can I cancel?', 'How do I file my ITR?', 'Food spending in October'].map(c => `<button type="button" data-ask="${esc(c)}">${esc(c)}</button>`).join('');
   }
 }
 
@@ -1078,6 +1141,10 @@ function budgetPopup(force) {
 }
 $('copy').onclick = async () => { try { await navigator.clipboard.writeText($('pack').textContent); $('copy').textContent = 'Copied'; } catch (e) { $('copy').textContent = 'Select the text to copy'; } setTimeout(() => $('copy').textContent = 'Copy', 2000); };
 window.addEventListener('hashchange', route);
+$('msgs').addEventListener('click', e => { const b = e.target.closest('[data-act-i]'); if (!b) return;
+  const a = S.chat[+b.dataset.actI]?.actions?.[+b.dataset.actJ], A = a && ACTIONS[a.type];
+  if (!A || a.done || !A.check(a)) return toast('That option is no longer valid.');
+  snapshot(); const msg = A.run(a); if (a.type !== 'open_page') a.done = true; save(); renderChat(); if (msg) toast(msg); budgetPopup(); });
 
 /* ===== start: sign-in screen, demo account, or the signed-in account ===== */
 function loadLocal() { try { const s = JSON.parse(localStorage.getItem(localKey())); if (s && s.txns) return {...EMPTY(), ...s}; } catch(e) {} return EMPTY(); }
