@@ -11,7 +11,7 @@ An agentic AI project built with **Claude** in the **finance domain**. This repo
 | Doc | What it covers |
 |---|---|
 | [Product](docs/PRODUCT.md) | Problem, users, what it does and never does, business model |
-| [Design](docs/DESIGN.md) | Principles, screens, the Tax page, labels, the assistant's voice |
+| [Design](docs/DESIGN.md) · [Wireframes](docs/wireframes/) | Principles, screens, wireframes, the Tax page, labels, the assistant's voice |
 | [Architecture](docs/ARCHITECTURE.md) | Four agents, ledger, data flow, trust boundaries, main files |
 | [Engineering](docs/ENGINEERING.md) | Run, test, coding rules, changing tax rules, known limits |
 | [Planning](docs/PLANNING.md) | Done, next steps with dates, backlog, risks |

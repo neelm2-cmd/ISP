@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MoneyTrail wireframes</title>
+<style>
+  :root{--ink:#222;--mid:#777;--line:#bbb;--fill:#e9e9e9;--paper:#fff;--note:#c2410c}
+  *{box-sizing:border-box}
+  body{margin:0;background:#f4f4f2;font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink)}
+  header.doc{max-width:1180px;margin:0 auto;padding:28px 20px 8px}
+  header.doc h1{margin:0 0 4px;font-size:26px}
+  header.doc p{margin:0;color:var(--mid)}
+  .sheet{max-width:1180px;margin:22px auto;padding:0 20px}
+  .sheet>h2{font-size:18px;margin:0 0 8px}
+  .pair{display:grid;grid-template-columns:1fr 300px;gap:18px;align-items:start}
+  .frame{background:var(--paper);border:2px solid var(--ink);border-radius:10px;overflow:hidden}
+  .frame.phone{width:300px;border-radius:26px;padding-bottom:10px}
+  .bar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:2px solid var(--ink)}
+  .logo{width:22px;height:22px;border:2px solid var(--ink);border-radius:6px}
+  .nav{display:flex;gap:8px;margin-left:8px}
+  .nav span{padding:3px 8px;border:1.5px solid var(--line);border-radius:6px;font-size:12px}
+  .nav span.on{border-color:var(--ink);background:var(--ink);color:#fff}
+  .sp{flex:1}
+  .pad{padding:16px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .box{border:1.5px solid var(--line);border-radius:8px;padding:10px;margin:10px 0;position:relative}
+  .box.dash{border-style:dashed}
+  .h{font-weight:700;margin:0 0 6px}
+  .big{font-size:20px;font-weight:700;margin:4px 0}
+  .t{height:8px;background:var(--fill);border-radius:4px;margin:6px 0}
+  .t.s{width:40%}.t.m{width:65%}.t.l{width:90%}
+  .btn{display:inline-block;border:1.5px solid var(--ink);border-radius:7px;padding:5px 10px;font-size:12px;background:#fff}
+  .btn.pri{background:var(--ink);color:#fff}
+  .pill{display:inline-block;border:1.5px dashed var(--ink);border-radius:20px;padding:1px 8px;font-size:11px}
+  .kpi{border:1.5px solid var(--line);border-radius:8px;padding:8px}
+  .kpi small{color:var(--mid);display:block}
+  .chart{height:110px;border:1.5px solid var(--line);border-radius:8px;background:repeating-linear-gradient(90deg,#fff 0 22px,var(--fill) 22px 34px)}
+  .img{background:linear-gradient(to top right,transparent 49.5%,var(--line) 50%,transparent 50.5%),linear-gradient(to top left,transparent 49.5%,var(--line) 50%,transparent 50.5%);border:1.5px solid var(--line);border-radius:8px}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  td,th{border-bottom:1px solid var(--line);padding:5px 4px;text-align:left}
+  th{color:var(--mid);font-weight:600}
+  .r{text-align:right}
+  .n{position:absolute;top:-10px;right:-10px;width:22px;height:22px;border-radius:50%;background:var(--note);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center}
+  .notes{margin:10px 0 0;padding-left:0;list-style:none;columns:2;column-gap:28px;font-size:13px}
+  .notes li{margin:0 0 6px;break-inside:avoid;display:flex;gap:8px}
+  .notes b.k{flex:none;width:20px;height:20px;border-radius:50%;background:var(--note);color:#fff;font-size:11px;display:grid;place-items:center}
+  .bubble{border:1.5px solid var(--line);border-radius:12px;padding:8px 10px;max-width:70%;margin:8px 0}
+  .bubble.me{margin-left:auto;background:var(--fill)}
+  .input{border:1.5px solid var(--ink);border-radius:8px;padding:8px;color:var(--mid);font-size:12px}
+  .check{display:flex;gap:6px;align-items:center;font-size:12px;margin:4px 0}
+  .check i{width:12px;height:12px;border:1.5px solid var(--ink);border-radius:3px;display:inline-block}
+  footer{max-width:1180px;margin:30px auto;padding:0 20px 40px;color:var(--mid);font-size:12px}
+  @media(max-width:900px){.pair{grid-template-columns:1fr}.notes{columns:1}}
+</style>
+</head>
+<body>
+<header class="doc">
+  <h1>MoneyTrail: website wireframes</h1>
+  <p>Low-fidelity layout of every screen in <code>app/index.html</code>. Grey bars are text, crossed boxes are charts or pictures. Orange numbers match the notes under each screen. See <a href="../DESIGN.md">DESIGN.md</a> for the principles.</p>
+</header>
+
+<!-- 1 SIGN IN -->
+<section class="sheet" id="signin"><h2>1 · Sign in</h2>
+<div class="frame">
+  <div class="bar"><span class="logo"></span><b>MoneyTrail</b></div>
+  <div class="pad grid2">
+    <div>
+      <div class="box" style="border:none"><span class="n">1</span><div class="big">Every rupee, bill and tax step in one place</div><div class="t l"></div><div class="t m"></div></div>
+      <div class="box"><span class="n">2</span><div class="h">The four agents</div>
+        <div class="row"><span class="pill">1 Intake</span><div class="t m" style="flex:1"></div></div>
+        <div class="row"><span class="pill">2 Categorise</span><div class="t m" style="flex:1"></div></div>
+        <div class="row"><span class="pill">3 Records &amp; Tax</span><div class="t m" style="flex:1"></div></div>
+        <div class="row"><span class="pill">4 Assistant</span><div class="t m" style="flex:1"></div></div></div>
+    </div>
+    <div class="box"><span class="n">3</span><div class="h">Sign in</div><div class="t l"></div>
+      <p><span class="btn pri">Continue with Claude account</span></p><p style="color:var(--mid)">or</p>
+      <p><span class="btn">Try the demo account</span></p><div class="t l"></div>
+      <div class="box dash"><span class="n">4</span><small>MoneyTrail never asks for your net banking password, OTP, PAN password, UPI PIN or card details.</small></div></div>
+  </div>
+</div>
+<ul class="notes">
+  <li><b class="k">1</b>One-line promise in plain words.</li>
+  <li><b class="k">2</b>Shows the four agents so the user knows what happens to their data.</li>
+  <li><b class="k">3</b>Sign in with the Claude account (no new password) or try the demo with made-up data.</li>
+  <li><b class="k">4</b>Safety promise before any upload (ADR 0003).</li>
+</ul></section>
+
+<!-- 2 ACCOUNTS -->
+<section class="sheet" id="accounts"><h2>2 · Accounts (first visit: link a bank)</h2>
+<div class="frame">
+  <div class="bar"><span class="logo"></span><b>MoneyTrail</b><div class="nav"><span>Home</span><span>Transactions</span><span>Tax</span><span>Assistant</span><span class="on">Accounts</span></div><div class="sp"></div><span class="btn">Sign out</span></div>
+  <div class="pad">
+    <div class="big">Welcome to MoneyTrail</div>
+    <div class="grid4" style="grid-template-columns:repeat(3,1fr)"><div class="box"><span class="n">1</span><b>1 · Link a bank</b><div class="t m"></div></div><div class="box"><b>2 · Agents do the work</b><div class="t m"></div></div><div class="box"><b>3 · Ask anything</b><div class="t m"></div></div></div>
+    <div class="grid2">
+      <div class="box"><span class="n">2</span><div class="h">Link a bank account</div>
+        <div class="row"><span class="btn">HDFC</span><span class="btn">SBI</span><span class="btn">ICICI</span><span class="btn">Axis</span></div>
+        <div class="box dash"><small>Automatic linking (Account Aggregator): coming soon</small></div>
+        <ol style="margin:6px 0;padding-left:18px;font-size:12px"><li><div class="t l"></div></li><li><div class="t l"></div></li><li><div class="t m"></div></li></ol>
+        <span class="btn pri">Upload statement (CSV)</span></div>
+      <div>
+        <div class="box"><span class="n">3</span><div class="h">Tax data from the income-tax portal (optional)</div><div class="t l"></div><span class="btn">Upload AIS (CSV)</span></div>
+        <div class="box"><span class="n">4</span><div class="h">Upload receipt</div><small>135 new · 0 already saved · 1 needs you · covers 1 Apr – 30 Nov</small><div class="t m"></div></div>
+        <div class="box"><span class="n">5</span><div class="h">Your accounts</div><table><tr><td>HDFC savings</td><td>135 lines</td><td class="r"><span class="btn">Undo last upload</span></td></tr></table><p><span class="btn">Delete all my data</span></p></div>
+      </div>
+    </div>
+  </div>
+</div>
+<ul class="notes">
+  <li><b class="k">1</b>Three steps so a new user knows what to expect.</li>
+  <li><b class="k">2</b>Pick the bank, follow 3 short steps to download the statement, upload it. No passwords (ADR 0005).</li>
+  <li><b class="k">3</b>AIS upload: gross salary, TDS and interest the tax department knows.</li>
+  <li><b class="k">4</b>Receipt after every upload: what was added, skipped, unreadable and which months it covers.</li>
+  <li><b class="k">5</b>Undo the last upload, or delete everything.</li>
+</ul></section>
+
+<!-- 3 HOME -->
+<section class="sheet" id="home"><h2>3 · Home</h2>
+<div class="pair">
+<div class="frame">
+  <div class="bar"><span class="logo"></span><b>MoneyTrail</b><div class="nav"><span class="on">Home</span><span>Transactions</span><span>Tax</span><span>Assistant</span><span>Accounts</span></div><div class="sp"></div><span class="pill">Demo account</span><span class="btn">Sign out</span><span class="btn">🔔 Alerts</span></div>
+  <div class="pad">
+    <div class="box" style="border:none;margin:0"><span class="n">1</span><div class="big">Estimated tax balance: ₹8,430 to ₹8,748 to pay</div><small style="color:var(--mid)">Illustrative estimate — demo data · Tax year 2026-27 · 135 transactions from 1 account</small></div>
+    <div class="box"><span class="n">2</span><div class="grid4">
+      <div class="kpi"><b>1 · Intake</b><small>135 lines</small></div><div class="kpi"><b>2 · Categorise</b><small>135 sorted</small></div><div class="kpi"><b>3 · Records &amp; Tax</b><small>₹8,430 to ₹8,748</small></div><div class="kpi"><b>4 · Assistant</b><small>4 alerts</small></div></div></div>
+    <div class="box"><span class="n">3</span><div class="grid4"><div class="kpi"><small>Money in</small><b>₹8,45,960</b></div><div class="kpi"><small>Spent</small><b>₹3,41,693</b></div><div class="kpi"><small>Saved</small><b>₹5,04,267</b></div><div class="kpi"><small>Tax (demo estimate)</small><b>₹8,430 to ₹8,748</b></div></div></div>
+    <div class="grid2">
+      <div class="box"><span class="n">4</span><div class="h">Money in and out by month</div><div class="chart"></div></div>
+      <div class="box"><span class="n">5</span><div class="h">Needs your attention</div>
+        <div class="box"><b>Bill due</b><div class="t m"></div></div><div class="box"><b>AIS mismatch</b><div class="t m"></div></div><div class="box"><b>Save money</b><div class="t s"></div></div></div>
+    </div>
+    <div class="box"><span class="n">6</span><div class="row"><div class="input" style="flex:1">Ask the assistant…</div><span class="btn pri">Ask</span></div></div>
+  </div>
+</div>
+<div class="frame phone">
+  <div class="bar"><span class="logo"></span><b>MoneyTrail</b><div class="sp"></div><span class="btn">☰</span></div>
+  <div class="pad"><div class="big" style="font-size:16px">Estimated tax balance: ₹8,430 to ₹8,748</div><small>Illustrative estimate — demo data</small>
+    <div class="grid2" style="margin-top:8px"><div class="kpi"><small>Money in</small><b>₹8.46L</b></div><div class="kpi"><small>Spent</small><b>₹3.42L</b></div><div class="kpi"><small>Saved</small><b>₹5.04L</b></div><div class="kpi"><small>Tax</small><b>estimate</b></div></div>
+    <div class="chart" style="margin-top:8px;height:80px"></div>
+    <div class="box"><b>Needs your attention</b><div class="t l"></div><div class="t m"></div></div>
+    <div class="input">Ask the assistant…</div></div>
+</div>
+</div>
+<ul class="notes">
+  <li><b class="k">1</b>Headline: the tax estimate, or "Tax calculation needs review". The demo label is always shown in demo.</li>
+  <li><b class="k">2</b>One card per agent with what it did.</li>
+  <li><b class="k">3</b>Four numbers: money in, spent, saved, tax estimate.</li>
+  <li><b class="k">4</b>Month bars: money in vs out.</li>
+  <li><b class="k">5</b>Top 4 alerts: bills, AIS mismatches, missing months, savings.</li>
+  <li><b class="k">6</b>Ask box goes straight to the assistant. On a phone everything stacks in one column.</li>
+</ul></section>
+
+<!-- 4 TRANSACTIONS -->
+<section class="sheet" id="transactions"><h2>4 · Transactions</h2>
+<div class="frame">
+  <div class="bar"><span class="logo"></span><b>MoneyTrail</b><div class="nav"><span>Home</span><span class="on">Transactions</span><span>Tax</span><span>Assistant</span><span>Accounts</span></div><div class="sp"></div><span class="btn">Sign out</span></div>
+  <div class="pad">
+    <div class="big">Transactions, sorted automatically</div><div class="t l"></div>
+    <div class="box"><span class="n">1</span><div class="row"><div class="input" style="flex:1">Search payee…</div><span class="btn">All categories ▾</span><span class="btn">Undo</span></div></div>
+    <div class="box"><span class="n">2</span><table><tr><th>Date</th><th>Payee</th><th class="r">₹</th><th>Category</th></tr>
+      <tr><td>2026-11-30</td><td>Salary ACME TECH</td><td class="r">+1,05,000</td><td><span class="btn">Salary ▾</span> <span class="pill">confirmed</span></td></tr>
+      <tr><td>2026-11-15</td><td>CULTFIT GYM</td><td class="r">−1,499</td><td><span class="btn">Subscriptions ▾</span> <span class="pill">suggested</span></td></tr>
+      <tr><td>2026-11-03</td><td>UPI LANDLORD RENT</td><td class="r">−25,000</td><td><span class="btn">Rent ▾</span></td></tr>
+      <tr><td colspan="4"><div class="t m"></div></td></tr></table></div>
+    <div class="grid4" style="grid-template-columns:1fr 1fr 1fr">
+      <div class="box"><span class="n">3</span><div class="h">Bills and subscriptions</div><div class="t l"></div><div class="t m"></div></div>
+      <div class="box"><span class="n">4</span><div class="h">Spending by category</div><div class="img" style="height:80px"></div></div>
+      <div class="box"><span class="n">5</span><div class="h">Lines the bank file made unreadable</div><div class="t m"></div><small>Shown, never guessed</small></div></div>
+  </div>
+</div>
+<ul class="notes">
+  <li><b class="k">1</b>Search and filter; undo the last change.</li>
+  <li><b class="k">2</b>Every line with its category. Change one and MoneyTrail learns that payee for past and future lines.</li>
+  <li><b class="k">3</b>Repeating payments with next due date and yearly cost.</li>
+  <li><b class="k">4</b>Where the money goes.</li>
+  <li><b class="k">5</b>Unreadable lines listed for the user (ADR 0004).</li>
+</ul></section>
+
+<!-- 5 TAX -->
+<section class="sheet" id="tax"><h2>5 · Tax</h2>
+<div class="pair">
+<div class="frame">
+  <div class="bar"><span class="logo"></span><b>MoneyTrail</b><div class="nav"><span>Home</span><span>Transactions</span><span class="on">Tax</span><span>Assistant</span><span>Accounts</span></div><div class="sp"></div><span class="btn">Sign out</span></div>
+  <div class="pad">
+    <div class="box"><span class="n">1</span><span class="pill">Illustrative estimate — demo data</span><div class="big">Tax balance about ₹8,430, or ₹8,748 if the extra AIS income is yours</div><div class="t l"></div><small>Likely no advance tax due based on these inputs. Not a guarantee.</small>
+      <div class="grid4" style="grid-template-columns:repeat(5,1fr);margin-top:8px"><div class="kpi"><small>Taxable</small><b>14,30,960</b></div><div class="kpi"><small>Total tax</small><b>98,430</b></div><div class="kpi"><small>TDS</small><b>90,000</b></div><div class="kpi"><small>Balance</small><b>8,430</b></div><div class="kpi"><small>If AIS is yours</small><b>8,748</b></div></div></div>
+    <div class="h" style="margin-top:14px">How this was calculated</div>
+    <div class="box"><span class="n">2</span><table><tr><th>Input</th><th class="r">₹</th><th>Source and date</th></tr><tr><td>Gross salary</td><td class="r">15,00,000</td><td>AIS up to 30 Nov 2026, projected</td></tr><tr><td>Interest</td><td class="r">4,760 / 6,800</td><td>Statements · AIS</td></tr></table></div>
+    <div class="box"><span class="n">3</span><table><tr><td>Slabs 0% → 15%</td><td class="r">94,644</td></tr><tr><td>Rebate (up to ₹12 lakh)</td><td class="r">₹0, above ₹12 lakh</td></tr><tr><td>Marginal relief</td><td class="r">₹0</td></tr><tr><td>Cess 4%</td><td class="r">3,785.76</td></tr><tr><td><b>Total, rounded</b></td><td class="r"><b>98,430</b></td></tr></table></div>
+    <div class="h" style="margin-top:14px">What needs checking</div>
+    <div class="box"><span class="n">4</span><b>Interest: AIS ₹6,800, statements ₹4,760, difference ₹2,040.</b> Another account?
+      <div class="check"><i style="border-radius:50%"></i>Yes, it is mine</div><div class="check"><i style="border-radius:50%"></i>No, the AIS is wrong</div></div>
+    <div class="box"><span class="n">5</span><div class="h">Tax items found by Agent 3</div><table><tr><td>LIC premium ₹4,200</td><td>80C?</td><td><span class="pill">Check</span> <span class="btn">I have proof</span></td></tr></table></div>
+    <div class="h" style="margin-top:14px">Prepare my filing</div>
+    <div class="box"><span class="n">6</span><div class="check"><i></i>Form 16</div><div class="check"><i></i>AIS and TIS</div><div class="check"><i></i>Interest certificates</div><div class="row"><div class="input">Form 16 salary ₹</div><div class="input">TDS ₹</div></div></div>
+    <div class="box"><span class="n">7</span><div class="row"><b>Review summary</b><div class="sp"></div><span class="btn">Copy</span></div><div class="t l"></div><div class="t l"></div><span class="btn pri">Open the official e-filing portal (new tab)</span></div>
+    <div class="grid2"><div class="box"><span class="n">8</span><b>Dates</b><small><br>July 2027 (expected)</small></div><div class="box"><b>How to do each step yourself</b><div class="t m"></div></div></div>
+  </div>
+</div>
+<div class="frame phone">
+  <div class="bar"><span class="logo"></span><b>Tax</b><div class="sp"></div><span class="btn">☰</span></div>
+  <div class="pad"><span class="pill">Demo data</span><div class="big" style="font-size:16px">₹8,430 to ₹8,748 to pay</div><small>Estimate</small>
+    <div class="box"><b>How this was calculated ▾</b></div><div class="box"><b>What needs checking (2) ▾</b></div><div class="box"><b>Prepare my filing ▾</b></div>
+    <span class="btn pri" style="display:block;text-align:center">Open official portal</span></div>
+</div>
+</div>
+<ul class="notes">
+  <li><b class="k">1</b>Result first: estimate (or a range while an AIS difference is open), demo label, advance-tax line. "Calculation needs review" and no balance if inputs are missing.</li>
+  <li><b class="k">2</b>Every input with its source and date (ADR 0006).</li>
+  <li><b class="k">3</b>Every step: slabs, rebate, marginal relief, cess, rounding, TDS.</li>
+  <li><b class="k">4</b>AIS difference with two answers and both results; nothing counted twice.</li>
+  <li><b class="k">5</b>Possible tax items; a bank line is a hint, so the user confirms.</li>
+  <li><b class="k">6</b>Documents checklist and optional Form 16 figures.</li>
+  <li><b class="k">7</b>Review summary to copy, and the official portal in a new tab. The user files and pays there (ADR 0003).</li>
+  <li><b class="k">8</b>Dates without an exact 2026-27 due date (ADR 0007), and guides.</li>
+</ul></section>
+
+<!-- 6 ASSISTANT -->
+<section class="sheet" id="assistant"><h2>6 · Assistant</h2>
+<div class="frame">
+  <div class="bar"><span class="logo"></span><b>MoneyTrail</b><div class="nav"><span>Home</span><span>Transactions</span><span>Tax</span><span class="on">Assistant</span><span>Accounts</span></div><div class="sp"></div><span class="btn">Sign out</span></div>
+  <div class="pad" style="max-width:760px;margin:0 auto">
+    <div class="box" style="min-height:220px"><span class="n">1</span>
+      <div class="bubble me">What did I pay the electrician in March?</div>
+      <div class="bubble"><b>₹1,800</b> on 18 Mar 2026 to Ramesh Electrician (UPI).<div class="t m"></div><small>Source: hdfc_savings_sample.csv, row 52</small></div>
+      <div class="bubble me">What is Form 124?</div>
+      <div class="bubble"><div class="t l"></div><div class="t l"></div><span class="btn">Form 124 FAQ (official)</span></div></div>
+    <div class="box"><span class="n">2</span><div class="row"><span class="pill">How much tax do I owe?</span><span class="pill">Which subscriptions can I cancel?</span><span class="pill">How do I file my ITR?</span></div></div>
+    <div class="box"><span class="n">3</span><div class="row"><div class="input" style="flex:1">Ask about your money, bills or tax…</div><span class="btn pri">Send</span></div><small style="color:var(--mid)">Answers come from your own data. MoneyTrail never files or pays for you.</small></div>
+  </div>
+</div>
+<ul class="notes">
+  <li><b class="k">1</b>Chat. Every amount comes from a tool, with its source; only official links.</li>
+  <li><b class="k">2</b>Quick questions to start.</li>
+  <li><b class="k">3</b>Message box; English, Hindi or Hinglish. Works without AI on simple rules.</li>
+</ul></section>
+
+<section class="sheet" id="flow"><h2>Screen flow</h2>
+<div class="frame pad"><div class="row" style="justify-content:center;font-weight:600">
+  <span class="btn">Sign in</span>→<span class="btn">Accounts (link bank, AIS)</span>→<span class="btn pri">Home</span>⇄<span class="btn">Transactions</span>⇄<span class="btn">Tax → Prepare my filing</span>→<span class="btn">Official portal (user files and pays)</span></div>
+  <p style="text-align:center;color:var(--mid);margin:8px 0 0">The Assistant and Alerts can be opened from every screen. "Try the demo account" skips Accounts and opens Home with sample data.</p></div>
+</section>
+
+<footer>MoneyTrail · Neel Maheshwari, Mansi Mehta, Aum Gandhi · Figures are from the made-up demo data.</footer>
+</body>
+</html>
