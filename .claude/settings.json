@@ -1,0 +1,13 @@
+{
+  "enableAllProjectMcpServers": false,
+  "enabledMcpjsonServers": ["moneytrail"],
+  "permissions": {
+    "allow": [
+      "mcp__moneytrail__tax_estimate",
+      "mcp__moneytrail__tax_items",
+      "mcp__moneytrail__find_transactions",
+      "mcp__moneytrail__alerts",
+      "mcp__moneytrail__filing_checklist"
+    ]
+  }
+}

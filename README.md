@@ -125,3 +125,29 @@ document checklist, checks before submitting and the official portal link, but n
 * **No exact due date or ITR form for tax year 2026-27** until they are announced: the return is expected in July 2027.
 * **Prepare my filing** gathers documents, open questions and a review summary, then opens the official portal in a new tab.
   You submit, e-verify and pay yourself. MoneyTrail never asks for passwords, OTPs, UPI PINs or card details.
+
+## Use MoneyTrail's agents from Claude (MCP)
+
+Session 6 (Tools and MCP): `moneytrail/mcp_server.py` turns the agents into tools that Claude can call.
+Claude only writes the request; this code reads the ledger and does the sums.
+
+| Tool | What it gives back |
+|---|---|
+| `tax_estimate` | Every calculation step, where salary came from, AIS mismatches, dates. No balance when inputs need review |
+| `tax_items` | Lines that may matter for tax, with source, reason and status |
+| `find_transactions` | Lines matching a plain question, with their source file and row |
+| `alerts` | Bills due, missing months, AIS mismatches |
+| `filing_checklist` | Questions, documents, checks before submitting, official portal |
+
+All five only **read**. None imports, files, e-verifies or pays. Two gates are in code: a wrong tax year (2026-29) is refused,
+and when salary or TDS is missing no balance is given.
+
+Set up once (Mac/Linux; on Windows the Python is `.venv\Scripts\python` and you edit `.mcp.json` to match):
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install fastmcp
+```
+
+`.mcp.json` plugs it into Claude Code for this folder, and `.claude/settings.json` allows the five read-only tools.
+Approve `moneytrail` the first time Claude Code asks, then start a new session and ask: "Use the moneytrail tools: how much tax do I owe?"
+Test a tool without AI: `.venv/bin/fastmcp call moneytrail/mcp_server.py tax_estimate tax_year=2026-27`.

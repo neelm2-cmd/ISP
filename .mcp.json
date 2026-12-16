@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "moneytrail": {
+      "command": ".venv/bin/python",
+      "args": ["-m", "moneytrail.mcp_server"],
+      "env": {"MONEYTRAIL_DB": "moneytrail.db"}
+    }
+  }
+}

@@ -192,3 +192,32 @@ class FilingGuide(unittest.TestCase):
         self.assertEqual((rv["status"], rv["possible_route"]), ("guided_review", "ITR-1"))
         p.update(capital_gains=True, ltcg_112a=0, other_capital_gains=True)
         self.assertEqual(filing_guide.build_filing_review(self.r, p, guides)["possible_route"], "ITR-2")
+
+
+class McpServer(unittest.TestCase):
+    """The MCP tools answer from the ledger and refuse bad input (needs fastmcp)."""
+
+    def test_tools_and_gates(self):
+        try:
+            import asyncio
+            from fastmcp import Client
+            from moneytrail import mcp_server
+        except ImportError:
+            self.skipTest("fastmcp not installed")
+        import tempfile
+        path = os.path.join(tempfile.mkdtemp(), "t.db")
+        db = connect(path)
+        intake.import_statement(db, str(SAMPLE / "hdfc_savings_sample.csv"), "HDFC")
+        intake.import_ais(db, str(SAMPLE / "ais_sample.csv"))
+        categorise.categorise(db)
+        categorise.confirm(db)
+        db.close()
+        os.environ["MONEYTRAIL_DB"] = path
+
+        async def go():
+            async with Client(mcp_server.mcp) as c:
+                r = await c.call_tool("tax_estimate", {"tax_year": "2026-27"})
+                self.assertEqual(r.data["tax"]["balance_due"], 8_430)
+                with self.assertRaises(Exception):
+                    await c.call_tool("tax_estimate", {"tax_year": "2026-29"})
+        asyncio.run(go())
