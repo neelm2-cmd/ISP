@@ -1175,13 +1175,14 @@ function render(v) {
       + `<p class="small mute" style="margin:10px 0 0">Tax Year ${fy} is income earned from 1 April ${fy.slice(0,4)} to 31 March ${+fy.slice(0,4)+1}. It is different from AY ${fy}, which was for income earned in ${+fy.slice(0,4)-1}–${fy.slice(2,4)}. Dates are refreshed from official notices; links last checked ${LINKS_CHECKED}.</p>`;
     const Pp = S.profile || {}, openMism = R.mism.filter(m => m.k !== 'salary' && !m.res).length, openItems = taxItems(R.fy).filter(i => i.status === 'review').length, docsDone = DOCUMENTS.filter((_, i) => Pp['doc_' + i]).length;
     const step = (ok, h, body) => `<li style="margin-bottom:12px"><b>${ok ? '✓ ' : ''}${h}</b><div class="small">${body}</div></li>`;
+    const a = k => `<a class="link" href="${LINKS[k].url}" target="_blank" rel="noopener">${esc(LINKS[k].label)} ↗</a>`;
     $('prep').innerHTML = `<ol style="padding-left:20px">
-      ${step(docsDone === DOCUMENTS.length, `Gather your documents (${docsDone} of ${DOCUMENTS.length})`, DOCUMENTS.map((d, i) => `<label style="display:block"><input type="checkbox" data-p="doc_${i}"${Pp['doc_' + i] ? ' checked' : ''}> ${esc(d)}</label>`).join(''))}
+      ${step(docsDone === DOCUMENTS.length, `Gather your documents (${docsDone} of ${DOCUMENTS.length})`, DOCUMENTS.map((d, i) => `<label style="display:block"><input type="checkbox" data-p="doc_${i}"${Pp['doc_' + i] ? ' checked' : ''}> ${esc(d)}</label>${/^AIS/.test(d) ? `<div class="small" style="margin:0 0 4px 24px">${a('login')} → Services → AIS</div>` : ''}`).join(''))}
       ${step(Pp.f16_salary > 0, 'Enter your Form 16 figures (optional, replaces the AIS projection)', `<div class="row"><label>Gross salary ₹ <input type="number" min="0" inputmode="numeric" data-p="f16_salary" value="${Pp.f16_salary ?? ''}" style="max-width:150px"></label><label>TDS ₹ <input type="number" min="0" inputmode="numeric" data-p="f16_tds" value="${Pp.f16_tds ?? ''}" style="max-width:150px"></label></div>`)}
       ${step(!openMism && !R.needs.length, 'Answer the open questions', `${openMism || R.needs.length ? `${openMism} AIS difference(s) and ${R.needs.length} missing input(s) open.` : 'Nothing open.'}<div style="margin-top:8px">${needsH}${mismH}</div>`)}
       ${step(!openItems, 'Optional: look at tax-saving suggestions', openItems ? `${openItems} payment(s) might save tax under the old regime. Open "Tax-saving suggestions" below.` : 'Nothing open.')}
       ${step(false, 'Read the review summary below', 'It lists every figure, source, assumption and anything still unresolved.')}
-      ${step(false, 'Open the official portal and finish it yourself', 'Log in there, compare the official form with the summary, then submit, e-verify and pay any balance yourself.')}</ol>`;
+      ${step(false, 'Open the official portal and finish it yourself', `Log in there, compare the official form with the summary, then submit, e-verify and pay any balance yourself.<div class="row" style="margin-top:6px;gap:14px">${a('login')}${a('epay')}</div>`)}</ol>`;
     $('portalBtn').href = PORTAL;
     const ST = {confirmed:'<span class="pill ok">Confirmed</span>', suggested:'<span class="pill">Suggested</span>', review:'<span class="pill chk">Check</span>'};
     const btns = i => { if (!i.id) return ''; const B = (act, label) => `<button type="button" class="small" data-tx="${i.id}" data-act="${act}">${label}</button>`;
@@ -1291,7 +1292,7 @@ function packHtml(s) {
     else if (/^\[( |x)\] /.test(l)) list.push(`<li>${l[1] === 'x' ? '✓' : '☐'} ${esc(l.slice(4))}</li>`);
     else if (/^source: /.test(l)) { flush(); h += `<p class="src">${esc(l)}</p>`; }
     else if (m && /^\s/.test(raw)) { flush(); h += `<div class="pr${/^(Total tax|Estimated balance|Still to pay|Taxable income)/.test(m[1]) ? ' tot' : ''}"><span>${esc(m[1])}</span><b>${esc(m[2].replace(/\s+/g, ' ').replace('₹ ', '₹'))}</b></div>`; }
-    else { flush(); h += `<p>${esc(l)}</p>`; }
+    else { flush(); h += `<p>${esc(l).replace(/https:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`)}</p>`; }
   }
   flush(); return h;
 }
