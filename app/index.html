@@ -124,6 +124,10 @@ td{border-bottom:1px solid var(--rule);padding:9px 8px;vertical-align:middle}
 @media(max-width:700px){.txhead{display:none}.tx{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"desc amt" "meta meta";gap:6px 12px}.tx .desc{grid-area:desc}.tx .amt{grid-area:amt}.tx .d{display:none}.tx .cat{grid-area:meta}.tx .cat::before{content:attr(data-date);font-size:13px;color:var(--mute);margin-right:4px}.tall{max-height:none}}
 .calc>summary{cursor:pointer;padding:12px 0;font-size:17px}
 #goGoogle:disabled{opacity:.6;cursor:not-allowed}
+.pack{background:var(--soft2);padding:6px 16px 12px;border-radius:12px;border:1px solid var(--rule);font-size:14px}
+.pack .pill{white-space:normal;display:inline-block;margin-top:10px}.pack h4{margin:16px 0 6px;font-size:15px}.pack p{margin:4px 0}.pack ul{margin:4px 0;padding-left:20px}.pack li{margin:3px 0}
+.pack .pr{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid var(--rule)}.pack .pr b{white-space:nowrap;font-weight:500}
+.pack .pr.tot b,.pack .pr.tot span{font-weight:700}.pack .src{font-size:12.5px;color:var(--mute);margin:0 0 4px}
 .issue{background:var(--warnbg);border-color:transparent}
 .issue h3{color:var(--warn)}
 .fq{display:grid;gap:10px;margin:10px 0}.fq fieldset{border:1px solid var(--rule);border-radius:10px;padding:8px 12px;margin:0}.fq legend{font-size:15px;padding:0 4px}.fq label{margin-right:18px;font-size:15px;display:inline-flex;align-items:center;gap:6px;min-height:36px}.fq input[type=radio]{min-height:0;width:18px;height:18px;margin:0;accent-color:var(--acc)}
@@ -352,7 +356,7 @@ details ol{margin:8px 0;padding-left:22px}
     <div class="scroll"><table><thead><tr><th>Source</th><th>Item</th><th class="n">₹</th><th>May count as, and why</th><th>Status</th></tr></thead><tbody id="itemsBody"></tbody></table></div></details>
     <div class="card" style="margin-top:14px" id="packBox"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Review summary</h3><button id="copy">Copy</button></div>
     <p class="small mute">Every figure, its source, the assumptions and what is still open. Use it to check the official form, or share it with your CA.</p>
-    <pre id="pack" style="white-space:pre-wrap;font-size:13px;max-height:360px;overflow:auto;background:var(--soft2);padding:12px;border-radius:10px;border:1px solid var(--rule)"></pre>
+    <div id="pack" class="pack"></div>
     <div class="row" style="margin-top:10px"><a class="btn pri" id="portalBtn" target="_blank" rel="noopener">Open official e-filing portal ↗</a></div>
     <p class="small mute">On the portal you review the official form and personally submit, e-verify and pay. MoneyTrail never asks for your portal password, OTP, UPI PIN or card details, and never submits, verifies or pays for you.</p></div>
   <div class="card" style="margin-top:14px"><h3>How to do each step yourself</h3><div id="guides"></div></div>
@@ -1198,7 +1202,7 @@ function render(v) {
       <div class="row" style="margin-top:10px"><a class="btn" href="${PORTAL}" target="_blank" rel="noopener">Official e-filing portal</a>${Object.keys(P).length ? '<button type="button" id="fqReset">Change my answers</button>' : ''}</div>
       <p class="small mute">Tax year ${fv.tax_year}. Links last checked ${LINKS_CHECKED}. You file, e-verify and pay yourself; MoneyTrail never does it for you.</p>`;
     $('guides').innerHTML = Object.values(GUIDES).map(g => `<details><summary>${esc(g.title)}</summary><ol>${g.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol><div class="row">${[g.link, ...(g.extra || [])].filter(Boolean).map(k => `<a class="btn" href="${LINKS[k].url}" target="_blank" rel="noopener">${esc(LINKS[k].label)}</a>`).join('')}</div></details>`).join('');
-    $('pack').textContent = pack(R);
+    packText = pack(R); $('pack').innerHTML = packHtml(packText);
   }
   if (v === 'assistant') {
     renderChat();
@@ -1273,7 +1277,24 @@ $('stmtCsv').onclick = () => { const mm = monthly(fyOf(today()));
   const rows = mm.map(([m,x]) => [m, x.in.toFixed(2), x.out.toFixed(2), (x.in - x.out).toFixed(2)].join(','));
   const T = mm.reduce((s, [,x]) => (s.in += x.in, s.out += x.out, s), {in:0, out:0});
   saveCsv(`moneytrail-income-statement${mode === 'demo' ? '-demo' : ''}.csv`, ['Month,Money in (Rs),Spent (Rs),Saved (Rs)', ...rows, ['Total', T.in.toFixed(2), T.out.toFixed(2), (T.in - T.out).toFixed(2)].join(',')].join('\n')); };
-let txLimit = 60;
+let txLimit = 60, packText = '';
+// Shows the plain-text review summary as readable sections; Copy still uses the plain text.
+function packHtml(s) {
+  let h = '', list = [];
+  const flush = () => { if (list.length > 5) h += `<ul>${list.slice(0,3).join('')}</ul><details><summary class="small">Show ${list.length - 3} more</summary><ul>${list.slice(3).join('')}</ul></details>`; else if (list.length) h += `<ul>${list.join('')}</ul>`; list = []; };
+  for (const raw of s.split('\n')) {
+    const l = raw.trim(); if (!l) { flush(); continue; }
+    const m = raw.match(/^\s*(.+?)\s{2,}(₹\s*[−\-\d,.]+.*)$/) || raw.match(/^\s*(.+?)\s+(₹\s*[−\-\d,.]+)$/);
+    if (/^\*\*\*.*\*\*\*$/.test(l)) { flush(); h += `<p class="pill warn">${esc(l.replace(/\*/g, '').trim())}</p>`; }
+    else if (!/^\s/.test(raw) && l === l.toUpperCase() && /[A-Z]/.test(l)) { flush(); h += `<h4>${esc((l[0] + l.slice(1).toLowerCase()).replace(/\bais\b/g, 'AIS').replace(/\btds\b/g, 'TDS').replace(/^Moneytrail/, 'MoneyTrail'))}</h4>`; }
+    else if (/^- /.test(l)) list.push(`<li>${esc(l.slice(2))}</li>`);
+    else if (/^\[( |x)\] /.test(l)) list.push(`<li>${l[1] === 'x' ? '✓' : '☐'} ${esc(l.slice(4))}</li>`);
+    else if (/^source: /.test(l)) { flush(); h += `<p class="src">${esc(l)}</p>`; }
+    else if (m && /^\s/.test(raw)) { flush(); h += `<div class="pr${/^(Total tax|Estimated balance|Still to pay|Taxable income)/.test(m[1]) ? ' tot' : ''}"><span>${esc(m[1])}</span><b>${esc(m[2].replace(/\s+/g, ' ').replace('₹ ', '₹'))}</b></div>`; }
+    else { flush(); h += `<p>${esc(l)}</p>`; }
+  }
+  flush(); return h;
+}
 $('txMore').onclick = () => { txLimit += 60; render('money'); };
 $('filter').oninput = () => { txLimit = 60; render('money'); }; $('catF').onchange = () => render('money');
 $('bell').onclick = () => $('drawer').classList.add('open'); $('closeD').onclick = () => $('drawer').classList.remove('open');
@@ -1310,7 +1331,7 @@ function budgetPopup(force) {
   else if (force) { const b = bs.list.find(x => x.cat === $('budCat')?.value); if (b) toast(`${b.cat}: ₹${inr(b.spent)} of ₹${inr(b.limit)} used in ${bs.label}.`); }
   budgetWarned = key;
 }
-$('copy').onclick = async () => { try { await navigator.clipboard.writeText($('pack').textContent); $('copy').textContent = 'Copied'; } catch (e) { $('copy').textContent = 'Select the text to copy'; } setTimeout(() => $('copy').textContent = 'Copy', 2000); };
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText(packText); $('copy').textContent = 'Copied'; } catch (e) { $('copy').textContent = 'Select the text to copy'; } setTimeout(() => $('copy').textContent = 'Copy', 2000); };
 window.addEventListener('hashchange', route);
 $('msgs').addEventListener('click', e => { const b = e.target.closest('[data-act-i]'); if (!b) return;
   const a = S.chat[+b.dataset.actI]?.actions?.[+b.dataset.actJ], A = a && ACTIONS[a.type];
