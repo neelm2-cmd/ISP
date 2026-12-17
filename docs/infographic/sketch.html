@@ -1,0 +1,49 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>MoneyTrail sketch guide</title>
+<style>body{margin:0;background:#fff}svg{display:block;font-family:"Comic Sans MS","Segoe Print",system-ui,sans-serif}</style></head><body>
+<svg width="800" height="1130" viewBox="0 0 800 1130" fill="none" stroke="#111" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#111" stroke="none"/></marker></defs>
+<g fill="#111" stroke="none" text-anchor="middle">
+<text x="400" y="52" font-size="34" font-weight="700">MoneyTrail: 4 Agents</text>
+<text x="400" y="80" font-size="17">How your money data becomes answers</text></g>
+<!-- START: bank -->
+<rect x="250" y="105" width="300" height="80" rx="10"/>
+<path d="M285 132 L310 118 L335 132 Z M290 135v22 M302 135v22 M318 135v22 M330 135v22 M284 160h52"/>
+<g fill="#111" stroke="none" font-size="17"><text x="350" y="137">Bank + UPI</text><text x="350" y="162">(or CSV) + AIS</text></g>
+<line x1="400" y1="185" x2="400" y2="215" marker-end="url(#a)"/>
+<!-- agents -->
+<g id="agents">
+<rect x="230" y="220" width="340" height="95" rx="10"/><circle cx="270" cy="267" r="24"/><text x="270" y="275" font-size="24" fill="#111" stroke="none" text-anchor="middle" font-weight="700">1</text>
+<path d="M530 245h22v30h-22z M535 253h12 M535 261h12 M535 269h8"/>
+<g fill="#111" stroke="none"><text x="310" y="257" font-size="22" font-weight="700">INTAKE</text><text x="310" y="282" font-size="16">Reads every line</text><text x="310" y="302" font-size="16">Unclear line? Ask you</text></g>
+<line x1="400" y1="315" x2="400" y2="345" marker-end="url(#a)"/>
+<rect x="230" y="350" width="340" height="95" rx="10"/><circle cx="270" cy="397" r="24"/><text x="270" y="405" font-size="24" fill="#111" stroke="none" text-anchor="middle" font-weight="700">2</text>
+<path d="M525 385h22l10 10-10 10h-22z"/><circle cx="531" cy="395" r="2.5"/>
+<g fill="#111" stroke="none"><text x="310" y="387" font-size="22" font-weight="700">CATEGORISE</text><text x="310" y="412" font-size="16">Food, Bills, Rent...</text><text x="310" y="432" font-size="16">Limits + alerts</text></g>
+<line x1="400" y1="445" x2="400" y2="475" marker-end="url(#a)"/>
+<rect x="230" y="480" width="340" height="95" rx="10"/><circle cx="270" cy="527" r="24"/><text x="270" y="535" font-size="24" fill="#111" stroke="none" text-anchor="middle" font-weight="700">3</text>
+<path d="M528 505h26v40h-26z M532 510h18v8h-18z M533 527h4 M541 527h4 M533 537h4 M541 537h4"/>
+<g fill="#111" stroke="none"><text x="310" y="517" font-size="22" font-weight="700">RECORDS + TAX</text><text x="310" y="542" font-size="16">Tax estimate</text><text x="310" y="562" font-size="16">Fixed maths, no AI</text></g>
+<line x1="400" y1="575" x2="400" y2="605" marker-end="url(#a)"/>
+<rect x="230" y="610" width="340" height="95" rx="10"/><circle cx="270" cy="657" r="24"/><text x="270" y="665" font-size="24" fill="#111" stroke="none" text-anchor="middle" font-weight="700">4</text>
+<path d="M524 640h32v20h-18l-8 8v-8h-6z"/>
+<g fill="#111" stroke="none"><text x="310" y="647" font-size="22" font-weight="700">ASSISTANT</text><text x="310" y="672" font-size="16">Answers + alerts</text><text x="310" y="692" font-size="16">Shows the source</text></g>
+<line x1="400" y1="705" x2="400" y2="735" marker-end="url(#a)"/>
+</g>
+<!-- YOU -->
+<circle cx="400" cy="760" r="18"/><path d="M400 778v30 M380 790h40 M400 808l-15 20 M400 808l15 20"/>
+<g fill="#111" stroke="none" text-anchor="middle"><text x="400" y="852" font-size="20" font-weight="700">YOU</text><text x="400" y="874" font-size="16">file + pay yourself on the official portal</text></g>
+<!-- left: you check -->
+<g stroke-dasharray="6 6"><path d="M225 267 C140 267 140 397 225 397"/><path d="M225 527 C140 527 140 760 380 760"/></g>
+<g fill="#111" stroke="none" font-size="16" text-anchor="middle"><text x="105" y="325">You confirm</text><text x="105" y="345">categories ✓</text>
+<text x="105" y="600">You check</text><text x="105" y="620">the tax ✓</text></g>
+<!-- right: AI tags -->
+<g fill="#111" stroke="none" font-size="15" text-anchor="start"><text x="590" y="272">AI: PDFs only</text><text x="590" y="402">AI: new payees</text><text x="590" y="532">AI: never</text><text x="590" y="662">AI: words only</text></g>
+<!-- never box -->
+<rect x="60" y="905" width="680" height="190" rx="12"/>
+<g fill="#111" stroke="none" font-size="20" font-weight="700" text-anchor="middle"><text x="400" y="938">MoneyTrail NEVER</text></g>
+<g fill="#111" stroke="none" font-size="17">
+<text x="120" y="980">asks for password / OTP / UPI PIN</text><text x="120" y="1015">files or pays tax for you</text>
+<text x="120" y="1050">guesses unclear lines</text><text x="120" y="1080">uses AI for tax maths</text></g>
+<path d="M90 968l14 14M104 968l-14 14 M90 1003l14 14M104 1003l-14 14 M90 1038l14 14M104 1038l-14 14 M90 1068l14 14M104 1068l-14 14"/>
+<text x="400" y="1120" font-size="13" fill="#555" stroke="none" text-anchor="middle">Neel · Mansi · Aum · ISP 2026 AI in Finance</text>
+</svg></body></html>
