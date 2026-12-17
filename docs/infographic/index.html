@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>MoneyTrail: how the four agents work</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f1ec;font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1b1b1b}
+.page{width:1600px;height:1000px;padding:44px 52px;display:flex;flex-direction:column;gap:22px}
+h1{margin:0;font-size:44px;letter-spacing:-.5px}h1 b{color:#c0392b}
+.sub{margin:4px 0 0;color:#555;font-size:19px}
+.flow{display:grid;grid-template-columns:200px 34px 1fr 34px 1fr 34px 1fr 34px 1fr 34px 170px;align-items:stretch}
+.arrow{display:flex;align-items:center;justify-content:center;font-size:30px;color:#999}
+.src,.you{border:2px dashed #bbb;border-radius:16px;padding:16px;background:#fff;display:flex;flex-direction:column;gap:8px;justify-content:center}
+.src h3,.you h3{margin:0;font-size:19px}.src p,.you p{margin:0;font-size:14px;color:#444}
+.agent{border-radius:16px;background:#fff;border-top:10px solid var(--c);padding:16px 16px 14px;display:flex;flex-direction:column;gap:8px;box-shadow:0 2px 0 #0001}
+.num{width:42px;height:42px;border-radius:50%;background:var(--c);color:#fff;font-weight:800;font-size:22px;display:flex;align-items:center;justify-content:center}
+.agent h2{margin:0;font-size:23px}.agent .job{margin:0;font-size:15px;color:#333}
+.agent ul{margin:0;padding-left:18px;font-size:14px;color:#444}.agent li{margin:2px 0}
+.ai{margin-top:auto;font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;align-self:flex-start;background:#f1f1f1}
+.ex{font-size:13px;background:#faf7f2;border-radius:8px;padding:7px 9px;color:#333}
+.row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.box{background:#fff;border-radius:14px;padding:14px 16px}
+.box h4{margin:0 0 4px;font-size:16px}.box p{margin:0;font-size:14px;color:#444}
+.label{font-size:13px;font-weight:800;letter-spacing:1.5px;color:#888;text-transform:uppercase;margin-bottom:-8px}
+.safe .box{border-left:6px solid #1b1b1b}.you-row .box{border-left:6px solid #c0392b}
+footer{margin-top:auto;display:flex;justify-content:space-between;font-size:13px;color:#777}
+</style></head><body><div class="page">
+<div><h1>Money<b>Trail</b>: how the four agents work</h1>
+<p class="sub">One shared ledger, four agents with one job each. They prepare and explain; you check, decide, file and pay.</p></div>
+
+<div class="flow">
+  <div class="src"><h3>Your money data</h3><p><b>Bank account</b> linked through RBI's Account Aggregator; UPI payments come with it</p><p>or a statement <b>CSV</b></p><p>plus <b>AIS</b> from the income-tax portal</p></div>
+  <div class="arrow">→</div>
+  <div class="agent" style="--c:#2563eb"><div class="num">1</div><h2>Intake</h2><p class="job">Reads every line and saves it once.</p>
+    <ul><li>Skips duplicates</li><li>Flags missing months</li><li>Unclear lines go to you, never guessed</li></ul>
+    <div class="ex">135 transactions, 76 of them UPI</div><span class="ai">AI: only for PDFs</span></div>
+  <div class="arrow">→</div>
+  <div class="agent" style="--c:#15803d"><div class="num">2</div><h2>Categorise</h2><p class="job">Sorts each payment and finds bills.</p>
+    <ul><li>Rules first, AI for unknown payees</li><li>Learns when you correct one</li><li>Monthly limits and alerts</li></ul>
+    <div class="ex">Swiggy → Food · limit ₹5,000 · 41% used</div><span class="ai">AI: unknown payees only</span></div>
+  <div class="arrow">→</div>
+  <div class="agent" style="--c:#d97706"><div class="num">3</div><h2>Records &amp; Tax</h2><p class="job">Works out the tax estimate step by step.</p>
+    <ul><li>Salary from Form 16 or AIS only</li><li>Slabs, rebate, relief, 4% cess, TDS</li><li>AIS mismatches shown both ways</li></ul>
+    <div class="ex">Demo estimate: ₹8,430 to ₹8,748 to pay</div><span class="ai">AI: never (fixed code)</span></div>
+  <div class="arrow">→</div>
+  <div class="agent" style="--c:#7c3aed"><div class="num">4</div><h2>Assistant</h2><p class="job">Answers questions and sends alerts.</p>
+    <ul><li>Every figure has its source</li><li>Offers buttons; you click</li><li>Official links only</li></ul>
+    <div class="ex">"Electrician in March?" → ₹1,800 on 18 Mar</div><span class="ai">AI: words, not numbers</span></div>
+  <div class="arrow">→</div>
+  <div class="you"><h3>You</h3><p>See alerts, answers and a filing checklist</p><p>File and pay yourself on the <b>official portal</b></p></div>
+</div>
+
+<div class="label">Where you stay in control</div>
+<div class="row you-row">
+  <div class="box"><h4>1 · Approve sharing</h4><p>You allow your bank to share in the Account Aggregator app, and can stop any time.</p></div>
+  <div class="box"><h4>2 · Confirm categories</h4><p>Agent suggestions stay "suggested" until you confirm or correct them.</p></div>
+  <div class="box"><h4>3 · Check the tax</h4><p>Only confirmed lines count. Missing inputs show "Calculation needs review".</p></div>
+  <div class="box"><h4>4 · File it yourself</h4><p>MoneyTrail prepares the checklist; filing, e-verifying and paying happen on the portal.</p></div>
+</div>
+
+<div class="label">What MoneyTrail never does</div>
+<div class="row safe">
+  <div class="box"><h4>No credentials</h4><p>Never asks for a bank password, OTP, UPI PIN or portal password.</p></div>
+  <div class="box"><h4>No filing or paying</h4><p>It never files, e-verifies, pays tax or makes payments for you.</p></div>
+  <div class="box"><h4>No AI maths</h4><p>Tax numbers come from tested code, not from the AI.</p></div>
+  <div class="box"><h4>No guessing</h4><p>Unreadable lines are shown to you. Estimates are labelled as estimates.</p></div>
+</div>
+
+<footer><span>Neel Maheshwari · Mansi Mehta · Aum Gandhi · ISP 2026, AI in Finance</span><span>Figures are made-up demo data · Tax year 2026-27, new regime</span></footer>
+</div></body></html>
