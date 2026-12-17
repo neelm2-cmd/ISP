@@ -69,11 +69,35 @@
   .vbars i{flex:1;background:var(--ink);opacity:.55;border-radius:3px 3px 0 0}.vbars i:nth-child(even){opacity:.2}
   .tx{display:grid;grid-template-columns:60px 1fr 110px 80px;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:6px 0;font-size:12px}
 </style>
+<style>
+  /* App colours: clean white + indigo, same as app/index.html */
+  :root{--ink:#111827;--mid:#6b7280;--line:#e5e7eb;--fill:#e5e7eb;--paper:#fff;--note:#4f46e5;--acc:#4f46e5;--soft:#eef2ff;--side:#f5f6fa}
+  body{background:#fff}
+  .frame{border:1px solid var(--line);box-shadow:0 2px 10px rgba(17,24,39,.06)}
+  .frame.phone{border:1px solid #d1d5db}
+  .bar{border-bottom:1px solid var(--line)}
+  .logo{border:0;background:var(--soft);position:relative}.logo::after{content:"↗";position:absolute;inset:0;display:grid;place-items:center;color:var(--acc);font-size:13px;font-weight:700}
+  .sb{border-right:1px solid var(--line);background:var(--side)}
+  .sb .it.on,.bnav span.on{background:var(--soft);color:var(--acc);font-weight:600}
+  .bnav{border-top:1px solid var(--line)}
+  .btn{border:1px solid #d1d5db;border-radius:9px;color:var(--ink)}
+  .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+  .pill{border:0;background:#fef3c7;color:#92400e;font-weight:600}
+  .box{border:1px solid var(--line);border-radius:12px}
+  .kpi{border:1px solid var(--line);border-radius:12px}
+  .fold{border:1px solid var(--line);border-radius:12px}
+  .input{border:1px solid #d1d5db;border-radius:9px}
+  .bubble.me{background:var(--soft)}
+  .vbars i{background:var(--acc);opacity:1}.vbars i:nth-child(even){background:#c7d2fe;opacity:1}
+  .t{background:#eef0f4}
+  .img{background:radial-gradient(circle,var(--soft) 0 55%,transparent 56%);border:0}
+  .img{position:relative}.img::after{content:"₹";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:90px;height:90px;border-radius:22px;background:var(--acc);color:#fff;font-size:44px;display:grid;place-items:center}
+</style>
 </head>
 <body>
 <header class="doc">
   <h1>MoneyTrail: website wireframes</h1>
-  <p>Low-fidelity layout of every screen in <code>app/index.html</code>: laptop on the left, phone on the right. Grey bars are text, crossed boxes are pictures. Orange numbers match the notes under each screen. See <a href="../DESIGN.md">DESIGN.md</a>.</p>
+  <p>Low-fidelity layout of every screen in <code>app/index.html</code>: laptop on the left, phone on the right. Same white and indigo as the app. Grey bars are text. Purple numbers match the notes under each screen. See <a href="../DESIGN.md">DESIGN.md</a>.</p>
 </header>
 <section class="sheet" id="signin"><h2>1 · Sign in</h2>
 <div class="pair"><div class="frame"><div class="pad grid2" style="min-height:380px;align-items:center"><div>
@@ -116,7 +140,7 @@
     <div class="tx"><span>18 Nov</span><span>Blinkit</span><span class="input">Groceries ▾</span><span class="r">−₹869</span></div>
     <div class="tx"><span>12 Nov</span><span>New merchant</span><span><span class="pill">Suggested</span> <span class="btn">Confirm</span></span><span class="r">−₹1,200</span></div>
     <small>Showing 60 of 135 · <span class="btn">Show more</span></small></div></div>
-  <div><div class="box" style="border-color:var(--note)"><span class="n">3</span><b>Import issue</b><small> — we couldn't read 1 entry in this file. The rest was saved.</small><div class="t m"></div><span class="btn">Re-upload file</span> <span class="btn">I've fixed this</span></div>
+  <div><div class="box" style="border-color:#f59e0b;background:#fffbeb"><span class="n">3</span><b>Import issue</b><small> — we couldn't read 1 entry in this file. The rest was saved.</small><div class="t m"></div><span class="btn">Re-upload file</span> <span class="btn">I've fixed this</span></div>
    <div class="box"><span class="n">4</span><div class="h">Spending by category</div><div class="t l"></div><div class="t m"></div><div class="t s"></div></div>
    <div class="box"><div class="h">Monthly limits · Bills</div><div class="t m"></div></div></div></div>
  </div></div></div><div class="frame phone"><div class="bar"><span class="logo"></span><b>MoneyTrail</b><div class="sp"></div><span class="btn">Alerts</span></div><div class="pad"><div class="input">Search transactions or merchants</div><div class="box"><b>Swiggy</b> <span style="float:right">−₹688</span><br><small>28 Nov · Food ▾</small></div><div class="box"><b>Blinkit</b> <span style="float:right">−₹869</span><br><small>18 Nov · Groceries ▾</small></div><div class="box"><b>New merchant</b><br><span class="pill">Suggested</span> <span class="btn">Confirm</span></div></div><div class="bnav"><span>Overview</span><span class=on>Transactions</span><span>Income &amp; tax</span><span>Assistant</span><span>Accounts</span></div></div></div>
@@ -130,7 +154,7 @@
    <table><tr><th>Month</th><th class="r">Money in</th><th class="r">Spent</th><th class="r">Saved</th></tr><tr><td>Apr</td><td class="r">1,05,000</td><td class="r">40,005</td><td class="r">64,995</td></tr><tr><td>…</td><td></td><td></td><td></td></tr><tr><td><b>Total</b></td><td class="r"><b>8,45,960</b></td><td class="r"><b>3,41,693</b></td><td class="r"><b>5,04,267</b></td></tr></table></div>
    <div class="box"><div class="h">Income by type</div><table><tr><td>Salary</td><td class="r">8,40,000</td></tr><tr><td>Interest</td><td class="r">4,760</td></tr><tr><td>Dividend</td><td class="r">1,200</td></tr></table></div></div>
   <div class="h">2. Tax</div>
-  <div class="box" style="background:#f6f6f6"><span class="n">2</span><small>ESTIMATED TAX BALANCE</small><div class="big">₹8,430 to ₹8,748 to pay</div><div class="grid4"><div class="kpi"><small>Income counted</small><b>15,05,960</b></div><div class="kpi"><small>Taxable</small><b>14,30,960</b></div><div class="kpi"><small>Total tax</small><b>98,430</b></div><div class="kpi"><small>TDS</small><b>90,000</b></div></div></div>
+  <div class="box" style="background:var(--soft)"><span class="n">2</span><small>ESTIMATED TAX BALANCE</small><div class="big">₹8,430 to ₹8,748 to pay</div><div class="grid4"><div class="kpi"><small>Income counted</small><b>15,05,960</b></div><div class="kpi"><small>Taxable</small><b>14,30,960</b></div><div class="kpi"><small>Total tax</small><b>98,430</b></div><div class="kpi"><small>TDS</small><b>90,000</b></div></div></div>
   <div class="fold"><span class="n">3</span><b>Dates to keep in view</b> <small>· tax return: expected July 2027</small></div>
   <div class="fold"><span class="n">4</span><b>Your to-do list</b> <small>· 0 of 6 done · 1 question to answer</small></div>
   <div class="fold"><b>How this estimate was calculated</b> <small>· every step and source</small></div>
