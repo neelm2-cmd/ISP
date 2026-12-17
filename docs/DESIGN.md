@@ -12,24 +12,32 @@ Wireframes: [docs/wireframes](wireframes/) (open `index.html`, or the PNG per sc
 5. **Honest about certainty.** Estimates are called estimates. Demo data says "Illustrative estimate — demo data" on every tax figure.
 6. **Works on a phone.** Tested at 400 px wide with no sideways scrolling; buttons at least 44 px tall.
 
+## Look
+
+Clean white with indigo (`#4f46e5`) buttons, links and chart bars; a light grey sidebar on a laptop and a bottom bar on a phone. A matching dark mode follows the device setting. Yellow marks demo data and "Expected" dates; red marks a crossed limit. No agent names are shown to the user.
+
 ## Screens
 
 | Screen | Purpose | Main parts |
 |---|---|---|
-| Sign in | Enter | Sign in with Claude account, or **Try the demo account** |
-| Home | The year at a glance | Headline (tax estimate or "needs review"), four agent cards, money in / spent / saved, months chart, top alerts |
-| Transactions | Every line | Search, category filter, confirm or correct, undo |
-| Tax | The tax year | See the order below |
-| Assistant | Chat | Answers from the user's own data, quick-question chips, official links only |
-| Accounts | Data in | Link a bank (upload), upload AIS, upload receipt, missing months, delete all |
+| Sign in | Enter | One statement, **Continue with your Claude account**, **Try the demo**, Google greyed out ("not available yet"), the no-credentials promise |
+| Accounts | Data in (first screen after sign-in) | Three setup steps, bank linking marked "Not live yet", CSV upload, import receipt with Undo, optional AIS upload, account list |
+| Overview | The year at a glance | Money in / spent / saved, monthly bars, tax estimate (range or "Needs review"), up to three alerts, a quick question box |
+| Transactions | Every line | Search, category filter, date / merchant / category / amount, "Suggested" until confirmed, import issues (never guessed), export, limits, bills |
+| Income & tax | The tax year | See the order below |
+| Assistant | Chat | Answers from the user's own data, ready-made questions, asks before changing anything, sources with date checked |
 
-## The Tax page, top to bottom
+## The Income & tax page, top to bottom
 
-1. **The estimated result first:** one sentence, the balance (or a range when an AIS difference is open), and the advance-tax line.
-2. **How this was calculated:** inputs with source and date; each slab; rebate (shown as ₹0 above ₹12 lakh); marginal relief; 4% cess; rounding; TDS.
-3. **What needs checking:** missing inputs, AIS differences with two answers ("Yes, it is mine" / "No, the AIS is wrong") and both results, tax items marked **Check**.
-4. **Prepare my filing:** documents checklist, Form 16 figures, open items, the user's situation questions, the review summary, and a button that opens the official portal in a new tab.
-5. Dates and step-by-step guides.
+1. **Income statement:** money in, spent and saved for each month, a total row and a CSV download; income by type beside it.
+2. **Tax balance:** one figure (a range while an AIS difference is open) with income counted, taxable income, total tax and TDS.
+3. **Folded boxes** that show only their title and a short hint until tapped:
+   - **Dates to keep in view:** the tax return date marked "Expected" until announced; advance tax only if it applies; Tax Year vs AY.
+   - **Your to-do list:** documents, Form 16 figures, open questions (e.g. the AIS interest), links to log in and to e-Pay Tax on the official portal.
+   - **How this estimate was calculated:** inputs with source and date; each slab; rebate; marginal relief; 4% cess; rounding; TDS.
+   - **Tax-saving suggestions:** 80C, 80D, HRA and home-loan examples, and payments that might count (old regime only; general information, not advice).
+4. **Review summary** in readable sections, a Copy button, and the official e-filing portal.
+5. Step-by-step guides.
 
 If salary, TDS or the tax year is missing, the page says **"Calculation needs review"** and shows no balance.
 
@@ -37,7 +45,7 @@ If salary, TDS or the tax year is missing, the page says **"Calculation needs re
 
 | Label | Meaning |
 |---|---|
-| Suggested | An agent's guess; not used in tax until confirmed |
+| Suggested | MoneyTrail's guess; not used in tax until confirmed |
 | Check | Needs the user (a bank payment is a hint, not proof) |
 | Confirmed | The user said yes |
 
