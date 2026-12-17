@@ -122,6 +122,8 @@ td{border-bottom:1px solid var(--rule);padding:9px 8px;vertical-align:middle}
 .tx .cat button{min-height:34px;padding:2px 12px;font-size:13px}
 .tall{max-height:640px;overflow:auto}
 @media(max-width:700px){.txhead{display:none}.tx{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"desc amt" "meta meta";gap:6px 12px}.tx .desc{grid-area:desc}.tx .amt{grid-area:amt}.tx .d{display:none}.tx .cat{grid-area:meta}.tx .cat::before{content:attr(data-date);font-size:13px;color:var(--mute);margin-right:4px}.tall{max-height:none}}
+.calc>summary{cursor:pointer;padding:12px 0;font-size:17px}
+#goGoogle:disabled{opacity:.6;cursor:not-allowed}
 .issue{background:var(--warnbg);border-color:transparent}
 .issue h3{color:var(--warn)}
 .fq{display:grid;gap:10px;margin:10px 0}.fq fieldset{border:1px solid var(--rule);border-radius:10px;padding:8px 12px;margin:0}.fq legend{font-size:15px;padding:0 4px}.fq label{margin-right:18px;font-size:15px;display:inline-flex;align-items:center;gap:6px;min-height:36px}.fq input[type=radio]{min-height:0;width:18px;height:18px;margin:0;accent-color:var(--acc)}
@@ -188,7 +190,7 @@ details ol{margin:8px 0;padding-left:22px}
     <span class="lbl">Workspace</span>
     <a href="#home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Overview</a>
     <a href="#money"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Transactions</a>
-    <a href="#tax"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>Tax center</a>
+    <a href="#tax"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>Income &amp; tax</a>
     <a href="#assistant"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>Assistant</a>
     <a href="#connect"><svg viewBox="0 0 24 24"><path d="M4 10l8-5 8 5M5 10v8M19 10v8M9.5 10v8M14.5 10v8M3 20h18"/></svg>Accounts</a>
   </nav>
@@ -216,6 +218,7 @@ details ol{margin:8px 0;padding-left:22px}
       <p class="small mute" id="signNote" style="margin-top:8px">Sign in with your Claude account. There is no new password to make.</p>
       <button class="pri" id="goAccount">Continue with your Claude account</button>
       <button id="goDemo">Try the demo (sample data)</button>
+      <button id="goGoogle" disabled aria-describedby="gNote">Continue with Google</button><p class="small mute" id="gNote" style="margin:4px 0 0">Google sign-in is not available yet: it needs our own server, which we have not built.</p>
       <p class="small mute" style="margin-top:18px;max-width:380px">You control what you connect. MoneyTrail never asks for your net-banking password, OTP, UPI PIN, or card details.</p>
     </div>
     <div class="r" aria-hidden="true">
@@ -314,9 +317,17 @@ details ol{margin:8px 0;padding-left:22px}
 
 <!-- TAX CENTER -->
 <section id="v-tax" class="wrap" hidden>
-  <div class="top"><p class="crumb">Tax center / <span id="fyLbl"></span></p><span id="taxDemo"></span></div>
-  <h1>Your tax picture</h1>
-  <p class="mute">Estimate, check what's missing, and prepare with confidence. MoneyTrail explains and prepares; you review, file and pay on the official portal.</p>
+  <div class="top"><p class="crumb">Income &amp; tax / <span id="fyLbl"></span></p><span id="taxDemo"></span></div>
+  <h1>Your income and tax</h1>
+  <p class="mute">First what came in and went out, then the tax on it. MoneyTrail explains and prepares; you review, file and pay on the official portal.</p>
+  <h2 style="margin-top:22px">1. Income statement</h2>
+  <div class="g2">
+    <div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Month by month</h3><button class="ghost" id="stmtCsv">Download (CSV)</button></div>
+      <p class="small mute" id="stmtNote"></p><div class="scroll"><table><thead><tr><th>Month</th><th class="n">Money in ₹</th><th class="n">Spent ₹</th><th class="n">Saved ₹</th></tr></thead><tbody id="stmtBody"></tbody></table></div></div>
+    <div class="card"><h3>Income by type</h3><div class="scroll"><table><thead><tr><th>Income</th><th class="n">₹</th><th>Payments</th></tr></thead><tbody id="incBody"></tbody></table></div>
+      <p class="small mute">From your bank statements only. Transfers between your own accounts and card bill payments are left out.</p></div>
+  </div>
+  <h2 style="margin-top:28px">2. Tax</h2>
   <div class="g2">
     <div class="card tint"><div id="taxHead"></div><div id="taxKpi"></div></div>
     <div class="card"><h3>Dates to keep in view</h3><div id="dl"></div></div>
@@ -326,17 +337,17 @@ details ol{margin:8px 0;padding-left:22px}
     <div class="card"><h3>Your next steps</h3><div id="prep"></div>
       <div class="row" style="margin-top:6px"><a class="btn pri" href="#pack" id="reviewBtn">Review tax summary</a><a class="link" id="portalTop" target="_blank" rel="noopener">Open official e-filing portal ↗</a></div></div>
   </div>
-  <h2 style="margin-top:28px">How this estimate was calculated</h2>
+  <details class="calc" style="margin-top:22px"><summary><b>How this estimate was calculated</b> (tap to open)</summary>
   <p class="mute small">Fixed tax rules in code, not AI. Only the files you added are read; nothing has been checked on the income-tax portal.</p>
   <div class="card"><h3>Inputs, sources and last updated</h3><div class="scroll"><table><thead><tr><th>Input</th><th class="n">₹</th><th>Source and last updated</th></tr></thead><tbody id="taxInputs"></tbody></table></div><p class="small mute" id="fresh" style="margin:8px 0 0"></p></div>
   <div class="card" style="margin-top:14px"><h3>New regime, step by step</h3><div class="scroll"><table><tbody id="taxSteps"></tbody></table></div><p class="small mute" id="salSrc"></p></div>
+  <div class="card" style="margin-top:14px"><h3>Your situation</h3><div id="filing"></div></div>
   <div class="card" style="margin-top:14px"><h3>New regime or old regime?</h3><div id="regime"></div></div>
+  </details>
   <div class="card" style="margin-top:14px"><h3>Possible tax items in your transactions</h3>
     <p class="small mute">Each line shows where it came from and why it may matter. A bank payment is a hint, not proof, so lines marked <b>Check</b> need you. Card bill payments, spending and transfers between your own accounts are left out so nothing is counted twice.</p>
-    <div class="scroll"><table><thead><tr><th>Source</th><th>Item</th><th class="n">₹</th><th>May count as, and why</th><th>Status</th></tr></thead><tbody id="itemsBody"></tbody></table></div>
-    <details style="margin-top:10px"><summary>Income found in your transactions</summary><div class="scroll"><table><thead><tr><th>Income</th><th class="n">₹</th><th>Payments</th></tr></thead><tbody id="incBody"></tbody></table></div></details></div>
-  <div class="card" style="margin-top:14px"><h3>Your situation</h3><div id="filing"></div></div>
-  <div class="card" style="margin-top:14px" id="packBox"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Review summary</h3><button id="copy">Copy</button></div>
+    <div class="scroll"><table><thead><tr><th>Source</th><th>Item</th><th class="n">₹</th><th>May count as, and why</th><th>Status</th></tr></thead><tbody id="itemsBody"></tbody></table></div></div>
+    <div class="card" style="margin-top:14px" id="packBox"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Review summary</h3><button id="copy">Copy</button></div>
     <p class="small mute">Every figure, its source, the assumptions and what is still open. Use it to check the official form, or share it with your CA.</p>
     <pre id="pack" style="white-space:pre-wrap;font-size:13px;max-height:360px;overflow:auto;background:var(--soft2);padding:12px;border-radius:10px;border:1px solid var(--rule)"></pre>
     <div class="row" style="margin-top:10px"><a class="btn pri" id="portalBtn" target="_blank" rel="noopener">Open official e-filing portal ↗</a></div>
@@ -370,6 +381,7 @@ const inr = (n, d=0) => (n < 0 ? '−' : '') + Math.abs(n).toLocaleString('en-IN
 const dayN = s => Date.UTC(+s.slice(0,4), +s.slice(5,7)-1, +s.slice(8,10)) / 864e5;
 const fromDay = n => new Date(n*864e5).toISOString().slice(0,10);
 const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+const mon = m => MONTHS[+m.slice(5,7)-1].slice(0,3).replace(/^./, c => c.toUpperCase());
 const fyOf = d => { const y=+d.slice(0,4), m=+d.slice(5,7), s = m>=4 ? y : y-1; return `${s}-${String(s+1).slice(2)}`; };
 const fyBounds = fy => [`${fy.slice(0,4)}-04-01`, `${+fy.slice(0,4)+1}-03-31`];
 const median = a => { const s=[...a].sort((x,y)=>x-y), m=s.length>>1; return s.length%2 ? s[m] : (s[m-1]+s[m])/2; };
@@ -1075,7 +1087,7 @@ function render(v) {
   if (v === 'home') {
     const H = taxHeadline(R); budgetPopup();
     const inc = Object.values(R.income).reduce((s,x) => s + x.total, 0), out = Object.values(R.spend).reduce((s,x) => s + x.total, 0);
-    const last = S.txns.reduce((m, t) => t.date > m ? t.date : m, ''), hr = new Date().getHours(), mon = m => MONTHS[+m.slice(5,7)-1].slice(0,3).replace(/^./, c => c.toUpperCase());
+    const last = S.txns.reduce((m, t) => t.date > m ? t.date : m, ''), hr = new Date().getHours();
     $('homeCrumb').textContent = `Overview · Tax year ${fy}`;
     $('homeFresh').textContent = last ? `Data up to ${fmtD(last)}` : 'No data yet';
     $('homeHi').textContent = (hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening') + (userName ? ', ' + userName.split(' ')[0] : '');
@@ -1087,7 +1099,7 @@ function render(v) {
     $('months').innerHTML = mm.length ? `<div class="vchart">${mm.map(([m,x]) => `<div class="col" role="img" aria-label="${mon(m)}: in ₹${inr(x.in)}, out ₹${inr(x.out)}" title="${mon(m)}: in ₹${inr(x.in)} · out ₹${inr(x.out)}"><div class="bars"><i style="height:${x.in/top*100}%"></i><i class="out" style="height:${x.out/top*100}%"></i></div></div>`).join('')}</div><div class="vlabels">${mm.map(([m]) => `<span>${mon(m)}</span>`).join('')}</div>` : '<p class="mute">No data yet.</p>';
     const openM = R.mism.filter(m => m.k !== 'salary' && !m.res).length;
     $('homeTax').innerHTML = '<h3>Tax estimate</h3>' + (!S.txns.length && !S.ais.length ? '<p class="small mute">Shown once you add a statement and your AIS or Form 16 figures.</p>'
-      : R.status === 'needs_review' ? `<p class="big">Needs review</p><p class="small mute">${esc(R.needs[0])}</p><a class="link" href="#tax">Open Tax center →</a>`
+      : R.status === 'needs_review' ? `<p class="big">Needs review</p><p class="small mute">${esc(R.needs[0])}</p><a class="link" href="#tax">Open Income &amp; tax →</a>`
       : `<p class="big">${esc(H.short)}</p><p class="small mute">${R.demo ? 'Illustrative estimate — demo data' : 'Estimate, not a filed return'}</p><p class="small mute" style="border-top:1px solid var(--rule);padding-top:10px">${openM ? `${openM} income item${openM > 1 ? 's need' : ' needs'} your review, so this is a range.` : 'Based on the inputs you have confirmed.'}</p><a class="link" href="#tax">See calculation →</a>`);
     const PRI = ['Calculation needs review', 'AIS mismatch', 'Import issue', 'Missing months', 'Bill due', 'Limit crossed', 'Deadline'], rank = n => PRI.findIndex(p => n.k.startsWith(p));
     const att = N.filter(n => rank(n) >= 0).sort((a, b) => rank(a) - rank(b)).slice(0, 3);
@@ -1136,7 +1148,13 @@ function render(v) {
     $('taxSteps').innerHTML = !est ? '<tr><td class="mute">Not calculated: some inputs need review.</td></tr>' : taxRows(R).map(([k,x]) => { const b = /^(Taxable|Total tax|Estimated)/.test(k);
       return `<tr><td>${b ? '<b>' + esc(k) + '</b>' : esc(k)}</td><td class="n">${typeof x === 'number' ? (b ? '<b>₹' + inr(x, Number.isInteger(x) ? 0 : 2) + '</b>' : '₹' + inr(x, Number.isInteger(x) ? 0 : 2)) : `<span class="small">${esc(x)}</span>`}</td></tr>`; }).join('');
     $('salSrc').textContent = R.salSrc;
-    $('incBody').innerHTML = Object.entries(R.income).map(([k,x]) => `<tr><td>${esc(k)}</td><td class="n">${inr(x.total)}</td><td class="tag">${x.n}</td></tr>`).join('') || '<tr><td colspan="3" class="mute">No income found yet.</td></tr>';
+    { const mm = monthly(R.fy), T = mm.reduce((s, [,x]) => (s.in += x.in, s.out += x.out, s), {in:0, out:0});
+      $('stmtNote').textContent = mm.length ? `Tax year ${R.fy}, ${mon(mm[0][0])} to ${mon(mm[mm.length-1][0])}${R.demo ? ' · demo data' : ''}. Saved = money in minus spending.` : '';
+      $('stmtBody').innerHTML = mm.length ? mm.map(([m,x]) => `<tr><td>${mon(m)}</td><td class="n">${inr(x.in)}</td><td class="n">${inr(x.out)}</td><td class="n">${x.in - x.out < 0 ? '−' : ''}${inr(Math.abs(x.in - x.out))}</td></tr>`).join('')
+        + `<tr><td><b>Total</b></td><td class="n"><b>${inr(T.in)}</b></td><td class="n"><b>${inr(T.out)}</b></td><td class="n"><b>${T.in - T.out < 0 ? '−' : ''}${inr(Math.abs(T.in - T.out))}</b></td></tr>`
+        : '<tr><td colspan="4" class="mute">No transactions for this tax year yet. Add a bank statement on Accounts.</td></tr>';
+      $('stmtCsv').disabled = !mm.length; }
+    $('incBody').innerHTML = Object.entries(R.income).map(([k,x]) => `<tr><td>${esc(k[0].toUpperCase() + k.slice(1))}</td><td class="n">${inr(x.total)}</td><td class="tag">${x.n}</td></tr>`).join('') || '<tr><td colspan="3" class="mute">No income found yet.</td></tr>';
     $('needs').innerHTML = R.needs.length ? '<ul class="note">' + R.needs.map(n => `<li><b>Calculation needs review</b><br>${esc(n)}</li>`).join('') + '</ul>' : '<p class="small mute">Salary, TDS and tax year look complete. Still check them against your Form 16.</p>';
     $('mism').innerHTML = R.mism.length ? R.mism.map(m => m.k === 'salary' ? `<p class="small">${esc(m.note)}</p>` : `<div class="fq" style="margin-bottom:10px"><fieldset><legend><b>${m.k[0].toUpperCase() + m.k.slice(1)}: AIS ₹${inr(m.th)}, your statements ₹${inr(m.mine)}, difference ₹${inr(Math.abs(m.diff))}.</b> Is there another account or an explanation?</legend>
       ${[['ais', `Yes, it is mine (another account or FD). Count AIS ₹${inr(m.th)}.`], ['records', `No, the AIS is wrong. Count ₹${inr(m.mine)} and give AIS feedback.`]].map(([v, l]) => `<label><input type="radio" name="p-${m.k}" data-p="ais_${m.k}" value="${v}"${m.res === v ? ' checked' : ''}> ${l}</label>`).join('')}</fieldset>
@@ -1241,11 +1259,16 @@ $('txBody').addEventListener('click', e => { const b = e.target.closest('[data-c
 $('unclear').addEventListener('click', e => { const b = e.target.closest('[data-fixfile]'); if (!b) return; snapshot(); S.unclear = S.unclear.filter(u => u.file !== b.dataset.fixfile); save(); render('money'); toast('Marked as fixed. Press Undo if that was a mistake.'); });
 $('exportTx').onclick = async () => { const q = s => `"${String(s ?? '').replace(/"/g, '""')}"`;
   const csv = ['Date,Description,Account,Category,Amount (Rs)', ...[...S.txns].sort((a, b) => a.date < b.date ? -1 : 1).map(t => [t.date, q(t.desc), q(t.account), q(t.cat), t.amount.toFixed(2)].join(','))].join('\n');
-  const filename = `moneytrail-transactions${mode === 'demo' ? '-demo' : ''}.csv`;
+  saveCsv(`moneytrail-transactions${mode === 'demo' ? '-demo' : ''}.csv`, csv); };
+async function saveCsv(filename, csv) {
   // the artifact viewer blocks plain download links; use its downloads capability when present
   const dl = window.claude?.use ? await window.claude.use('downloads').catch(() => null) : null;
-  if (dl) { try { await dl.save({filename, data: csv}); } catch { toast('Export cancelled'); } return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv'})); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+  if (dl) { try { await dl.save({filename, data: csv}); } catch { toast('Download cancelled'); } return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv'})); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+$('stmtCsv').onclick = () => { const mm = monthly(fyOf(today()));
+  const rows = mm.map(([m,x]) => [m, x.in.toFixed(2), x.out.toFixed(2), (x.in - x.out).toFixed(2)].join(','));
+  const T = mm.reduce((s, [,x]) => (s.in += x.in, s.out += x.out, s), {in:0, out:0});
+  saveCsv(`moneytrail-income-statement${mode === 'demo' ? '-demo' : ''}.csv`, ['Month,Money in (Rs),Spent (Rs),Saved (Rs)', ...rows, ['Total', T.in.toFixed(2), T.out.toFixed(2), (T.in - T.out).toFixed(2)].join(',')].join('\n')); };
 let txLimit = 60;
 $('txMore').onclick = () => { txLimit += 60; render('money'); };
 $('filter').oninput = () => { txLimit = 60; render('money'); }; $('catF').onchange = () => render('money');
