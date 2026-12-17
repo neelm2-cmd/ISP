@@ -332,11 +332,8 @@ details ol{margin:8px 0;padding-left:22px}
     <div class="card tint"><div id="taxHead"></div><div id="taxKpi"></div></div>
     <div class="card"><h3>Dates to keep in view</h3><div id="dl"></div></div>
   </div>
-  <div class="g2" style="margin-top:14px">
-    <div class="card"><h3>What needs checking</h3><div id="needs"></div><div id="mism"></div></div>
-    <div class="card"><h3>Your next steps</h3><div id="prep"></div>
-      <div class="row" style="margin-top:6px"><a class="btn pri" href="#pack" id="reviewBtn">Review tax summary</a><a class="link" id="portalTop" target="_blank" rel="noopener">Open official e-filing portal ↗</a></div></div>
-  </div>
+  <div class="card" style="margin-top:14px"><h3>Your to-do list</h3><div id="prep"></div>
+    <div class="row" style="margin-top:6px"><a class="btn pri" href="#pack" id="reviewBtn">Review tax summary</a><a class="link" id="portalTop" target="_blank" rel="noopener">Open official e-filing portal ↗</a></div></div>
   <details class="calc" style="margin-top:22px"><summary><b>How this estimate was calculated</b> (tap to open)</summary>
   <p class="mute small">Fixed tax rules in code, not AI. Only the files you added are read; nothing has been checked on the income-tax portal.</p>
   <div class="card"><h3>Inputs, sources and last updated</h3><div class="scroll"><table><thead><tr><th>Input</th><th class="n">₹</th><th>Source and last updated</th></tr></thead><tbody id="taxInputs"></tbody></table></div><p class="small mute" id="fresh" style="margin:8px 0 0"></p></div>
@@ -344,9 +341,15 @@ details ol{margin:8px 0;padding-left:22px}
   <div class="card" style="margin-top:14px"><h3>Your situation</h3><div id="filing"></div></div>
   <div class="card" style="margin-top:14px"><h3>New regime or old regime?</h3><div id="regime"></div></div>
   </details>
-  <div class="card" style="margin-top:14px"><h3>Possible tax items in your transactions</h3>
-    <p class="small mute">Each line shows where it came from and why it may matter. A bank payment is a hint, not proof, so lines marked <b>Check</b> need you. Card bill payments, spending and transfers between your own accounts are left out so nothing is counted twice.</p>
-    <div class="scroll"><table><thead><tr><th>Source</th><th>Item</th><th class="n">₹</th><th>May count as, and why</th><th>Status</th></tr></thead><tbody id="itemsBody"></tbody></table></div></div>
+  <details class="calc card" style="margin-top:14px" id="itemsBox"><summary><b>Tax-saving suggestions</b> <span class="small mute" id="itemsCount"></span></summary>
+    <p class="small">These only reduce tax if you choose the <b>old regime</b>; the new regime (the default) allows almost none of them. General information, not advice: check the official rules for your year or ask a CA.</p>
+    <ul class="note small">
+      <li><b>80C, up to ₹1,50,000 a year:</b> life insurance premium, PPF, EPF, ELSS mutual funds, home-loan principal, children's school tuition fees, 5-year tax-saving FD.</li>
+      <li><b>80D:</b> health insurance premium for you and your family (up to ₹25,000; more for senior citizens).</li>
+      <li><b>HRA:</b> rent you pay, if your salary includes house rent allowance. Keep rent receipts.</li>
+      <li><b>Home-loan interest:</b> on a house you live in, up to ₹2,00,000.</li></ul>
+    <p class="small mute" style="margin-top:10px"><b>Found in your payments.</b> Each line shows where it came from and why it may matter. A bank payment is a hint, not proof, so lines marked <b>Check</b> need you. Card bill payments, spending and transfers between your own accounts are left out so nothing is counted twice.</p>
+    <div class="scroll"><table><thead><tr><th>Source</th><th>Item</th><th class="n">₹</th><th>May count as, and why</th><th>Status</th></tr></thead><tbody id="itemsBody"></tbody></table></div></details>
     <div class="card" style="margin-top:14px" id="packBox"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Review summary</h3><button id="copy">Copy</button></div>
     <p class="small mute">Every figure, its source, the assumptions and what is still open. Use it to check the official form, or share it with your CA.</p>
     <pre id="pack" style="white-space:pre-wrap;font-size:13px;max-height:360px;overflow:auto;background:var(--soft2);padding:12px;border-radius:10px;border:1px solid var(--rule)"></pre>
@@ -754,7 +757,7 @@ function monthly(fy) {
   return Object.entries(m).sort();
 }
 
-/* ===== official links and guides (used by agent 4 and the Tax page) ===== */
+/* ===== official links and guides (used by agent 4 and the Income and tax page) ===== */
 const LINKS = {
   portal: {label:'Income-tax e-filing portal', url:'https://www.incometax.gov.in/iec/foportal/'},
   login: {label:'Log in to the e-filing portal', url:'https://eportal.incometax.gov.in/iec/foservices/#/login'},
@@ -803,7 +806,7 @@ function notifications(R) {
   R.dl.forEach(d => { if (!d.d) return; const dd = dayN(d.d); if (dd >= t && dd <= t + 30) out.push({k:`Deadline ${d.d}`, b: d.what + (d.amt ? `: ₹${inr(d.amt)} in total by this date.` : '.'), guide:d.guide}); });
   const [, fyEnd] = fyBounds(R.fy);
   if (dayN(today()) > dayN(fyEnd)) out.push({k:'Filing season', b:`Tax year ${R.fy} is over. The return is expected to be due in July ${+R.fy.slice(0,4)+1}; check the official portal for the exact date.`, guide:'itr'});
-  R.mism.filter(m => !m.res).forEach(m => out.push({k:'AIS mismatch', b:`${m.k}: the tax department's AIS shows ₹${inr(m.th)}, your statements show ₹${inr(m.mine)}. ${m.note || 'Is there another account, or is the AIS wrong? Answer on the Tax page.'}`, go:'tax'}));
+  R.mism.filter(m => !m.res).forEach(m => out.push({k:'AIS mismatch', b:`${m.k}: the tax department's AIS shows ₹${inr(m.th)}, your statements show ₹${inr(m.mine)}. ${m.note || 'Is there another account, or is the AIS wrong? Answer on the Income and tax page.'}`, go:'tax'}));
   Object.entries(missingMonths()).forEach(([acc, g]) => out.push({k:'Missing months', b:`${acc} has no lines for ${g.join(', ')}. Upload those statements, or your tax estimate will be off.`, go:'connect'}));
   if (S.unclear.length) out.push({k:'Import issue', b:`We couldn't read ${S.unclear.length} entr${S.unclear.length > 1 ? 'ies' : 'y'} in your files. The other transactions were saved; see how to fix it on Transactions.`, go:'money'});
   if (R.ca) out.push({k:'See a CA', b:'Your income is above ₹50 lakh, which needs surcharge rules not covered yet.'});
@@ -847,7 +850,7 @@ function pack(R) {
   L.push('', 'DATES', ...R.dl.map(d => `  ${d.d || d.when}  ${d.what}${d.amt ? ' (₹' + inr(d.amt) + ')' : ''}`), '', 'Official portal: ' + PORTAL);
   return L.join('\n');
 }
-// One list of calculation steps, used by the Tax page and the review summary.
+// One list of calculation steps, used by the Income and tax page and the review summary.
 function taxRows(R) {
   const T = R.nw, out = [['Gross salary (full year)', T.salary], ['Standard deduction', -T.std], ['Interest, dividend, rent, other', T.other], ['Taxable income', T.taxable]];
   slabLines(T).forEach(s => out.push([`  ${s.rate*100}% on ₹${inr(s.from)} to ₹${inr(s.to)}`, s.tax]));
@@ -953,7 +956,7 @@ Rules:
 - Advance tax: use the advance_tax text. Below ₹10,000 say "likely no advance tax due based on these inputs", never a guarantee.
 - For tax year 2026-27 do not name an ITR form or an exact due date. Say the return is expected to be due in July 2027 and point to the official portal.
 - Form 124 (earlier Form 12BB) is given to the employer with evidence for claims to be considered in salary TDS. It is not a return, not a portal filing and not a payment. Do not say it is only for the old regime; tell the user to check with payroll.
-- "Prepare my filing" on the Tax page gathers documents, resolves mismatches, and makes a review summary; the user then opens the official portal and submits, e-verifies and pays personally.
+- "Prepare my filing" on the Income and tax page gathers documents, resolves mismatches, and makes a review summary; the user then opens the official portal and submits, e-verifies and pays personally.
 - Never say you verified something you have not read. You have read only the user's uploads and these tools.
 - Never invent URLs, deadlines, form names or rules. If you are not sure, say so and point to the official portal.
 - You can reach all of the user's MoneyTrail data: payments (search_transactions, get_spending, get_bills), tax (get_tax, get_tax_items, get_filing_review), limits (get_limits) and alerts (get_overview).
@@ -1018,10 +1021,10 @@ function offlineFiling() {
   const v = filingReview(), L = [`**Filing your return for tax year ${v.tax_year}**`, v.message];
   if (v.calculation_status === 'needs_review') L.push('', '**Calculation needs review:**', ...v.needs_review.map(d => '- ' + d));
   if (v.ais_mismatches_unresolved.length) L.push('', '**AIS differences to explain:**', ...v.ais_mismatches_unresolved.map(d => '- ' + d));
-  if (v.questions) L.push('', 'Please answer these on the Tax page, under "Prepare my filing":', ...v.questions.map((x, n) => `${n + 1}. ${x.q}`));
+  if (v.questions) L.push('', 'Please answer these on the Income and tax page, under "Your to-do list":', ...v.questions.map((x, n) => `${n + 1}. ${x.q}`));
   if (v.status === 'guided_review') L.push('', `**${v.possible_route}** may fit: ${v.why}`, ...v.steps.map((s, n) => `${n + 1}. ${s}`), v.official_link);
   if (v.status !== 'professional_review') L.push('', '**Keep these ready:**', ...v.documents.map(d => '- ' + d), '', '**Check before you submit:**', ...v.before_you_submit.map(d => '- ' + d));
-  if (v.items_to_check) L.push('', `${v.items_to_check} tax item(s) on the Tax page need you to confirm them first.`);
+  if (v.items_to_check) L.push('', `${v.items_to_check} tax item(s) on the Income and tax page need you to confirm them first.`);
   L.push('', `Official portal (you file, e-verify and pay there yourself): ${v.official_portal}`, `Links last checked ${v.links_checked_on}.`);
   return L.join('\n');
 }
@@ -1030,7 +1033,7 @@ function offlineAnswer(q) {
   if (/which (itr|form|return)|itr-?[12]\b|how (do|can|to) i file|file my (itr|return|tax)/.test(l)) return offlineFiling();
   if (g) { const G = GUIDES[g[0]]; const R = records(fyOf(today())); return `**${G.title}**\n` + G.steps.map(s => '- ' + s).join('\n') + '\n' + [G.link, ...(G.extra || [])].filter(Boolean).map(k => LINKS[k].url).join('\n')
       + (g[0] === 'form124' && R.status === 'estimate' ? `\n\n${R.demo ? DEMO_LABEL : 'Estimate'}: new regime about ₹${inr(R.nw.total)}, old regime about ₹${inr(R.od.total)} (HRA and EPF not counted). Ask your payroll team which claims they can consider.` : ''); }
-  if (/tax|refund|regime/.test(l)) { const R = records(fyOf(today())), H = taxHeadline(R); return `**${H.title}**\n${H.sub}` + (R.status === 'estimate' ? `\n${R.advNote}\nSee "How this was calculated" on the Tax page for every step and source.` : ''); }
+  if (/tax|refund|regime/.test(l)) { const R = records(fyOf(today())), H = taxHeadline(R); return `**${H.title}**\n${H.sub}` + (R.status === 'estimate' ? `\n${R.advNote}\nSee "How this was calculated" on the Income and tax page for every step and source.` : ''); }
   if (/limit|budget|cap\b|kharch/.test(l)) {
     const cat = CATS.find(c => l.includes(c.toLowerCase())), amt = +(l.replace(/,/g, '').match(/(\d{3,8})/) || [])[1];
     if (cat && amt) { pendingActions.push({type:'set_limit', category:cat, amount:amt, label: ACTIONS.set_limit.label({category:cat, amount:amt})}); return `Click below to set a monthly limit for **${cat}**. I will warn you at 80% and when you go over.`; }
@@ -1155,8 +1158,8 @@ function render(v) {
         : '<tr><td colspan="4" class="mute">No transactions for this tax year yet. Add a bank statement on Accounts.</td></tr>';
       $('stmtCsv').disabled = !mm.length; }
     $('incBody').innerHTML = Object.entries(R.income).map(([k,x]) => `<tr><td>${esc(k[0].toUpperCase() + k.slice(1))}</td><td class="n">${inr(x.total)}</td><td class="tag">${x.n}</td></tr>`).join('') || '<tr><td colspan="3" class="mute">No income found yet.</td></tr>';
-    $('needs').innerHTML = R.needs.length ? '<ul class="note">' + R.needs.map(n => `<li><b>Calculation needs review</b><br>${esc(n)}</li>`).join('') + '</ul>' : '<p class="small mute">Salary, TDS and tax year look complete. Still check them against your Form 16.</p>';
-    $('mism').innerHTML = R.mism.length ? R.mism.map(m => m.k === 'salary' ? `<p class="small">${esc(m.note)}</p>` : `<div class="fq" style="margin-bottom:10px"><fieldset><legend><b>${m.k[0].toUpperCase() + m.k.slice(1)}: AIS ₹${inr(m.th)}, your statements ₹${inr(m.mine)}, difference ₹${inr(Math.abs(m.diff))}.</b> Is there another account or an explanation?</legend>
+    const needsH = R.needs.length ? '<ul class="note">' + R.needs.map(n => `<li><b>Calculation needs review</b><br>${esc(n)}</li>`).join('') + '</ul>' : '<p class="small mute">Salary, TDS and tax year look complete. Still check them against your Form 16.</p>';
+    const mismH = R.mism.length ? R.mism.map(m => m.k === 'salary' ? `<p class="small">${esc(m.note)}</p>` : `<div class="fq" style="margin-bottom:10px"><fieldset><legend><b>${m.k[0].toUpperCase() + m.k.slice(1)}: AIS ₹${inr(m.th)}, your statements ₹${inr(m.mine)}, difference ₹${inr(Math.abs(m.diff))}.</b> Is there another account or an explanation?</legend>
       ${[['ais', `Yes, it is mine (another account or FD). Count AIS ₹${inr(m.th)}.`], ['records', `No, the AIS is wrong. Count ₹${inr(m.mine)} and give AIS feedback.`]].map(([v, l]) => `<label><input type="radio" name="p-${m.k}" data-p="ais_${m.k}" value="${v}"${m.res === v ? ' checked' : ''}> ${l}</label>`).join('')}</fieldset>
       ${est && !m.res ? `<p class="small mute">Both results, nothing counted twice: with ₹${inr(m.mine)} the ${bal(R.due, R.refund)}; with ₹${inr(Math.max(m.mine, m.th))} the ${bal(R.dueHigh, R.refundHigh)}.</p>` : ''}</div>`).join('')
       : `<p class="mute">${S.ais.length ? 'Interest, dividend and rent match your AIS.' : 'Upload your AIS on the Accounts page to check it.'}</p>`;
@@ -1171,8 +1174,8 @@ function render(v) {
     $('prep').innerHTML = `<ol style="padding-left:20px">
       ${step(docsDone === DOCUMENTS.length, `Gather your documents (${docsDone} of ${DOCUMENTS.length})`, DOCUMENTS.map((d, i) => `<label style="display:block"><input type="checkbox" data-p="doc_${i}"${Pp['doc_' + i] ? ' checked' : ''}> ${esc(d)}</label>`).join(''))}
       ${step(Pp.f16_salary > 0, 'Enter your Form 16 figures (optional, replaces the AIS projection)', `<div class="row"><label>Gross salary ₹ <input type="number" min="0" inputmode="numeric" data-p="f16_salary" value="${Pp.f16_salary ?? ''}" style="max-width:150px"></label><label>TDS ₹ <input type="number" min="0" inputmode="numeric" data-p="f16_tds" value="${Pp.f16_tds ?? ''}" style="max-width:150px"></label></div>`)}
-      ${step(!openMism && !R.needs.length, 'Resolve AIS differences and missing inputs', openMism || R.needs.length ? `${openMism} AIS difference(s) and ${R.needs.length} missing input(s) open. Answer them under "What needs checking".` : 'Nothing open.')}
-      ${step(!openItems, 'Confirm flagged tax items', openItems ? `${openItems} item(s) marked Check under "What needs checking".` : 'Nothing open.')}
+      ${step(!openMism && !R.needs.length, 'Answer the open questions', `${openMism || R.needs.length ? `${openMism} AIS difference(s) and ${R.needs.length} missing input(s) open.` : 'Nothing open.'}<div style="margin-top:8px">${needsH}${mismH}</div>`)}
+      ${step(!openItems, 'Optional: look at tax-saving suggestions', openItems ? `${openItems} payment(s) might save tax under the old regime. Open "Tax-saving suggestions" below.` : 'Nothing open.')}
       ${step(false, 'Read the review summary below', 'It lists every figure, source, assumption and anything still unresolved.')}
       ${step(false, 'Open the official portal and finish it yourself', 'Log in there, compare the official form with the summary, then submit, e-verify and pay any balance yourself.')}</ol>`;
     $('portalBtn').href = PORTAL;
@@ -1183,6 +1186,7 @@ function render(v) {
       if (!i.tag && i.status === 'review') return B('income', 'It\'s income') + B('not', 'Not income');
       return B('ok', 'Confirm') + (i.tag ? B('not', 'Not tax') : ''); };
     const ORD = {review:0, suggested:1, confirmed:2}, allItems = taxItems(R.fy).sort((x, y) => ORD[x.status] - ORD[y.status]), items = showAllItems ? allItems : allItems.slice(0, 12);
+    $('itemsCount').textContent = openItems ? `· ${openItems} to check` : '';
     $('itemsBody').innerHTML = items.map(i => `<tr><td class="tag">${esc(i.source)}${i.date ? `<br>${i.date}` : ''}</td><td>${esc(i.item)}</td><td class="n">${inr(i.amount)}</td><td><b>${esc(i.treatment)}</b><br><span class="small mute">${esc(i.why)}</span></td><td>${ST[i.status]}<div class="row" style="margin-top:6px;gap:6px">${btns(i)}</div></td></tr>`).join('') + (allItems.length > 12 ? `<tr><td colspan="5"><button type="button" id="itemsMore">${showAllItems ? 'Show fewer' : `Show all ${allItems.length} items`}</button></td></tr>` : '') || '<tr><td colspan="5" class="mute">No tax items yet. Upload a statement or your AIS.</td></tr>';
     const fv = filingReview(), P = S.profile || {};
     const qHtml = [...Object.keys(PROFILE_Q).map(k => ({key: k, q: PROFILE_Q[k]})), ...Object.keys(ROUTE_Q).filter(k => P[k] != null || (fv.questions || []).some(x => x.key === k)).map(k => ({key: k, q: ROUTE_Q[k], num: NUM_Q.has(k)}))].map(x => `<fieldset><legend>${esc(x.q)}</legend>${x.num ? `<input type="number" min="0" inputmode="numeric" data-fq="${x.key}" data-num="1" value="${P[x.key] ?? ''}" aria-label="${esc(x.q)}" style="max-width:160px">` : ['Yes','No'].map(v => `<label><input type="radio" name="fq-${x.key}" data-fq="${x.key}" value="${v === 'Yes'}"${P[x.key] === (v === 'Yes') ? ' checked' : ''}> ${v}</label>`).join('')}</fieldset>`).join('');
@@ -1289,7 +1293,7 @@ $('itemsBody').addEventListener('click', e => { if (e.target.id === 'itemsMore')
 $('filing').addEventListener('change', e => { const el = e.target.closest('[data-fq]'); if (!el) return;
   S.profile = {...(S.profile || {}), [el.dataset.fq]: el.dataset.num ? (el.value === '' ? null : +el.value) : el.value === 'true'}; save(); render('tax'); });
 $('filing').addEventListener('click', e => { if (e.target.id === 'fqReset') { const P = {...S.profile}; [...Object.keys(PROFILE_Q), ...Object.keys(ROUTE_Q)].forEach(k => delete P[k]); S.profile = P; save(); render('tax'); } });
-// Answers on the Tax page (documents, Form 16 figures, AIS explanations) are kept in the profile.
+// Answers on the Income and tax page (documents, Form 16 figures, AIS explanations) are kept in the profile.
 $('v-tax').addEventListener('change', e => { const el = e.target.closest('[data-p]'); if (!el) return;
   const v = el.type === 'checkbox' ? el.checked : el.type === 'number' ? (el.value === '' ? null : Math.max(0, +el.value)) : el.value;
   S.profile = {...(S.profile || {}), [el.dataset.p]: v}; save(); render('tax'); });
