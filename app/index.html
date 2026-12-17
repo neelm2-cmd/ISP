@@ -332,13 +332,11 @@ details ol{margin:8px 0;padding-left:22px}
       <p class="small mute">From your bank statements only. Transfers between your own accounts and card bill payments are left out.</p></div>
   </div>
   <h2 style="margin-top:28px">2. Tax</h2>
-  <div class="g2">
-    <div class="card tint"><div id="taxHead"></div><div id="taxKpi"></div></div>
-    <div class="card"><h3>Dates to keep in view</h3><div id="dl"></div></div>
-  </div>
-  <div class="card" style="margin-top:14px"><h3>Your to-do list</h3><div id="prep"></div>
-    <div class="row" style="margin-top:6px"><a class="btn pri" href="#pack" id="reviewBtn">Review tax summary</a><a class="link" id="portalTop" target="_blank" rel="noopener">Open official e-filing portal ↗</a></div></div>
-  <details class="calc" style="margin-top:22px"><summary><b>How this estimate was calculated</b> (tap to open)</summary>
+  <div class="card tint"><div id="taxHead"></div><div id="taxKpi"></div></div>
+  <details class="calc card" style="margin-top:14px"><summary><b>Dates to keep in view</b> <span class="small mute" id="dlHint"></span></summary><div id="dl"></div></details>
+  <details class="calc card" style="margin-top:14px"><summary><b>Your to-do list</b> <span class="small mute" id="todoHint"></span></summary><div id="prep"></div>
+    <div class="row" style="margin-top:6px"><a class="btn pri" href="#pack" id="reviewBtn">Review tax summary</a><a class="link" id="portalTop" target="_blank" rel="noopener">Open official e-filing portal ↗</a></div></details>
+  <details class="calc card" style="margin-top:14px"><summary><b>How this estimate was calculated</b> <span class="small mute">· every step and source</span></summary>
   <p class="mute small">Fixed tax rules in code, not AI. Only the files you added are read; nothing has been checked on the income-tax portal.</p>
   <div class="card"><h3>Inputs, sources and last updated</h3><div class="scroll"><table><thead><tr><th>Input</th><th class="n">₹</th><th>Source and last updated</th></tr></thead><tbody id="taxInputs"></tbody></table></div><p class="small mute" id="fresh" style="margin:8px 0 0"></p></div>
   <div class="card" style="margin-top:14px"><h3>New regime, step by step</h3><div class="scroll"><table><tbody id="taxSteps"></tbody></table></div><p class="small mute" id="salSrc"></p></div>
@@ -1174,7 +1172,7 @@ function render(v) {
         : DL('Advance tax', '', `<div class="small mute">${esc(R.advNote)}</div>`))
       + `<p class="small mute" style="margin:10px 0 0">Tax Year ${fy} is income earned from 1 April ${fy.slice(0,4)} to 31 March ${+fy.slice(0,4)+1}. It is different from AY ${fy}, which was for income earned in ${+fy.slice(0,4)-1}–${fy.slice(2,4)}. Dates are refreshed from official notices; links last checked ${LINKS_CHECKED}.</p>`;
     const Pp = S.profile || {}, openMism = R.mism.filter(m => m.k !== 'salary' && !m.res).length, openItems = taxItems(R.fy).filter(i => i.status === 'review').length, docsDone = DOCUMENTS.filter((_, i) => Pp['doc_' + i]).length;
-    const step = (ok, h, body) => `<li style="margin-bottom:12px"><b>${ok ? '✓ ' : ''}${h}</b><div class="small">${body}</div></li>`;
+    let done = 0; const step = (ok, h, body) => (ok && done++, `<li style="margin-bottom:12px"><b>${ok ? '✓ ' : ''}${h}</b><div class="small">${body}</div></li>`);
     const a = k => `<a class="link" href="${LINKS[k].url}" target="_blank" rel="noopener">${esc(LINKS[k].label)} ↗</a>`;
     $('prep').innerHTML = `<ol style="padding-left:20px">
       ${step(docsDone === DOCUMENTS.length, `Gather your documents (${docsDone} of ${DOCUMENTS.length})`, DOCUMENTS.map((d, i) => `<label style="display:block"><input type="checkbox" data-p="doc_${i}"${Pp['doc_' + i] ? ' checked' : ''}> ${esc(d)}</label>${/^AIS/.test(d) ? `<div class="small" style="margin:0 0 4px 24px">${a('login')} → Services → AIS</div>` : ''}`).join(''))}
@@ -1183,6 +1181,8 @@ function render(v) {
       ${step(!openItems, 'Optional: look at tax-saving suggestions', openItems ? `${openItems} payment(s) might save tax under the old regime. Open "Tax-saving suggestions" below.` : 'Nothing open.')}
       ${step(false, 'Read the review summary below', 'It lists every figure, source, assumption and anything still unresolved.')}
       ${step(false, 'Open the official portal and finish it yourself', `Log in there, compare the official form with the summary, then submit, e-verify and pay any balance yourself.<div class="row" style="margin-top:6px;gap:14px">${a('login')}${a('epay')}</div>`)}</ol>`;
+    $('todoHint').textContent = `· ${done} of 6 done${openMism ? ` · ${openMism} question${openMism > 1 ? 's' : ''} to answer` : ''}`;
+    { const itr = R.dl.find(d => !d.d); $('dlHint').textContent = itr ? '· tax return: ' + itr.when.split(' —')[0].replace(/^Expected/, 'expected') : ''; }
     $('portalBtn').href = PORTAL;
     const ST = {confirmed:'<span class="pill ok">Confirmed</span>', suggested:'<span class="pill">Suggested</span>', review:'<span class="pill chk">Check</span>'};
     const btns = i => { if (!i.id) return ''; const B = (act, label) => `<button type="button" class="small" data-tx="${i.id}" data-act="${act}">${label}</button>`;
