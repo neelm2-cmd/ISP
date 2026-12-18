@@ -52,3 +52,17 @@ If salary, TDS or the tax year is missing, the page says **"Calculation needs re
 ## The assistant's voice
 
 Warm, short (2 to 6 sentences), in the user's language (English, Hindi or Hinglish). Every amount comes from a tool. It never says it has checked something it has not read, and never ends with "Would you like me to…".
+
+## How categories are chosen
+
+Each transaction shows why it got its category, in this order:
+1. **Your choice.** If you changed a payee once, every payment to it follows ("Your choice for this payee").
+2. **Merchant rules.** Known merchants and UPI names, such as Swiggy, LIC or Airtel ("Matched "swiggy"").
+3. **Payments to a person by UPI.** These are never guessed. They show **Check** and you pick what they were for.
+4. **AI suggestion.** Claude gives a category and how sure it is. Below 60% sure, the line goes to Other with **Check**. Above that it shows **Suggested** until you confirm it.
+
+The narration parser reads UPI, NEFT, IMPS, NACH/ACH, ATM, card and bill-pay lines and pulls out the payee name and UPI ID.
+
+## The assistant's library (RAG)
+
+The assistant answers any money or economics question. For general topics it first searches the **MoneyTrail library**: 32 short notes on budgeting, saving, loans, cards, UPI safety, investing basics, insurance, Indian income tax and the economy. Each note has an official source link. The search is BM25 keyword ranking that runs in the browser. For anything current or missing from the library, the assistant uses web search and prefers official sites. MoneyTrail's own code computes every total and tax figure; the AI only explains. Answers are general information, not investment advice. Research and plan: [RESEARCH-ai-categorising-bank-linking.md](RESEARCH-ai-categorising-bank-linking.md).
