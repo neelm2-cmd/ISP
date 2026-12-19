@@ -29,7 +29,7 @@ function canvasTex(w, h, paint) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 /* ---------- 1. hero: money-flow scene (bank cards → hub → ledger, tax document, chart) ---------- */
-{
+if (document.getElementById('hero3d')) {
   const host = document.getElementById('hero3d'), S = makeScene(host, 30);
   S.scene.children.forEach(l => { if (l.isLight) l.intensity *= .55; }); // dark scene: softer light
   const C = {indigo: 0x4f46e5, lilac: 0x818cf8, green: 0x4ade80, gold: 0xf59e0b, navy: 0x1e1b4b};
