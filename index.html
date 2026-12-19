@@ -134,6 +134,28 @@ footer{padding:36px 0 44px;font-size:14px;color:var(--mute)}
 footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between}
 footer a{color:var(--mute)}
 
+/* tour: CSS 3D device frames playing real app recordings */
+.progress{position:fixed;top:0;left:0;height:3px;width:100%;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,#4f46e5,#a78bfa,#facc15);z-index:30}
+.tour{background:radial-gradient(800px 420px at 50% 0,#eef2ff,transparent 70%)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:0 0 28px}
+.tabs button{font:600 15px/1 inherit;font-family:inherit;padding:11px 16px;border-radius:99px;border:1px solid var(--rule);background:#fff;color:var(--ink);cursor:pointer;transition:background .2s,color .2s,box-shadow .2s}
+.tabs button[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#fff;box-shadow:0 8px 20px rgba(79,70,229,.25)}
+.devices{position:relative;perspective:1600px;max-width:1000px;margin:0 auto;padding-bottom:40px}
+.laptop{transform:rotateX(var(--rx,14deg)) rotateY(var(--ry,0deg));transform-style:preserve-3d;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.screen{background:#111827;border-radius:18px 18px 6px 6px;padding:12px 12px 14px;box-shadow:0 40px 80px rgba(30,27,75,.28),0 0 0 1px #374151 inset}
+.screen .bar{display:flex;gap:6px;padding:0 4px 10px}.screen .bar i{width:9px;height:9px;border-radius:50%;background:#4b5563}
+.screen video,.phone video{display:block;width:100%;height:auto;border-radius:8px;background:#f5f6fa;aspect-ratio:16/10;object-fit:cover}
+.base{height:16px;margin:0 -5%;background:linear-gradient(#d1d5db,#9ca3af);border-radius:0 0 18px 18px;box-shadow:0 18px 30px rgba(17,24,39,.18)}
+.phone{position:absolute;right:-3%;bottom:0;width:21%;min-width:120px;background:#111827;border-radius:30px;padding:9px;box-shadow:0 30px 60px rgba(30,27,75,.35);transform:translateZ(60px) rotateY(-12deg) translateY(var(--py,0));transition:transform .5s}
+.phone video{border-radius:22px;aspect-ratio:390/844}
+.cap{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:6px;flex-wrap:wrap;text-align:center}
+.cap p{margin:0;color:var(--mute);min-height:1.5em}
+.cap button{font:600 14px/1 inherit;font-family:inherit;padding:9px 14px;border-radius:99px;border:1px solid var(--rule);background:#fff;cursor:pointer}
+.chip{position:absolute;z-index:2;background:#fff;border:1px solid var(--rule);border-radius:14px;padding:10px 14px;font-size:13.5px;font-weight:600;box-shadow:0 14px 34px rgba(17,24,39,.12);transform:translateZ(90px)}
+.chip small{display:block;font-weight:500;color:var(--mute)}
+.chip.c1{left:-4%;top:14%}.chip.c2{left:6%;bottom:10%}
+@media(max-width:760px){.phone{display:none}.chip{display:none}.laptop{--rx:0deg!important;--ry:0deg!important}}
+
 /* reveal */
 .js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
 .js .reveal.in{opacity:1;transform:none}
@@ -143,11 +165,12 @@ footer a{color:var(--mute)}
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
+<div class="progress" id="progress" aria-hidden="true"></div>
 <header id="top">
   <div class="wrap">
     <a class="logo" href="#top" aria-label="MoneyTrail home"><i aria-hidden="true">₹</i>MoneyTrail</a>
     <nav aria-label="Main">
-      <a href="#agents">Agents</a><a href="#how">How it works</a><a href="#safety">Safety</a><a href="#faq">FAQ</a><a href="https://github.com/neelm2-cmd/ISP" rel="noopener">GitHub</a>
+      <a href="#tour">Videos</a><a href="#agents">Agents</a><a href="#how">How it works</a><a href="#safety">Safety</a><a href="#faq">FAQ</a><a href="https://github.com/neelm2-cmd/ISP" rel="noopener">GitHub</a>
     </nav>
     <a class="btn pri" href="app/">Try the demo</a>
   </div>
@@ -160,12 +183,36 @@ footer a{color:var(--mute)}
       <span class="pillx"><b aria-hidden="true"></b>Made for salaried people in India · 4 AI agents</span>
       <h1>Know where every <em>rupee</em> goes.</h1>
       <p class="lede">MoneyTrail sorts your bank transactions, keeps bills and limits in view, and explains your income-tax estimate step by step, all in one private place.</p>
-      <div class="cta"><a class="btn pri" href="app/">Try the demo</a><a class="btn" href="#how">How it works</a></div>
+      <div class="cta"><a class="btn pri" href="app/">Try the demo</a><a class="btn" href="#tour">▶ Watch it work</a></div>
       <p class="trust"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>You control what you connect. MoneyTrail never asks for your net-banking password, OTP, UPI PIN, or card details.</span></p>
     </div>
     <div class="stage" id="hero3d" role="img" aria-label="A rotating 3D rupee coin with coins and notes falling gently behind it">
       <div class="flat flatcoin"><span>₹</span></div>
     </div>
+  </div>
+</section>
+
+<section class="block tour" id="tour">
+  <div class="wrap">
+    <div class="head reveal" style="text-align:center;margin-inline:auto"><div class="eyebrow">See it in action</div><h2>Real screens. Real clicks. Demo data.</h2><p class="lede" style="margin-inline:auto">Short recordings of the working app, not mock-ups. Pick a part to watch.</p></div>
+    <div class="tabs" role="tablist" aria-label="Choose a video">
+      <button role="tab" aria-selected="true" data-v="overview">Overview</button>
+      <button role="tab" aria-selected="false" data-v="agents">The 4 agents</button>
+      <button role="tab" aria-selected="false" data-v="transactions">Transactions</button>
+      <button role="tab" aria-selected="false" data-v="tax">Income &amp; tax</button>
+      <button role="tab" aria-selected="false" data-v="assistant">Assistant</button>
+    </div>
+    <div class="devices" id="devices">
+      <div class="chip c1">Swiggy → Food<small>sorted by a rule, reason shown</small></div>
+      <div class="chip c2">₹8,430 – ₹8,748<small>tax estimate · demo data</small></div>
+      <div class="laptop" id="laptop">
+        <div class="screen"><div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
+          <video id="tourVid" muted playsinline loop preload="metadata" poster="site/media/overview.jpg" aria-label="Recording of the MoneyTrail app: Overview"><source src="site/media/overview.mp4" type="video/mp4"><source src="site/media/overview.webm" type="video/webm"></video></div>
+        <div class="base"></div>
+      </div>
+      <div class="phone"><video id="phoneVid" muted playsinline loop preload="metadata" poster="site/media/phone.jpg" aria-label="Recording of MoneyTrail on a phone"><source src="site/media/phone.mp4" type="video/mp4"><source src="site/media/phone.webm" type="video/webm"></video></div>
+    </div>
+    <div class="cap"><p id="tourCap" aria-live="polite">Open the demo and see money in, spending, saved, the tax estimate and what needs your attention.</p><button id="tourPlay" type="button">Pause videos</button></div>
   </div>
 </section>
 
@@ -310,8 +357,26 @@ window.MT_CHART = [['Apr',105000,40005],['May',105000,38934],['Jun',107350,38753
   const max = 107410, fmt = n => n.toLocaleString('en-IN');
   document.getElementById('flatbars').innerHTML = MT_CHART.map(([m, a, b]) => `<div title="${m}"><b style="height:${a / max * 100}%"></b><b style="height:${b / max * 100}%"></b></div>`).join('');
   document.getElementById('chartTable').innerHTML = MT_CHART.map(([m, a, b]) => `<tr><td>${m}</td><td>${fmt(a)}</td><td>${fmt(b)}</td></tr>`).join('');
-  const hdr = document.querySelector('header');
-  addEventListener('scroll', () => hdr.classList.toggle('scrolled', scrollY > 8), {passive: true});
+  const hdr = document.querySelector('header'), bar = document.getElementById('progress');
+  const onScroll = () => { hdr.classList.toggle('scrolled', scrollY > 8); bar.style.transform = `scaleX(${scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight)})`; };
+  addEventListener('scroll', onScroll, {passive: true}); onScroll();
+
+  // tour videos: play only while on screen, never autoplay with reduced motion, always pausable
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, vid = document.getElementById('tourVid'), ph = document.getElementById('phoneVid'), btn = document.getElementById('tourPlay');
+  const CAP = {overview: 'Open the demo and see money in, spending, saved, the tax estimate and what needs your attention.', agents: 'The four agents with their real work: files read, payments sorted, tax status and alerts.', transactions: 'Search any payment. Each row shows why it got its category; change it once and MoneyTrail learns.', tax: 'Income statement month by month, then the tax estimate with every step shown.', assistant: 'Ask a question in plain words. The answer uses your data, with sources.'};
+  let paused = reduce, inView = false;
+  const sync = () => { [vid, ph].forEach(v => (!paused && inView) ? v.play().catch(() => {}) : v.pause()); btn.textContent = paused ? 'Play videos' : 'Pause videos'; };
+  btn.onclick = () => { paused = !paused; sync(); };
+  new IntersectionObserver(([e]) => { inView = e.isIntersecting; sync(); }, {threshold: .25}).observe(document.getElementById('devices'));
+  const tabs = [...document.querySelectorAll('.tabs [role=tab]')];
+  const pick = t => { tabs.forEach(b => { b.setAttribute('aria-selected', b === t); b.tabIndex = b === t ? 0 : -1; }); const k = t.dataset.v;
+    vid.poster = `site/media/${k}.jpg`; vid.src = `site/media/${k}.${vid.canPlayType('video/mp4; codecs="avc1.42E01E"') ? 'mp4' : 'webm'}`; vid.setAttribute('aria-label', 'Recording of the MoneyTrail app: ' + t.textContent); document.getElementById('tourCap').textContent = CAP[k]; sync(); };
+  tabs.forEach((t, i) => { t.tabIndex = i ? -1 : 0; t.onclick = () => pick(t); t.onkeydown = e => { const d = {ArrowRight: 1, ArrowLeft: -1}[e.key]; if (d) { const n = tabs[(i + d + tabs.length) % tabs.length]; n.focus(); pick(n); } }; });
+  // 3D tilt: the laptop flattens as it reaches the middle of the screen and leans toward the pointer
+  if (!reduce) { const lap = document.getElementById('laptop'), dev = document.getElementById('devices'); let px = 0;
+    const tilt = () => { const r = dev.getBoundingClientRect(), k = Math.max(0, Math.min(1, (r.top + r.height / 2 - innerHeight / 2) / innerHeight));
+      lap.style.setProperty('--rx', (k * 26).toFixed(1) + 'deg'); lap.style.setProperty('--ry', (px * 6).toFixed(1) + 'deg'); dev.style.setProperty('--py', (k * 40).toFixed(0) + 'px'); };
+    addEventListener('scroll', tilt, {passive: true}); dev.addEventListener('pointermove', e => { const r = dev.getBoundingClientRect(); px = (e.clientX - r.left) / r.width - .5; tilt(); }); dev.addEventListener('pointerleave', () => { px = 0; tilt(); }); tilt(); }
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), {threshold: .12});
   document.querySelectorAll('.reveal').forEach(el => io.observe(el));
   try { const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) throw 0; } catch { document.documentElement.classList.add('nogl'); }
