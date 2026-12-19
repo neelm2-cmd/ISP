@@ -152,8 +152,8 @@ details ol{margin:8px 0;padding-left:22px}
 .aa table{margin:8px 0;font-size:14px}.aa td{padding:5px 12px 5px 0;vertical-align:top}
 .receipt{border-left:3px solid var(--acc);padding:2px 0 2px 12px;margin:8px 0}
 /* chat */
-.chat{display:flex;flex-direction:column;height:calc(100dvh - 150px);min-height:480px;max-width:820px;margin:0 auto}
-.msgs{flex:1;overflow:auto;padding:8px 2px 16px;display:flex;flex-direction:column;gap:16px}
+.chat{display:flex;flex:1 1 auto;flex-direction:column;height:auto;min-height:0;max-width:820px;width:100%;margin:0 auto;overflow:hidden}
+.msgs{flex:1 1 0;min-height:0;overflow:auto;padding:8px 2px 16px;display:flex;flex-direction:column;gap:16px}
 .m{max-width:88%;padding:12px 16px;border-radius:16px;line-height:1.6;overflow-wrap:anywhere}
 .m.u{align-self:flex-end;background:var(--soft);color:var(--ink);border-bottom-right-radius:6px}
 .m.a{align-self:flex-start;background:transparent;padding-left:0;max-width:100%}
@@ -162,15 +162,20 @@ details ol{margin:8px 0;padding-left:22px}
 .src{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .src a{font-size:12.5px;background:var(--soft2);border:1px solid var(--rule);border-radius:8px;padding:4px 10px;text-decoration:none;color:var(--ink)}
 .src a small{color:var(--mute)}
-.composer{display:flex;gap:8px;align-items:flex-end;background:var(--panel);border:1px solid var(--rule);border-radius:16px;padding:8px;box-shadow:0 2px 10px #0000000a}
+.composer{display:flex;flex:0 0 auto;gap:8px;align-items:flex-end;background:var(--panel);border:1px solid var(--rule);border-radius:16px;padding:8px;box-shadow:0 2px 10px #0000000a}
 .composer textarea{flex:1;border:0;resize:none;min-height:44px;max-height:160px;background:transparent;padding:10px}
 .composer textarea:focus-visible{outline:none}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chips{display:flex;flex:0 0 auto;flex-wrap:wrap;gap:8px;margin:6px 0;max-height:128px;overflow:auto}
 .chips button{min-height:36px;font-size:13.5px;padding:4px 12px;border-radius:99px;font-weight:500}
 .hello{margin:auto 0;padding:20px 0}
 .mini{display:flex;gap:8px;margin-top:10px}
 .mini input{flex:1}
-@media(max-width:860px){.chat{height:calc(100dvh - 190px)}}
+#v-assistant.wrap{height:100dvh;min-height:0;display:flex;flex-direction:column;padding:clamp(12px,2vh,20px) clamp(16px,3.4vw,44px) 12px;overflow:hidden}
+#v-assistant>.top{flex:0 0 auto;margin-bottom:8px}
+#v-assistant .chat-controls{flex:0 0 auto}
+#v-assistant .chat-controls>p{margin:4px 0}
+#v-assistant #aiNote{margin:4px 2px 0!important}
+@media(max-width:860px){#v-assistant.wrap{height:calc(100dvh - 124px);min-height:0;padding:10px 14px 12px}.chat{height:auto;min-height:0}.chips{max-height:88px}.chips button{min-height:32px;font-size:13px;padding:3px 10px}}
 /* sign-in */
 .landing{background:var(--panel);min-height:100dvh;overflow-x:hidden}
 .lnav{display:flex;align-items:center;gap:22px;padding:18px clamp(20px,5vw,72px);position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--panel) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--rule)}
@@ -521,9 +526,11 @@ nav.tabs a[aria-current=page]{box-shadow:inset 3px 0 var(--acc),0 7px 18px -17px
   <div class="chat">
     <div class="msgs" id="msgs" aria-live="polite"></div>
     <div class="chips" id="chips"></div>
-    <p class="small"><label><input type="checkbox" id="ragOpt"> Use the online MoneyTrail AI Agent</label></p>
-    <p class="small"><label><input type="checkbox" id="agentDataOpt" disabled> Include relevant MoneyTrail data for a personal answer</label></p>
-    <p class="small mute">Online answers use Vercel AI Gateway and may search current public sources. Your question is sent online; account data is included only if you check the second box. Never enter passwords, OTPs, PAN or Aadhaar.</p>
+    <div class="chat-controls">
+      <p class="small"><label><input type="checkbox" id="ragOpt"> Use the online MoneyTrail AI Agent</label></p>
+      <p class="small"><label><input type="checkbox" id="agentDataOpt" disabled> Include relevant MoneyTrail data for a personal answer</label></p>
+      <p class="small mute">Online questions go to Vercel AI Gateway. MoneyTrail data is included only if you enable the second option. Never enter passwords, OTPs, PAN or Aadhaar.</p>
+    </div>
     <form class="composer" id="chatF"><textarea id="chatIn" rows="1" placeholder="Ask about spending, a bill, your tax, or any money question…" aria-label="Message"></textarea><button class="pri" id="send">Send</button></form>
     <p class="small mute" style="margin:6px 2px 0" id="aiNote"></p>
   </div>
@@ -1377,6 +1384,7 @@ function render(v) {
   const learnedN = Object.values(S.learned).filter(x => x.by === 'you').length, aiN = S.txns.filter(t => t.by === 'ai').length;
 
   if (v === 'connect') {
+    $('linkBox').hidden = !pickedBank;
     $('hiTitle').textContent = mode === 'demo' ? 'Connect your accounts (demo)' : userName ? `Welcome, ${userName.split(' ')[0]}. Connect your accounts` : 'Connect your accounts';
     $('hiText').textContent = (mode === 'demo' ? 'This demo uses made-up data, so you can try linking, uploading and undoing safely. ' : db ? 'Your data is saved privately to your account. ' : 'Your data stays in this browser on this device. ') + 'Choose what you want to bring in. You can change this later.';
     $('setupSteps').innerHTML = [[S.txns.length, 'Bring in transactions'], [S.ais.length, 'Add tax information (optional)'], [0, 'Review your overview']].map(([d, l], i) => `<li class="${d ? 'done' : ''}"><i>${d ? '✓' : i + 1}</i>${l}</li>`).join('');
@@ -1525,11 +1533,12 @@ function aaCard(b) {
     <div class="row"><button class="pri" data-aa="sync">Sync now</button><button class="ghost" data-aa="stop">Stop sharing</button></div>`;
   const terms = `<table class="small">${AA_TERMS.map(([k,v]) => `<tr><td class="mute">${k}</td><td>${v}</td></tr>`).join('')}</table>`;
   const head = `<b>Link ${esc(b)} automatically</b><p class="small mute">India's Account Aggregator system (RBI) lets your bank share read-only transactions after you approve in an AA app such as Finvu or OneMoney. You approve there; MoneyTrail never sees your password, OTP or UPI PIN. UPI apps (GPay, PhonePe, Paytm) need no separate link: their payments show up in this bank account.</p>${terms}`;
-  if (mode === 'demo') return head + `<div class="row"><button class="pri" data-aa="approve">Approve (demo)</button><button class="ghost" data-aa="deny">Deny</button></div><p class="small mute">Demo: approving loads made-up transactions, the same way a real link would.</p>`;
-  return head + `<div class="row"><button class="pri" disabled>Approve in AA app</button></div><p class="small"><b>Not live yet.</b> <span class="mute">Live linking switches on once MoneyTrail is onboarded with an RBI-licensed Account Aggregator partner. Until then, upload a statement below, or try linking in the demo account.</span></p>`;
+  if (mode === 'demo') return head + `<div class="row"><button type="button" class="ghost" data-aa="close">Close</button><button type="button" class="pri" data-aa="approve">Approve (demo)</button><button type="button" class="ghost" data-aa="deny">Deny</button></div><p class="small mute">Demo: approving loads made-up transactions, the same way a real link would.</p>`;
+  return head + `<div class="row"><button type="button" class="ghost" data-aa="close">Close</button><button class="pri" disabled>Approve in AA app</button></div><p class="small"><b>Not live yet.</b> <span class="mute">Live linking switches on once MoneyTrail is onboarded with an RBI-licensed Account Aggregator partner. Until then, upload a statement below, or try linking in the demo account.</span></p>`;
 }
 async function aaAction(act) {
   const b = pickedBank; if (!b) return;
+  if (act === 'close') { pickedBank = null; render('connect'); return; }
   if (act === 'deny') { pickedBank = null; render('connect'); toast('Nothing was shared.'); return; }
   snapshot(); S.links = {...(S.links || {})};
   if (act === 'stop') { delete S.links[b]; save(); render('connect'); toast(`Sharing from ${b} stopped. Transactions already saved stay until you delete them.`); return; }
@@ -1552,6 +1561,7 @@ async function afterImport(msgParts) {
 }
 $('banks').addEventListener('click', e => { const b = e.target.closest('[data-bank]'); if (!b) return; pickedBank = b.dataset.bank; $('linkBox').hidden = false; $('linkTitle').textContent = pickedBank; render('connect'); });
 $('aaBox').addEventListener('click', e => { const b = e.target.closest('[data-aa]'); if (b) aaAction(b.dataset.aa); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && pickedBank) { pickedBank = null; render('connect'); } });
 $('fStmt').onchange = async e => {
   snapshot(); const out = [];
   for (const f of e.target.files) { try { const r = importStatement(await f.text(), f.name, $('stmtBank').value || 'My bank'); out.push(`${f.name}: ${r.added} new, ${r.dup} already saved${r.bad ? `, ${r.bad} couldn't be read` : ''}`); } catch (err) { lastRun.push({file: f.name, error: err.message}); out.push(`${f.name} couldn't be imported`); } }
@@ -1717,7 +1727,7 @@ $('signout').onclick = () => { clearTimeout(saveT); setMode(null); if (googleUse
 if (mode) S = loadLocal();
 route();
 initGoogleSignIn();
-getSample().then(s => { $('aiNote').textContent = s ? 'MoneyTrail can explain and organise; you review and submit. AI can make mistakes, so check official guidance for important decisions.' : 'The online AI Agent uses Vercel AI Gateway and can search current sources. Personal data is sent only when you enable it for an answer.'; });
+$('aiNote').textContent = 'AI can make mistakes. Check important guidance with official sources.';
 (async () => {
   if (!window.claude?.use) return;
   const [user, d] = await Promise.all([window.claude.use('user').catch(() => null), window.claude.use('db').catch(() => null)]);
