@@ -184,6 +184,10 @@ details ol{margin:8px 0;padding-left:22px}
 .hero h1 em{font-style:normal;color:var(--acc);background:linear-gradient(transparent 68%,var(--bar2) 68%)}
 .hero .lede{font-size:clamp(16px,1.5vw,19px);color:var(--mute);max-width:520px;margin:0}
 .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}.cta button{min-height:52px;padding:0 24px;font-size:15.5px;border-radius:12px}
+#googleButton{min-width:240px;min-height:52px;display:flex;align-items:center}
+#googleButton .google-fallback{min-width:240px;height:44px;border:1px solid #747775;border-radius:4px;background:#fff;color:#1f1f1f;font:500 14px/20px Arial,sans-serif;box-shadow:0 1px 2px #0002;gap:12px}
+#googleButton .google-g{font-size:19px;font-weight:700;color:#4285f4}
+.local-login{margin-top:10px}.local-login button{font-size:14px}
 .trust{display:flex;gap:10px;align-items:flex-start;margin-top:22px;max-width:480px;font-size:13.5px;color:var(--mute)}
 .trust svg{flex:none;margin-top:2px;color:var(--acc)}
 .mock{position:relative;height:440px}
@@ -351,8 +355,9 @@ nav.tabs a[aria-current=page]{box-shadow:inset 3px 0 var(--acc),0 7px 18px -17px
         <span class="pillx"><i></i>Made for salaried people in India · Tax year 2026-27</span>
         <h1>Know where every <em>rupee</em> goes.</h1>
         <p class="lede">MoneyTrail sorts your bank transactions, keeps bills and limits in view, and explains your income-tax estimate step by step, all in one private place.</p>
-        <div class="cta"><button class="pri" id="goAccount">Open my workspace</button><button id="goDemo">Try the demo (sample data)</button></div>
-        <p class="small mute" id="signNote" style="margin:10px 0 0">Open your workspace on this device. Your data is saved in this browser.</p>
+        <div class="cta"><div id="googleButton"><button type="button" class="google-fallback" disabled><span class="google-g" aria-hidden="true">G</span>Sign in with Google</button></div><button id="goDemo">Try the demo (sample data)</button></div>
+        <p class="local-login"><button type="button" class="link" id="goAccount">Continue without signing in</button></p>
+        <p class="small mute" id="signNote" style="margin:6px 0 0">Sign in with Google to use your name on this device, or try the sample data.</p>
         <p class="trust"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>You control what you connect. MoneyTrail never asks for your net-banking password, OTP, UPI PIN, or card details.</span></p>
       </div>
       <div class="mock" aria-hidden="true">
@@ -552,8 +557,11 @@ function toast(t) { const el = $('toast'); el.textContent = t; el.hidden = false
 /* ===== storage: private per signed-in user, else this browser ===== */
 const EMPTY = () => ({txns:[], ais:[], unclear:[], files:[], banks:[], links:{}, nextId:1, learned:{}, chat:[], profile:{}, budgets:{}});
 let S = EMPTY(), undoStack = [], db = null, uid = null, userName = '', saveT, saving = false, acct = null;
+let googleUser = (() => { try { return JSON.parse(localStorage.getItem('moneytrail-google-user') || 'null'); } catch(e) { return null; } })();
 let mode = (() => { try { return localStorage.getItem('moneytrail-mode'); } catch(e) { return null; } })();
-const localKey = () => mode === 'demo' ? 'moneytrail-demo-2' : 'moneytrail-v2';
+if (mode === 'google' && !googleUser?.id) mode = null;
+if (mode === 'google') userName = googleUser.name || '';
+const localKey = () => mode === 'demo' ? 'moneytrail-demo-2' : mode === 'google' && googleUser?.id ? `moneytrail-google-${googleUser.id}-2` : 'moneytrail-v2';
 function saveLocal() { if (!mode) return; try { localStorage.setItem(localKey(), JSON.stringify(S)); } catch(e) {} }
 function save() {
   saveLocal();
@@ -1309,7 +1317,7 @@ function route() {
   let v = location.hash.slice(1);
   if (!mode) v = 'signin';
   else if (!VIEWS.includes(v) || v === 'signin') v = S.txns.length ? 'home' : 'connect';
-  $('side').hidden = !mode; $('signout').hidden = !mode; $('signout').textContent = db ? 'Sign out' : 'Close workspace'; $('app').classList.toggle('signed-out', !mode);
+  $('side').hidden = !mode; $('signout').hidden = !mode; $('signout').textContent = db || mode === 'google' ? 'Sign out' : 'Close workspace'; $('app').classList.toggle('signed-out', !mode);
   const show = () => {
     VIEWS.forEach(x => $('v-' + x).hidden = x !== v);
     document.querySelectorAll('#tabs a').forEach(a => a.getAttribute('href') === '#' + v ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current'));
@@ -1335,7 +1343,7 @@ function render(v) {
   $('bellN').hidden = !N.length; $('bellN').textContent = N.length;
   $('noteList').innerHTML = N.length ? N.map(noteItem).join('') : '<li class="mute">Nothing needs you right now.</li>';
   $('who').innerHTML = mode === 'demo' ? 'Demo account<span class="demo-tag">DEMO</span>' : mode ? esc(userName ? 'Signed in as ' + userName : (db ? 'Signed in' : 'Saved in this browser')) : '';
-  if (v === 'signin') { $('goAccount').textContent = userName ? `Continue as ${userName}` : acct ? 'Continue to my workspace' : 'Open my workspace'; $('signNote').textContent = acct ? 'Your workspace is saved privately, so it is here next time.' : 'Your workspace is saved in this browser on this device. This version does not have account sign-in.'; return; }
+  if (v === 'signin') { $('signNote').textContent = googleUser ? `Signed in with Google as ${googleUser.email}. Your finance data stays in this browser on this device.` : 'Google sign-in needs to be configured for this deployment. You can still try the sample demo.'; return; }
   const learnedN = Object.values(S.learned).filter(x => x.by === 'you').length, aiN = S.txns.filter(t => t.by === 'ai').length;
 
   if (v === 'connect') {
@@ -1626,6 +1634,36 @@ async function enterDemo() {
   if (!S.txns.length) { importStatement(SAMPLE_STMT, 'hdfc_savings_sample.csv', 'HDFC Bank'); importAis(SAMPLE_AIS, 'ais_sample.csv'); S.links = {'HDFC Bank': {demo: true, since: today(), synced: today()}}; await categorise(); save(); }
   location.hash = 'home'; route(); toast('Welcome to the demo account. All data here is made up.');
 }
+async function initGoogleSignIn() {
+  const host = $('googleButton');
+  try {
+    const config = await fetch('/api/google-auth', {cache:'no-store'});
+    if (!config.ok) return;
+    const {clientId} = await config.json();
+    if (!clientId) return;
+    await new Promise((resolve, reject) => {
+      if (window.google?.accounts?.id) return resolve();
+      const script = document.createElement('script');
+      script.src = 'https://accounts.google.com/gsi/client'; script.async = true; script.defer = true;
+      script.onload = resolve; script.onerror = reject; document.head.append(script);
+    });
+    google.accounts.id.initialize({client_id:clientId, callback:completeGoogleSignIn});
+    host.replaceChildren();
+    google.accounts.id.renderButton(host, {type:'standard',theme:'outline',size:'large',text:'signin_with',shape:'rectangular',logo_alignment:'left',width:250});
+    $('signNote').textContent = 'Sign in with Google, or try the sample data. Finance data is stored in this browser.';
+  } catch { /* Keep the disabled setup button and demo available if Google sign-in is not configured. */ }
+}
+async function completeGoogleSignIn(response) {
+  try {
+    const result = await fetch('/api/google-auth', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({credential:response.credential})});
+    const data = await result.json().catch(() => ({}));
+    if (!result.ok || !data.user?.id) throw new Error(data.error || 'Google sign-in failed');
+    googleUser = data.user; userName = googleUser.name || ''; localStorage.setItem('moneytrail-google-user', JSON.stringify(googleUser));
+    setMode('google'); db = null; S = loadLocal(); undoStack = []; undoState();
+    location.hash = S.txns.length ? 'home' : 'connect'; route();
+    toast(`Signed in as ${googleUser.email}. Your data stays on this device.`);
+  } catch (e) { toast(e.message || 'Google sign-in could not be completed.'); }
+}
 $('goAccount').onclick = enterAccount;
 $('goDemo').onclick = enterDemo; $('goDemoTop').onclick = enterDemo;
 const heroMock = document.querySelector('.mock');
@@ -1643,10 +1681,11 @@ if (heroMock && matchMedia('(pointer:fine)').matches && !matchMedia('(prefers-re
   });
 }
 document.querySelectorAll('[data-scroll]').forEach(b => b.onclick = () => $(b.dataset.scroll).scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}));
-$('signout').onclick = () => { clearTimeout(saveT); setMode(null); db = null; S = EMPTY(); undoStack = []; undoState(); $('drawer').classList.remove('open'); location.hash = 'signin'; route(); toast('Workspace closed.'); };
+$('signout').onclick = () => { clearTimeout(saveT); setMode(null); if (googleUser) { googleUser = null; userName = ''; try { localStorage.removeItem('moneytrail-google-user'); } catch(e) {} } db = null; S = EMPTY(); undoStack = []; undoState(); $('drawer').classList.remove('open'); location.hash = 'signin'; route(); toast('Workspace closed.'); };
 
 if (mode) S = loadLocal();
 route();
+initGoogleSignIn();
 getSample().then(s => { $('aiNote').textContent = s ? 'MoneyTrail can explain and organise; you review and submit. AI can make mistakes, so check official guidance for important decisions.' : 'Quick answers use your data and the local library. Online AI requires Vercel AI Gateway credits.'; });
 (async () => {
   if (!window.claude?.use) return;

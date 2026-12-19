@@ -83,6 +83,10 @@ We are currently researching three finance-focused agent concepts. Our final pro
 
 **No coding needed:** open `app/index.html` in any browser (or the shared Claude link). Click *Load sample data*, or upload your bank statement CSV and AIS CSV. Everything runs in the browser.
 
+### Google sign-in on Vercel
+
+The deployed web app uses Google's official Sign in with Google button and verifies the returned ID token on the server. To enable it, create a Web OAuth client in Google Cloud, add the deployed site and local development URL as authorized JavaScript origins, then set `GOOGLE_CLIENT_ID` in the Vercel project environment and redeploy. The Google client ID is public; do not put a client secret in the browser. Google sign-in identifies the user, while their MoneyTrail data remains stored in that browser on that device; cloud sync and cross-device recovery are not enabled.
+
 For developers, the same four agents also run in Python:
 
 Four agents, one job each, sharing one local ledger (`moneytrail.db`):
