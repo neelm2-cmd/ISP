@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>How MoneyTrail works</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1430;font-family:Poppins,Inter,system-ui,"Segoe UI",Roboto,sans-serif}
+.page{width:1100px;height:1650px;position:relative;overflow:hidden;color:#fff;
+  background:radial-gradient(circle at 50% 42%,#16245a 0,#0b1430 60%);border-radius:0}
+h1{position:absolute;top:46px;left:0;right:0;margin:0;text-align:center;font-size:64px;line-height:1.02;font-weight:900;letter-spacing:-1px;text-transform:uppercase}
+h1 span{color:#fbbf24}
+.sub{position:absolute;top:196px;left:0;right:0;text-align:center;font-size:20px;color:#c7d2fe}
+svg{position:absolute;left:0;top:0}
+.seg{position:absolute;width:250px;text-align:center;transform:translate(-50%,-50%)}
+.seg .ic{display:inline-flex;width:46px;height:46px;border-radius:12px;background:rgba(255,255,255,.95);align-items:center;justify-content:center;font-size:25px;box-shadow:0 3px 0 rgba(0,0,0,.2)}
+.seg h3{margin:6px 0 4px;font-size:22px;font-weight:900;text-transform:uppercase;letter-spacing:.3px;line-height:1.05;text-shadow:0 2px 0 rgba(0,0,0,.18)}
+.seg h3 b{display:inline-block;background:#0b1430;color:#fff;border-radius:50%;width:28px;height:28px;font-size:16px;line-height:28px;margin-right:6px;vertical-align:3px}
+.seg p{margin:0;font-size:15.5px;line-height:1.3;font-weight:500}
+.center{position:absolute;left:550px;top:720px;transform:translate(-50%,-50%);width:300px;height:300px;border-radius:50%;background:#0b1430;
+  border:6px solid #1e2b66;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.center .r{width:96px;height:96px;border-radius:26px;background:#4f46e5;font-size:60px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 8px rgba(99,102,241,.25)}
+.center b{margin-top:14px;font-size:30px;letter-spacing:-.5px}
+.center small{font-size:15px;color:#a5b4fc;margin-top:2px}
+.final{position:absolute;left:70px;top:1215px;width:960px;height:150px}
+.final .txt{position:absolute;left:150px;top:28px;width:610px}
+.final .txt h3{margin:0;font-size:27px;font-weight:900;text-transform:uppercase;color:#0b1430}
+.final .txt p{margin:4px 0 0;font-size:17px;color:#0b1430;font-weight:600}
+.final .ic{position:absolute;left:44px;top:35px;width:80px;height:80px;border-radius:50%;background:#0b1430;display:flex;align-items:center;justify-content:center;font-size:40px}
+.safe{position:absolute;left:70px;right:70px;top:1408px;display:grid;grid-template-columns:repeat(3,1fr) 150px;gap:16px;align-items:stretch}
+.safe div{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:14px 16px;font-size:15px;color:#c7d2fe}
+.safe b{display:block;color:#fff;font-size:17px;margin-bottom:3px}
+.safe .qr{background:#fff;padding:8px;text-align:center;color:#0b1430;font-size:12px;font-weight:800}
+.safe .qr img{width:100%;display:block}
+.foot{position:absolute;left:0;right:0;bottom:22px;text-align:center;font-size:14px;color:#8b93c9}
+</style></head><body><div class="page" id="pg">
+<h1>How <span>MoneyTrail</span><br>tracks your money &amp; tax</h1>
+<div class="sub">From a messy bank statement to clear answers, in 6 steps.</div>
+<svg id="ring" width="1100" height="1650"></svg>
+<div class="center"><div class="r">₹</div><b>MoneyTrail</b><small>AI explains · code calculates<br>you decide</small></div>
+<div id="segs"></div>
+<div class="final"><div class="ic">✅</div><div class="txt"><h3>7 · You file &amp; pay yourself</h3><p>Your to-do list links to the official income-tax portal. MoneyTrail never files, pays or moves money.</p></div></div>
+<div class="safe">
+  <div><b>🔒 No passwords</b>Never asks for net-banking password, OTP, UPI PIN or card details.</div>
+  <div><b>🤔 Nothing guessed</b>Unclear lines and payments to people go to you to decide.</div>
+  <div><b>🏦 Next: bank linking</b>Live sync via RBI's Account Aggregator, through a regulated partner.</div>
+  <div class="qr"><img src="img/qr-github.svg" alt="QR to project">Scan for the project</div>
+</div>
+<div class="foot">ISP 2026 · AI in Finance · Neel Maheshwari · Mansi Mehta · Aum Gandhi · Figures in the app are made-up demo data</div>
+</div>
+<script>
+const S=[
+ ['📄','Upload','Download your bank statement (CSV) and AIS from the income-tax portal. Upload both; duplicates are skipped.','#ef5b7f','#fff'],
+ ['🔍','Read & check','Reads UPI, NEFT, NACH, ATM and card lines. Lines it can\'t read are shown to you.','#f59e3b','#1f1300'],
+ ['🏷️','Smart sort','Shop rules first (Swiggy → Food), then AI. Learns from your fixes. Shows why.','#eab308','#1f1a00'],
+ ['📊','Track','Monthly income statement, spending by category, bills and spending limits.','#22c55e','#04210f'],
+ ['🧮','Tax estimate','2026-27 slabs, rebate, 4% cess and TDS, step by step. AIS mismatches flagged.','#14b8a6','#022421'],
+ ['💬','Ask AI','Ask anything about money. Answers use your data, a finance library and the web, with sources.','#8b5cf6','#fff'],
+];
+const cx=550,cy=720,Ro=470,Ri=170,N=S.length,step=360/N,tip=9,ns='http://www.w3.org/2000/svg',svg=document.getElementById('ring');
+const P=(a,r)=>{const t=(a-90)*Math.PI/180;return [cx+r*Math.cos(t),cy+r*Math.sin(t)]};
+const defs=document.createElementNS(ns,'defs');defs.innerHTML='<filter id="sh" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#000" flood-opacity=".35"/></filter><linearGradient id="fg" x1="0" x2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset="1" stop-color="#fde68a"/></linearGradient>';svg.appendChild(defs);
+S.forEach(([ic,t,p,col,ink],i)=>{
+  const a0=i*step+2,a1=(i+1)*step-2,rm=(Ro+Ri)/2;
+  const [ox0,oy0]=P(a0,Ro),[ox1,oy1]=P(a1,Ro),[tx,ty]=P(a1+tip,rm),[ix1,iy1]=P(a1,Ri),[ix0,iy0]=P(a0,Ri),[nx,ny]=P(a0+tip,rm);
+  const d=`M${ox0},${oy0} A${Ro},${Ro} 0 0 1 ${ox1},${oy1} L${tx},${ty} L${ix1},${iy1} A${Ri},${Ri} 0 0 0 ${ix0},${iy0} L${nx},${ny} Z`;
+  const path=document.createElementNS(ns,'path');path.setAttribute('d',d);path.setAttribute('fill',col);path.setAttribute('filter','url(#sh)');svg.appendChild(path);
+  const [lx,ly]=P((a0+a1)/2+3,rm+10),el=document.createElement('div');el.className='seg';el.style.left=lx+'px';el.style.top=ly+'px';el.style.color=ink;
+  el.innerHTML=`<span class="ic">${ic}</span><h3><b>${i+1}</b>${t}</h3><p>${p}</p>`;document.getElementById('segs').appendChild(el);
+});
+// big final arrow band below the ring
+const fa=document.createElementNS(ns,'path');fa.setAttribute('d','M70,1230 L840,1230 L840,1195 L1035,1290 L840,1385 L840,1350 L70,1350 Q50,1350 50,1330 L50,1250 Q50,1230 70,1230 Z');fa.setAttribute('fill','url(#fg)');fa.setAttribute('filter','url(#sh)');svg.appendChild(fa);
+// connector from ring to arrow
+const c=document.createElementNS(ns,'path');c.setAttribute('d','M550,1192 L550,1228');c.setAttribute('stroke','#fbbf24');c.setAttribute('stroke-width','10');c.setAttribute('stroke-dasharray','6 8');svg.appendChild(c);
+</script>
+</body></html>
