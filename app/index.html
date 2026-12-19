@@ -574,10 +574,10 @@ async function askClaudeForCategories(items) {
         const description = merchantKey(i.eg).slice(0,80);
         const r = await fetch('/api/jev.js',{method:'POST',headers:{'Content-Type':'application/json'},
           body:JSON.stringify({description,direction:i.amt>0?'in':'out',categories:CATS})});
-        if (!r.ok) continue;
+        if (!r.ok) { toast('Jev is unavailable. Please review unclear categories.'); break; }
         const a = await r.json();
         if (CATS.includes(a.category)) out[i.k] = {c:a.category,p:a.confidence};
-      } catch(e) {}
+      } catch(e) { toast('Jev is unavailable. Please review unclear categories.'); break; }
     }
     return out;
   }
