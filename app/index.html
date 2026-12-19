@@ -572,7 +572,7 @@ async function askClaudeForCategories(items) {
     for (const i of items.slice(0,80)) {
       try {
         const description = merchantKey(i.eg).slice(0,80);
-        const r = await fetch('/api/jev',{method:'POST',headers:{'Content-Type':'application/json'},
+        const r = await fetch('/api/jev.js',{method:'POST',headers:{'Content-Type':'application/json'},
           body:JSON.stringify({description,direction:i.amt>0?'in':'out',categories:CATS})});
         if (!r.ok) continue;
         const a = await r.json();
@@ -1096,7 +1096,7 @@ async function sendChat(q) {
   try {
     if ($('ragOpt').checked) {
       const refs = kbSearch(q, 4);
-      const response = await fetch('/api/rag', {method:'POST',headers:{'Content-Type':'application/json'},
+      const response = await fetch('/api/rag.js', {method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({question:q,notes:refs.map(d=>({title:d.title,text:d.text,url:d.url}))})});
       if (response.ok) {
         const data = await response.json();
@@ -1117,7 +1117,7 @@ async function sendChat(q) {
     if (pendingSources.length) last.sources = [...new Map(pendingSources.map(s => [s.url, s])).values()];
   } catch (e) {
     if (e?.name === 'AbortError') last.content = last.content === 'Thinking…' ? 'Stopped.' : last.content;
-    else { pendingActions = []; pendingSources = []; last.content = offlineAnswer(q) + (e?.code === 'rate_limited' ? '\n\n(The AI is busy right now; this is a quick answer from your data.)' : ''); if (pendingActions.length) last.actions = pendingActions; if (pendingSources.length) last.sources = pendingSources; }
+    else { pendingActions = []; pendingSources = []; last.content = offlineAnswer(q) + (e?.code === 'gateway_unavailable' ? '\n\n(Online AI is unavailable. This answer uses the local MoneyTrail library and your data.)' : '') + (e?.code === 'rate_limited' ? '\n\n(The AI is busy right now; this is a quick answer from your data.)' : ''); if (pendingActions.length) last.actions = pendingActions; if (pendingSources.length) last.sources = pendingSources; }
   } finally {
     setBusy(4, false); chatBusy = false; ctrl = null; $('send').textContent = 'Send'; renderChat(); save();
   }
