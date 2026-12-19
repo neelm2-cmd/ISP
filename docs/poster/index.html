@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>MoneyTrail expo poster</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff;font:18px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#111827}
+.page{width:1400px;height:1980px;position:relative;overflow:hidden;display:flex;flex-direction:column}
+.blob{position:absolute;border-radius:50%;filter:blur(2px);z-index:0}
+.b1{width:620px;height:620px;background:#eef2ff;top:-220px;right:-180px}
+.b2{width:420px;height:420px;background:#f5f3ff;top:900px;left:-220px}
+.in{position:relative;z-index:1;padding:64px 80px 0}
+.brand{display:flex;align-items:center;gap:14px;font-weight:800;font-size:28px;letter-spacing:-.5px}
+.logo{width:56px;height:56px;border-radius:16px;background:#4f46e5;color:#fff;display:flex;align-items:center;justify-content:center;font-size:30px}
+.course{margin-left:auto;font-size:15px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#4f46e5}
+h1{margin:40px 0 0;font-size:88px;line-height:1;letter-spacing:-3.5px}
+h1 em{font-style:normal;color:#4f46e5}
+.lead{margin:22px 0 0;font-size:25px;color:#4b5563;max-width:980px}
+
+.problem{margin:40px 0 0;display:grid;grid-template-columns:1fr 90px 1fr;align-items:center;gap:0}
+.mess{position:relative;height:160px;background:#fafafa;border:2px dashed #d1d5db;border-radius:22px}
+.mess span{position:absolute;font:600 15px ui-monospace,Menlo,monospace;color:#6b7280;background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:4px 9px;white-space:nowrap}
+.mess .t{position:absolute;right:20px;bottom:12px;font-size:15px;font-weight:700;color:#9ca3af}
+.arrow{text-align:center;font-size:54px;color:#4f46e5;font-weight:800}
+.clean{height:160px;border-radius:22px;background:#4f46e5;color:#fff;padding:22px 28px;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.clean b{font-size:30px;letter-spacing:-.5px}.clean div{font-size:17px;color:#e0e7ff}
+
+.steps{margin-top:32px;display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.step{border:1px solid #e5e7eb;border-radius:24px;padding:24px 24px 0;background:#fff;display:flex;flex-direction:column;overflow:hidden}
+.hd{display:flex;align-items:center;gap:16px}
+.num{flex:none;width:52px;height:52px;border-radius:50%;background:#4f46e5;color:#fff;font-size:25px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 8px #eef2ff}
+.step h2{margin:0;font-size:36px;letter-spacing:-1px;line-height:1.05}
+.step p{margin:12px 0 0;font-size:18px;color:#4b5563;min-height:78px}
+.chip{display:inline-block;margin-top:10px;font-size:14px;font-weight:700;border-radius:99px;padding:4px 13px;background:#eef2ff;color:#4338ca;align-self:flex-start}
+.win{margin-top:18px;border-radius:14px 14px 0 0;overflow:hidden;background:#fff;box-shadow:0 0 0 1px #e5e7eb,0 -10px 30px -18px rgba(49,46,129,.35);height:250px}
+.bar{height:26px;background:#f5f6fa;border-bottom:1px solid #e5e7eb;display:flex;align-items:center;gap:6px;padding:0 12px}
+.bar i{width:10px;height:10px;border-radius:50%;background:#d1d5db}
+.win img{display:block;width:100%;height:224px;object-fit:cover;object-position:top left}
+.win.fit img{object-fit:contain;object-position:center;background:#f8f9ff}
+.foot{margin-top:auto;background:#1e1b4b;color:#fff;padding:30px 80px 28px;position:relative;z-index:1;display:grid;grid-template-columns:1fr 190px;gap:40px;align-items:center}
+.foot h3{margin:0 0 16px;font-size:26px;letter-spacing:-.4px}
+.safe{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.safe div{background:rgba(255,255,255,.08);border-radius:14px;padding:14px 16px;font-size:16.5px;color:#e0e7ff}
+.safe b{display:block;color:#fff;font-size:18px;margin-bottom:2px}
+.quote{margin:18px 0 0;font-size:17px;color:#c7d2fe}
+.team{margin-top:10px;font-size:14px;color:#a5b4fc}
+.qr{background:#fff;border-radius:16px;padding:12px;text-align:center;color:#1e1b4b;font-size:13px;font-weight:700}
+.qr img{width:100%;display:block;margin-bottom:6px}
+</style></head><body><div class="page">
+<div class="blob b1"></div><div class="blob b2"></div>
+<div class="in">
+  <div class="brand"><div class="logo">₹</div>MoneyTrail<span class="course">ISP 2026 · AI in Finance</span></div>
+  <h1>Your bank statement, <em>sorted.</em><br>Your tax, <em>explained.</em></h1>
+  <p class="lead">A money and income-tax helper for salaried people in India: see where your money went, get a tax estimate, and ask questions in English or Hinglish.</p>
+
+  <div class="problem">
+    <div class="mess">
+      <span style="left:26px;top:22px;transform:rotate(-4deg)">UPI-SWIGGY-swiggy@icici</span>
+      <span style="left:300px;top:16px;transform:rotate(3deg)">ACH D- NETFLIX COM-SUB</span>
+      <span style="left:60px;top:70px;transform:rotate(2deg)">NACH-LIC OF INDIA PREMIUM</span>
+      <span style="left:350px;top:72px;transform:rotate(-3deg)">INT.PD SAVINGS A/C</span>
+      <span style="left:24px;top:112px;transform:rotate(-1deg)">UPI-9876543210@ybl ???</span><div class="t">The problem: 135 lines like these</div>
+      
+    </div>
+    <div class="arrow">→</div>
+    <div class="clean"><b>MoneyTrail turns this into answers.</b><div>Where did my money go? How much tax do I owe? What should I check before filing?</div></div>
+  </div>
+
+  <div class="steps">
+    <div class="step"><div class="hd"><div class="num">1</div><h2>Upload a statement</h2></div><p>Every line is read and saved once. Lines it can't read are shown to you, never guessed.</p><span class="chip">Bank CSV + AIS</span><div class="win"><div class="bar"><i></i><i></i><i></i></div><img src="img/1-overview.png" alt="MoneyTrail overview: money in, spent, saved and tax estimate"></div></div>
+    <div class="step"><div class="hd"><div class="num">2</div><h2>Every payment sorted</h2></div><p>Rules for known shops, AI for the rest, and it learns from your corrections. Each line shows <b>why</b>. Paid a person by UPI? You decide.</p><span class="chip">Matched · Suggested · Check</span><div class="win"><div class="bar"><i></i><i></i><i></i></div><img style="object-position:left 42%" src="img/2-transactions.png" alt="Transactions sorted into categories with reasons"></div></div>
+    <div class="step"><div class="hd"><div class="num">3</div><h2>Tax, step by step</h2></div><p>2026-27 slabs, rebate, cess and TDS worked out by code, with every source shown. Always labelled as an estimate.</p><span class="chip">Income statement + tax estimate</span><div class="win fit"><div class="bar"><i></i><i></i><i></i></div><img src="img/3-tax.png" alt="Estimated tax balance with income, taxable income, total tax and TDS"></div></div>
+    <div class="step"><div class="hd"><div class="num">4</div><h2>Ask anything</h2></div><p>An AI assistant explains your numbers and any money topic. Answers come from your data, a finance library or the web, <b>with sources</b>.</p><span class="chip">RBI · SEBI · Income-tax portal</span><div class="win fit"><div class="bar"><i></i><i></i><i></i></div><img src="img/4-assistant.png" alt="Assistant answering about the repo rate with an RBI source"></div></div>
+  </div>
+</div>
+
+<div class="foot">
+  <div>
+    <h3>Safe by design</h3>
+    <div class="safe">
+      <div><b>No passwords</b>Never asks for net-banking password, OTP, UPI PIN or card details.</div>
+      <div><b>You stay in control</b>Never files your return, pays tax or moves money.</div>
+      <div><b>Honest numbers</b>Estimates are labelled. Unclear lines go to you.</div>
+    </div>
+    <p class="quote">Next step: live bank linking through RBI's Account Aggregator, via a regulated partner.</p>
+    <div class="team">Neel Maheshwari · Mansi Mehta · Aum Gandhi &nbsp;·&nbsp; Screens show made-up demo data</div>
+  </div>
+  <div class="qr"><img src="img/qr-github.svg" alt="QR code to the project on GitHub">Scan for the project</div>
+</div>
+</div></body></html>
