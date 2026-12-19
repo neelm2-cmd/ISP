@@ -155,6 +155,7 @@ footer a{color:var(--mute)}
 .chip{position:absolute;z-index:2;background:#fff;border:1px solid var(--rule);border-radius:14px;padding:10px 14px;font-size:13.5px;font-weight:600;box-shadow:0 14px 34px rgba(17,24,39,.12);transform:translateZ(90px)}
 .chip small{display:block;font-weight:500;color:var(--mute)}
 .chip.c1{left:-4%;top:14%}.chip.c2{left:6%;bottom:10%}
+.devices .phone,.devices .chip{transition:opacity .4s,transform .5s}.devices.solo .phone,.devices.solo .chip{opacity:0;pointer-events:none}
 @media(max-width:760px){.phone{display:none}.chip{display:none}.laptop{--rx:0deg!important;--ry:0deg!important}}
 
 /* reveal */
@@ -195,25 +196,26 @@ footer a{color:var(--mute)}
 
 <section class="block tour" id="tour">
   <div class="wrap">
-    <div class="head reveal" style="text-align:center;margin-inline:auto"><div class="eyebrow">See it in action</div><h2>Real screens. Real clicks. Demo data.</h2><p class="lede" style="margin-inline:auto">Short recordings of the working app, not mock-ups. Pick a part to watch.</p></div>
+    <div class="head reveal" style="text-align:center;margin-inline:auto"><div class="eyebrow">See it in action</div><h2>Watch MoneyTrail in 3D, then in action.</h2><p class="lede" style="margin-inline:auto">Start with the 3D intro, then pick a part of the working app to watch. App clips use demo data.</p></div>
     <div class="tabs" role="tablist" aria-label="Choose a video">
-      <button role="tab" aria-selected="true" data-v="overview">Overview</button>
+      <button role="tab" aria-selected="true" data-v="intro3d">3D intro</button>
+      <button role="tab" aria-selected="false" data-v="overview">Overview</button>
       <button role="tab" aria-selected="false" data-v="agents">The 4 agents</button>
       <button role="tab" aria-selected="false" data-v="transactions">Transactions</button>
       <button role="tab" aria-selected="false" data-v="tax">Income &amp; tax</button>
       <button role="tab" aria-selected="false" data-v="assistant">Assistant</button>
     </div>
-    <div class="devices" id="devices">
+    <div class="devices solo" id="devices">
       <div class="chip c1">Swiggy → Food<small>sorted by a rule, reason shown</small></div>
       <div class="chip c2">₹8,430 – ₹8,748<small>tax estimate · demo data</small></div>
       <div class="laptop" id="laptop">
         <div class="screen"><div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
-          <video id="tourVid" muted playsinline loop preload="metadata" poster="site/media/overview.jpg" aria-label="Recording of the MoneyTrail app: Overview"><source src="site/media/overview.mp4" type="video/mp4"><source src="site/media/overview.webm" type="video/webm"></video></div>
+          <video id="tourVid" muted playsinline loop preload="metadata" poster="site/media/intro3d.jpg" aria-label="MoneyTrail 3D intro: bank accounts, UPI transactions and year-end income tax"><source src="site/media/intro3d.mp4" type="video/mp4"><source src="site/media/intro3d.webm" type="video/webm"></video></div>
         <div class="base"></div>
       </div>
       <div class="phone"><video id="phoneVid" muted playsinline loop preload="metadata" poster="site/media/phone.jpg" aria-label="Recording of MoneyTrail on a phone"><source src="site/media/phone.mp4" type="video/mp4"><source src="site/media/phone.webm" type="video/webm"></video></div>
     </div>
-    <div class="cap"><p id="tourCap" aria-live="polite">Open the demo and see money in, spending, saved, the tax estimate and what needs your attention.</p><button id="tourPlay" type="button">Pause videos</button></div>
+    <div class="cap"><p id="tourCap" aria-live="polite">Bank accounts, UPI transactions and year-end income tax, brought together in one place.</p><button id="tourPlay" type="button">Pause videos</button></div>
   </div>
 </section>
 
@@ -364,14 +366,14 @@ window.MT_CHART = [['Apr',105000,40005],['May',105000,38934],['Jun',107350,38753
 
   // tour videos: play only while on screen, never autoplay with reduced motion, always pausable
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, vid = document.getElementById('tourVid'), ph = document.getElementById('phoneVid'), btn = document.getElementById('tourPlay');
-  const CAP = {overview: 'Open the demo and see money in, spending, saved, the tax estimate and what needs your attention.', agents: 'The four agents with their real work: files read, payments sorted, tax status and alerts.', transactions: 'Search any payment. Each row shows why it got its category; change it once and MoneyTrail learns.', tax: 'Income statement month by month, then the tax estimate with every step shown.', assistant: 'Ask a question in plain words. The answer uses your data, with sources.'};
+  const CAP = {intro3d: 'Bank accounts, UPI transactions and year-end income tax, brought together in one place.', overview: 'Open the demo and see money in, spending, saved, the tax estimate and what needs your attention.', agents: 'The four agents with their real work: files read, payments sorted, tax status and alerts.', transactions: 'Search any payment. Each row shows why it got its category; change it once and MoneyTrail learns.', tax: 'Income statement month by month, then the tax estimate with every step shown.', assistant: 'Ask a question in plain words. The answer uses your data, with sources.'};
   let paused = reduce, inView = false;
   const sync = () => { [vid, ph].forEach(v => (!paused && inView) ? v.play().catch(() => {}) : v.pause()); btn.textContent = paused ? 'Play videos' : 'Pause videos'; };
   btn.onclick = () => { paused = !paused; sync(); };
   new IntersectionObserver(([e]) => { inView = e.isIntersecting; sync(); }, {threshold: .25}).observe(document.getElementById('devices'));
   const tabs = [...document.querySelectorAll('.tabs [role=tab]')];
   const pick = t => { tabs.forEach(b => { b.setAttribute('aria-selected', b === t); b.tabIndex = b === t ? 0 : -1; }); const k = t.dataset.v;
-    vid.poster = `site/media/${k}.jpg`; vid.src = `site/media/${k}.${vid.canPlayType('video/mp4; codecs="avc1.42E01E"') ? 'mp4' : 'webm'}`; vid.setAttribute('aria-label', 'Recording of the MoneyTrail app: ' + t.textContent); document.getElementById('tourCap').textContent = CAP[k]; sync(); };
+    vid.poster = `site/media/${k}.jpg`; vid.src = `site/media/${k}.${vid.canPlayType('video/mp4; codecs="avc1.42E01E"') ? 'mp4' : 'webm'}`; vid.setAttribute('aria-label', 'Recording of the MoneyTrail app: ' + t.textContent); document.getElementById('tourCap').textContent = CAP[k]; document.getElementById('devices').classList.toggle('solo', k === 'intro3d'); sync(); };
   tabs.forEach((t, i) => { t.tabIndex = i ? -1 : 0; t.onclick = () => pick(t); t.onkeydown = e => { const d = {ArrowRight: 1, ArrowLeft: -1}[e.key]; if (d) { const n = tabs[(i + d + tabs.length) % tabs.length]; n.focus(); pick(n); } }; });
   // 3D tilt: the laptop flattens as it reaches the middle of the screen and leans toward the pointer
   if (!reduce) { const lap = document.getElementById('laptop'), dev = document.getElementById('devices'); let px = 0;
