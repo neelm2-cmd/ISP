@@ -172,8 +172,10 @@ details ol{margin:8px 0;padding-left:22px}
 .mini input{flex:1}
 #v-assistant.wrap{height:100dvh;min-height:0;display:flex;flex-direction:column;padding:clamp(12px,2vh,20px) clamp(16px,3.4vw,44px) 12px;overflow:hidden}
 #v-assistant>.top{flex:0 0 auto;margin-bottom:8px}
-#v-assistant .chat-controls{flex:0 0 auto}
-#v-assistant .chat-controls>p{margin:4px 0}
+#v-assistant .chat-controls{flex:0 0 auto;margin:2px 0;border:0;padding:0;font-size:13px}
+#v-assistant .chat-controls summary{min-height:24px;padding:2px 0;color:var(--mute);font-size:12px;font-weight:500}
+#v-assistant .chat-controls .privacy-options{padding:4px 10px;border-left:2px solid var(--rule)}
+#v-assistant .chat-controls .privacy-options>p{margin:4px 0}
 #v-assistant #aiNote{margin:4px 2px 0!important}
 @media(max-width:860px){#v-assistant.wrap{height:calc(100dvh - 124px);min-height:0;padding:10px 14px 12px}.chat{height:auto;min-height:0}.chips{max-height:88px}.chips button{min-height:32px;font-size:13px;padding:3px 10px}}
 /* sign-in */
@@ -526,11 +528,14 @@ nav.tabs a[aria-current=page]{box-shadow:inset 3px 0 var(--acc),0 7px 18px -17px
   <div class="chat">
     <div class="msgs" id="msgs" aria-live="polite"></div>
     <div class="chips" id="chips"></div>
-    <div class="chat-controls">
-      <p class="small"><label><input type="checkbox" id="ragOpt"> Use the online MoneyTrail AI Agent</label></p>
-      <p class="small"><label><input type="checkbox" id="agentDataOpt" disabled> Include relevant MoneyTrail data for a personal answer</label></p>
-      <p class="small mute">Online questions go to Vercel AI Gateway. MoneyTrail data is included only if you enable the second option. Never enter passwords, OTPs, PAN or Aadhaar.</p>
-    </div>
+    <details class="chat-controls">
+      <summary>Privacy options</summary>
+      <div class="privacy-options">
+        <p><label><input type="checkbox" id="ragOpt"> Use the online MoneyTrail AI Agent</label></p>
+        <p><label><input type="checkbox" id="agentDataOpt" disabled> Include relevant MoneyTrail data for a personal answer</label></p>
+        <p class="mute">Online questions go to Vercel AI Gateway. MoneyTrail data is sent only when enabled above. Never enter passwords, OTPs, PAN or Aadhaar.</p>
+      </div>
+    </details>
     <form class="composer" id="chatF"><textarea id="chatIn" rows="1" placeholder="Ask about spending, a bill, your tax, or any money question…" aria-label="Message"></textarea><button class="pri" id="send">Send</button></form>
     <p class="small mute" style="margin:6px 2px 0" id="aiNote"></p>
   </div>
