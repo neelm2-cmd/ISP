@@ -60,7 +60,14 @@ header .btn{min-height:42px;padding:0 16px;font-size:15px}
 .zscene{position:absolute;inset:0}.zscene canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
 .zstep{position:absolute;inset:auto 20px;max-width:680px;margin:auto;text-align:center;opacity:0;pointer-events:none;will-change:opacity,transform}
 .zstep h2{color:#fff;margin:0 0 10px}.zstep p{color:#c7d2fe;margin:0 auto 18px;max-width:46ch}.zstep .eyebrow{color:#a5b4fc}
-.zstep:first-of-type{top:62vh}.zlast{bottom:9vh}
+.zlast{bottom:9vh}
+.zorb{inset:0;top:0;max-width:none;margin:0;transform-origin:var(--cx,50%) var(--cy,35%)}
+.zorb a{position:absolute;left:var(--cx,50%);top:var(--cy,35%);width:76px;height:76px;margin:-38px;border-radius:50%;display:grid;place-items:center;align-content:center;gap:2px;text-decoration:none;color:#111827;background:#fff;box-shadow:0 10px 30px -8px rgba(79,70,229,.8),0 0 0 4px rgba(129,140,248,.25);font-size:11px;font-weight:650;line-height:1.15;text-align:center;transform:rotate(calc(var(--i)*60deg - 90deg)) translate(max(var(--cr,170px),128px)) rotate(calc(90deg - var(--i)*60deg));transition:background .2s,color .2s}
+.zorb a svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}
+.zorb a:hover,.zorb a:focus-visible{background:#4f46e5;color:#fff}
+.zwipe{position:fixed;inset:0;z-index:100;background:radial-gradient(circle at var(--wx) var(--wy),#818cf8,#4f46e5 40%,#1e1b4b);clip-path:circle(0 at var(--wx) var(--wy));transition:clip-path .7s cubic-bezier(.7,0,.2,1)}
+.nogl .zorb,.zoom.still .zorb{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}.nogl .zorb a,.zoom.still .zorb a{position:static;margin:0;transform:none}
+@media(prefers-reduced-motion:reduce){.zorb{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}.zorb a{position:static;margin:0;transform:none}}
 .zgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:440px;margin:18px auto 0}
 .zgrid a{display:grid;gap:2px;padding:16px 12px;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(6px);color:#fff;text-decoration:none;font-weight:650}
 .zgrid a:hover{background:rgba(79,70,229,.45)}.zgrid b{color:#a5b4fc;font-size:13px}.zgrid small{color:#c7d2fe;font-weight:400}
@@ -215,6 +222,7 @@ footer a{color:var(--mute)}
     <div class="zstep" data-in="0" data-out=".22"><div class="eyebrow">Scroll to zoom</div><h2>Every rupee, in one ring.</h2><p>Bank accounts, UPI payments and tax pulled into one place. Keep scrolling.</p></div>
     <div class="zstep" data-in=".3" data-out=".66"><h2>Zoom in: four agents inside.</h2>
       <div class="zgrid"><a href="#agents"><b>1</b>Intake<small>Reads statements</small></a><a href="#agents"><b>2</b>Categorise<small>Sorts payments</small></a><a href="#agents"><b>3</b>Records &amp; Tax<small>Fixed code, no AI</small></a><a href="#agents"><b>4</b>Communicate<small>Explains &amp; alerts</small></a></div></div>
+    <nav class="zstep zorb" data-in=".8" data-out="2" aria-label="Open a section of the demo"><a href="app/?demo#home" style="--i:0"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Overview</span></a><a href="app/?demo#money" style="--i:1"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Transactions</span></a><a href="app/?demo#tax" style="--i:2"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><span>Income &amp; tax</span></a><a href="app/?demo#assistant" style="--i:3"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Assistant</span></a><a href="app/?demo#agents" style="--i:4"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><circle cx="8" cy="16" r="3"/><circle cx="16" cy="16" r="3"/></svg><span>Agents</span></a><a href="app/?demo#connect" style="--i:5"><svg viewBox="0 0 24 24"><path d="M4 10l8-5 8 5M5 10v8M19 10v8M9.5 10v8M14.5 10v8M3 20h18"/></svg><span>Accounts</span></a></nav>
     <div class="zstep zlast" data-in=".78" data-out="2"><h2>One clear answer.</h2><p>Where your money went, and your tax estimate with every step shown.</p><a class="btn pri" href="app/">Try the demo</a></div>
   </div>
 </section>
@@ -422,6 +430,16 @@ window.MT_CHART = [['Apr',105000,40005],['May',105000,38934],['Jun',107350,38753
       el.style.opacity = v; el.style.transform = `scale(${.86 + .14 * a + .25 * (1 - b)})`; el.style.pointerEvents = v > .5 ? 'auto' : 'none'; });
   };
   addEventListener('scroll', tick, {passive: true}); addEventListener('resize', tick); tick();
+  // section buttons around the coin: circle wipe from the button, then open that part of the demo
+  z.querySelector('.zorb').addEventListener('click', e => {
+    const a = e.target.closest('a'); if (!a || e.metaKey || e.ctrlKey) return;
+    e.preventDefault();
+    const r = a.getBoundingClientRect(), w = document.createElement('div'); w.className = 'zwipe';
+    w.style.setProperty('--wx', r.left + r.width / 2 + 'px'); w.style.setProperty('--wy', r.top + r.height / 2 + 'px');
+    document.body.append(w); w.getBoundingClientRect();
+    w.style.clipPath = 'circle(150vmax at var(--wx) var(--wy))';
+    setTimeout(() => { location.href = a.href; }, 650);
+  });
 })();
 </script>
 <script type="module" src="site/main.js"></script>

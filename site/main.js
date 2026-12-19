@@ -212,6 +212,9 @@ if (document.getElementById('zoom3d') && !reduce) {
     ring.rotation.x = L.lerp(.5, 0, out) + close * .25;
     tiles.forEach((m, i) => { m.rotation.x = i * .35 + t * .4 + p * 6; });
     coin.scale.setScalar(L.lerp(.001, 1, close)); coin.rotation.y = Math.sin(t * .8) * .35;
+    // tell the page where the coin is on screen, so the section buttons can sit on the ring around it
+    const w = S.host.clientWidth, h = S.host.clientHeight, c = coin.position.clone().project(S.camera), edge = new THREE.Vector3(R * ring.scale.x, coin.position.y, 0).project(S.camera);
+    const st = S.host.parentElement.style; st.setProperty('--cx', (c.x + 1) / 2 * w + 'px'); st.setProperty('--cy', (1 - c.y) / 2 * h + 'px'); st.setProperty('--cr', Math.abs(edge.x - c.x) / 2 * w + 'px');
   };
 }
 

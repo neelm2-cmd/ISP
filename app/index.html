@@ -1639,11 +1639,11 @@ async function enterAccount() {
   }
   location.hash = S.txns.length ? 'home' : 'connect'; route();
 }
-async function enterDemo() {
+async function enterDemo(to) {
   setMode('demo'); db = null; undoStack = []; undoState();
   S = loadLocal();
   if (!S.txns.length) { importStatement(SAMPLE_STMT, 'hdfc_savings_sample.csv', 'HDFC Bank'); importAis(SAMPLE_AIS, 'ais_sample.csv'); S.links = {'HDFC Bank': {demo: true, since: today(), synced: today()}}; await categorise(); save(); }
-  location.hash = 'home'; route(); toast('Welcome to the demo account. All data here is made up.');
+  location.hash = typeof to === 'string' && to ? to : 'home'; route(); toast('Welcome to the demo account. All data here is made up.');
 }
 $('agents').addEventListener('click', async e => { const b = e.target.closest('[data-run]'); if (!b) return; const n = b.dataset.run;
   if (n === '4') return $('bell').click();
@@ -1659,6 +1659,8 @@ $('signout').onclick = () => { clearTimeout(saveT); setMode(null); db = null; S 
 
 if (mode) S = loadLocal();
 route();
+// links from the website (app/?demo#tax) open the demo straight on that section
+if (!mode && new URLSearchParams(location.search).has('demo')) enterDemo(location.hash.slice(1));
 getSample().then(s => { $('aiNote').textContent = s ? 'MoneyTrail can explain and organise; you review and submit. AI can make mistakes, so check official guidance for important decisions.' : 'Quick answers use your data and the local library. Online AI requires Vercel AI Gateway credits.'; });
 (async () => {
   if (!window.claude?.use) return;
