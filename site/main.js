@@ -41,7 +41,7 @@ const faceTex = () => canvasTex(512, 512, (g, w) => {
 {
   const S = makeScene(document.getElementById('hero3d'));
   S.camera.position.set(0, 0, 9);
-  const gold = new THREE.MeshStandardMaterial({color: 0xd9a521, metalness: .55, roughness: .28});
+  const gold = new THREE.MeshStandardMaterial({color: 0xf59e0b, metalness: .55, roughness: .28});
   // coin = gold rim + two textured discs (discs keep the ₹ upright and unmirrored on both sides)
   const holder = new THREE.Group(), face = new THREE.MeshStandardMaterial({map: faceTex(false), metalness: .2, roughness: .35, emissive: 0x312e81, emissiveIntensity: .25});
   const rimMesh = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.55, .26, 96, 1, true), gold); rimMesh.rotation.x = Math.PI / 2;
@@ -51,7 +51,7 @@ const faceTex = () => canvasTex(512, 512, (g, w) => {
 
   const N = small ? 14 : 34, dummy = new THREE.Object3D();
   const coins = new THREE.InstancedMesh(new THREE.CylinderGeometry(.22, .22, .05, 32), gold, N);
-  const notes = new THREE.InstancedMesh(new THREE.BoxGeometry(.62, .3, .02), new THREE.MeshStandardMaterial({color: 0x86efac, roughness: .7, transparent: true, opacity: .85}), Math.ceil(N / 2));
+  const notes = new THREE.InstancedMesh(new THREE.BoxGeometry(.62, .3, .02), new THREE.MeshStandardMaterial({color: 0x4ade80, roughness: .7, transparent: true, opacity: .85}), Math.ceil(N / 2));
   S.scene.add(coins, notes);
   const drops = Array.from({length: N + Math.ceil(N / 2)}, (_, i) => ({mesh: i < N ? coins : notes, i: i < N ? i : i - N,
     x: (Math.random() - .5) * 11, y: Math.random() * 10 - 5, z: -1.5 - Math.random() * 4, sp: .35 + Math.random() * .5, r: Math.random() * 6, rs: (Math.random() - .5) * 2}));
@@ -92,7 +92,7 @@ const faceTex = () => canvasTex(512, 512, (g, w) => {
   const lineMat = new THREE.LineBasicMaterial({color: 0x818cf8, transparent: true, opacity: .7});
   S.scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(xs.map(x => new THREE.Vector3(x, -1.25, 0))), lineMat));
   xs.forEach(x => S.scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x, -.86, 0), new THREE.Vector3(x, -1.25, 0)]), lineMat)));
-  const packet = new THREE.Mesh(new THREE.SphereGeometry(.13, 24, 16), new THREE.MeshBasicMaterial({color: 0xfacc15}));
+  const packet = new THREE.Mesh(new THREE.SphereGeometry(.13, 24, 16), new THREE.MeshBasicMaterial({color: 0xf59e0b}));
   const halo = new THREE.Mesh(new THREE.SphereGeometry(.3, 24, 16), new THREE.MeshBasicMaterial({color: 0xfde68a, transparent: true, opacity: .35}));
   packet.add(halo); S.scene.add(packet);
 
