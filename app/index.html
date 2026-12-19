@@ -219,10 +219,10 @@ details ol{margin:8px 0;padding-left:22px}
       <span class="logo" style="padding:0"><i>↗</i>MoneyTrail</span>
       <h1>A clearer view of your money.</h1>
       <p class="mute">MoneyTrail sorts your bank transactions, keeps your bills in view and explains your income-tax estimate, in one private place.</p>
-      <p class="small mute" id="signNote" style="margin-top:8px">Sign in with your Claude account. There is no new password to make.</p>
-      <button class="pri" id="goAccount">Continue with your Claude account</button>
+      <p class="small mute" id="signNote" style="margin-top:8px">Open your workspace on this device. Your data is saved in this browser.</p>
+      <button class="pri" id="goAccount">Open my workspace</button>
       <button id="goDemo">Try the demo (sample data)</button>
-      <button id="goGoogle" disabled aria-describedby="gNote">Continue with Google</button><p class="small mute" id="gNote" style="margin:4px 0 0">Google sign-in is not available yet: it needs our own server, which we have not built.</p>
+      
       <p class="small mute" style="margin-top:18px;max-width:380px">You control what you connect. MoneyTrail never asks for your net-banking password, OTP, UPI PIN, or card details.</p>
     </div>
     <div class="r" aria-hidden="true">
@@ -369,7 +369,7 @@ details ol{margin:8px 0;padding-left:22px}
     <div class="msgs" id="msgs" aria-live="polite"></div>
     <div class="chips" id="chips"></div>
     <p class="small"><label><input type="checkbox" id="ragOpt"> Use online AI for general finance questions</label></p>
-    <p class="small mute">When enabled, general questions and matching public library notes are sent to Vercel AI Gateway.</p>
+    <p class="small mute">When enabled, your question and matching public library notes are sent to Vercel AI Gateway. Avoid entering private account details.</p>
     <form class="composer" id="chatF"><textarea id="chatIn" rows="1" placeholder="Ask about spending, a bill, your tax, or any money question…" aria-label="Message"></textarea><button class="pri" id="send">Send</button></form>
     <p class="small mute" style="margin:6px 2px 0" id="aiNote"></p>
   </div>
@@ -574,10 +574,10 @@ async function askClaudeForCategories(items) {
         const description = merchantKey(i.eg).slice(0,80);
         const r = await fetch('/api/jev.js',{method:'POST',headers:{'Content-Type':'application/json'},
           body:JSON.stringify({description,direction:i.amt>0?'in':'out',categories:CATS})});
-        if (!r.ok) { toast('Jev is unavailable. Please review unclear categories.'); break; }
+        if (!r.ok) { toast('Jev is unavailable. Please review unclear categories manually.'); break; }
         const a = await r.json();
         if (CATS.includes(a.category)) out[i.k] = {c:a.category,p:a.confidence};
-      } catch(e) { toast('Jev is unavailable. Please review unclear categories.'); break; }
+      } catch(e) { toast('Jev is unavailable. Please review unclear categories manually.'); break; }
     }
     return out;
   }
@@ -1104,6 +1104,8 @@ async function sendChat(q) {
         last.sources = refs.map(d=>({url:d.url,title:'MoneyTrail library: '+d.title,lib:true}));
         return;
       }
+      const failure = await response.json().catch(() => ({}));
+      throw {code: failure.reason === 'credit_or_tier' ? 'gateway_credit' : 'gateway_unavailable'};
     }
     if (!sample) throw {code:'no_ai'};
     setBusy(4, true); ctrl = new AbortController();
@@ -1117,7 +1119,7 @@ async function sendChat(q) {
     if (pendingSources.length) last.sources = [...new Map(pendingSources.map(s => [s.url, s])).values()];
   } catch (e) {
     if (e?.name === 'AbortError') last.content = last.content === 'Thinking…' ? 'Stopped.' : last.content;
-    else { pendingActions = []; pendingSources = []; last.content = offlineAnswer(q) + (e?.code === 'gateway_unavailable' ? '\n\n(Online AI is unavailable. This answer uses the local MoneyTrail library and your data.)' : '') + (e?.code === 'rate_limited' ? '\n\n(The AI is busy right now; this is a quick answer from your data.)' : ''); if (pendingActions.length) last.actions = pendingActions; if (pendingSources.length) last.sources = pendingSources; }
+    else { pendingActions = []; pendingSources = []; last.content = offlineAnswer(q) + (e?.code === 'gateway_credit' ? '\n\n(Online AI needs available Vercel AI Gateway credits. This answer uses the local MoneyTrail library and your data.)' : e?.code === 'gateway_unavailable' ? '\n\n(Online AI is unavailable. This answer uses the local MoneyTrail library and your data.)' : '') + (e?.code === 'rate_limited' ? '\n\n(The AI is busy right now; this is a quick answer from your data.)' : ''); if (pendingActions.length) last.actions = pendingActions; if (pendingSources.length) last.sources = pendingSources; }
   } finally {
     setBusy(4, false); chatBusy = false; ctrl = null; $('send').textContent = 'Send'; renderChat(); save();
   }
@@ -1159,7 +1161,7 @@ function route() {
   let v = location.hash.slice(1);
   if (!mode) v = 'signin';
   else if (!VIEWS.includes(v) || v === 'signin') v = S.txns.length ? 'home' : 'connect';
-  $('side').hidden = !mode; $('signout').hidden = !mode; $('app').classList.toggle('signed-out', !mode);
+  $('side').hidden = !mode; $('signout').hidden = !mode; $('signout').textContent = db ? 'Sign out' : 'Close workspace'; $('app').classList.toggle('signed-out', !mode);
   VIEWS.forEach(x => $('v-' + x).hidden = x !== v);
   document.querySelectorAll('#tabs a').forEach(a => a.getAttribute('href') === '#' + v ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current'));
   render(v);
@@ -1175,12 +1177,12 @@ function render(v) {
   $('bellN').hidden = !N.length; $('bellN').textContent = N.length;
   $('noteList').innerHTML = N.length ? N.map(noteItem).join('') : '<li class="mute">Nothing needs you right now.</li>';
   $('who').innerHTML = mode === 'demo' ? 'Demo account<span class="demo-tag">DEMO</span>' : mode ? esc(userName ? 'Signed in as ' + userName : (db ? 'Signed in' : 'Saved in this browser')) : '';
-  if (v === 'signin') { $('goAccount').textContent = userName ? `Continue as ${userName}` : 'Continue with your Claude account'; $('signNote').textContent = acct ? 'Sign in with your Claude account: no new password. Your data is saved privately to your account.' : 'Sign in with your Claude account. Open MoneyTrail on claude.ai while signed in to save to your account; here, data stays in this browser.'; return; }
+  if (v === 'signin') { $('goAccount').textContent = userName ? `Continue as ${userName}` : acct ? 'Continue with your Claude account' : 'Open my workspace'; $('signNote').textContent = acct ? 'Your workspace is saved to your Claude account.' : 'Your workspace is saved in this browser on this device. This version does not have account sign-in.'; return; }
   const learnedN = Object.values(S.learned).filter(x => x.by === 'you').length, aiN = S.txns.filter(t => t.by === 'ai').length;
 
   if (v === 'connect') {
     $('hiTitle').textContent = mode === 'demo' ? 'Connect your accounts (demo)' : userName ? `Welcome, ${userName.split(' ')[0]}. Connect your accounts` : 'Connect your accounts';
-    $('hiText').textContent = (mode === 'demo' ? 'This demo uses made-up data, so you can try linking, uploading and undoing safely. ' : db ? 'Your data is saved privately to your Claude account. ' : 'Open this page on claude.ai while signed in to save to your account; for now data stays in this browser. ') + 'Choose what you want to bring in. You can change this later.';
+    $('hiText').textContent = (mode === 'demo' ? 'This demo uses made-up data, so you can try linking, uploading and undoing safely. ' : db ? 'Your data is saved privately to your Claude account. ' : 'Your data stays in this browser on this device. ') + 'Choose what you want to bring in. You can change this later.';
     $('setupSteps').innerHTML = [[S.txns.length, 'Bring in transactions'], [S.ais.length, 'Add tax information (optional)'], [0, 'Review your overview']].map(([d, l], i) => `<li class="${d ? 'done' : ''}"><i>${d ? '✓' : i + 1}</i>${l}</li>`).join('');
     $('toHome').hidden = !S.txns.length;
     if (!$('stmtBank').options.length) $('stmtBank').innerHTML = BANKS.map(b => `<option>${esc(b)}</option>`).join('');
@@ -1468,11 +1470,11 @@ async function enterDemo() {
 }
 $('goAccount').onclick = enterAccount;
 $('goDemo').onclick = enterDemo;
-$('signout').onclick = () => { clearTimeout(saveT); setMode(null); db = null; S = EMPTY(); undoStack = []; undoState(); $('drawer').classList.remove('open'); location.hash = 'signin'; route(); toast('Signed out.'); };
+$('signout').onclick = () => { clearTimeout(saveT); setMode(null); db = null; S = EMPTY(); undoStack = []; undoState(); $('drawer').classList.remove('open'); location.hash = 'signin'; route(); toast('Workspace closed.'); };
 
 if (mode) S = loadLocal();
 route();
-getSample().then(s => { $('aiNote').textContent = s ? 'MoneyTrail can explain and organise; you review and submit. AI can make mistakes, so check official guidance for important decisions.' : 'AI is off in this view, so you get quick answers worked out from your data.'; });
+getSample().then(s => { $('aiNote').textContent = s ? 'MoneyTrail can explain and organise; you review and submit. AI can make mistakes, so check official guidance for important decisions.' : 'Quick answers use your data and the local library. Online AI requires Vercel AI Gateway credits.'; });
 (async () => {
   if (!window.claude?.use) return;
   const [user, d] = await Promise.all([window.claude.use('user').catch(() => null), window.claude.use('db').catch(() => null)]);
