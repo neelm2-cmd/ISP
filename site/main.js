@@ -1,4 +1,4 @@
-// MoneyTrail landing page: three small Three.js scenes (hero coin, agents relay, 3D chart).
+// MoneyTrail landing page: three small Three.js scenes (hero money-flow scene, agents relay, 3D chart).
 // Each scene renders only while on screen; reduced motion renders single still frames.
 import * as THREE from 'three';
 
@@ -28,48 +28,81 @@ function canvasTex(w, h, paint) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
-const faceTex = () => canvasTex(512, 512, (g, w) => {
-  const r = g.createRadialGradient(w * .38, w * .32, 20, w / 2, w / 2, w / 2);
-  r.addColorStop(0, '#818cf8'); r.addColorStop(.6, '#4f46e5'); r.addColorStop(1, '#3730a3');
-  g.fillStyle = r; g.fillRect(0, 0, w, w);
-  g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 10; g.beginPath(); g.arc(w / 2, w / 2, w * .4, 0, 7); g.stroke();
-  g.translate(w / 2, w / 2);
-  g.fillStyle = '#fff'; g.font = `800 ${w * .5}px Inter, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('₹', 0, w * .03);
-});
-
-/* ---------- 1. hero: glossy coin + falling coins and notes ---------- */
+/* ---------- 1. hero: money-flow scene (bank cards → hub → ledger, tax document, chart) ---------- */
 {
-  const S = makeScene(document.getElementById('hero3d'));
-  S.camera.position.set(0, 0, 9);
-  const gold = new THREE.MeshStandardMaterial({color: 0xf59e0b, metalness: .55, roughness: .28});
-  // coin = gold rim + two textured discs (discs keep the ₹ upright and unmirrored on both sides)
-  const holder = new THREE.Group(), face = new THREE.MeshStandardMaterial({map: faceTex(false), metalness: .2, roughness: .35, emissive: 0x312e81, emissiveIntensity: .25});
-  const rimMesh = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.55, .26, 96, 1, true), gold); rimMesh.rotation.x = Math.PI / 2;
-  const f1 = new THREE.Mesh(new THREE.CircleGeometry(1.55, 96), face), f2 = f1.clone(); f1.position.z = .13; f2.position.z = -.13; f2.rotation.y = Math.PI;
-  holder.add(rimMesh, f1, f2); S.scene.add(holder);
-  const rim = new THREE.PointLight(0xa5b4fc, 30, 12); rim.position.set(-3, 2, 3); S.scene.add(rim);
+  const host = document.getElementById('hero3d'), S = makeScene(host, 30);
+  S.scene.children.forEach(l => { if (l.isLight) l.intensity *= .55; }); // dark scene: softer light
+  const C = {indigo: 0x4f46e5, lilac: 0x818cf8, green: 0x4ade80, gold: 0xf59e0b, navy: 0x1e1b4b};
+  const world = new THREE.Group(); S.scene.add(world);
+  const glowTex = canvasTex(128, 128, (g, w) => { const r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.25, 'rgba(255,255,255,.45)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); });
+  const glow = (color, size, opacity = .8) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex, color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false})); s.scale.set(size, size, 1); return s; };
+  const panel = (w, h, d, paint, edge = C.lilac) => { // rounded-looking glass slab with a painted top
+    const tex = canvasTex(512, Math.round(512 * h / w), paint);
+    const side = new THREE.MeshStandardMaterial({color: edge, emissive: edge, emissiveIntensity: .35, roughness: .3, transparent: true, opacity: .9});
+    const top = new THREE.MeshBasicMaterial({map: tex, toneMapped: false});
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, d, h), [side, side, top, side, side, side]); return m;
+  };
+  const rr = (g, x, y, w, h, r, f) => { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = f; g.fill(); };
+  const bank = (g, x, y, s, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(x, y - s * .55); g.lineTo(x + s * .6, y - s * .2); g.lineTo(x - s * .6, y - s * .2); g.fill(); for (let i = -2; i <= 2; i++) g.fillRect(x + i * s * .22 - s * .05, y - s * .15, s * .1, s * .45); g.fillRect(x - s * .6, y + s * .32, s * 1.2, s * .1); };
 
-  const N = small ? 14 : 34, dummy = new THREE.Object3D();
-  const coins = new THREE.InstancedMesh(new THREE.CylinderGeometry(.22, .22, .05, 32), gold, N);
-  const notes = new THREE.InstancedMesh(new THREE.BoxGeometry(.62, .3, .02), new THREE.MeshStandardMaterial({color: 0x4ade80, roughness: .7, transparent: true, opacity: .85}), Math.ceil(N / 2));
-  S.scene.add(coins, notes);
-  const drops = Array.from({length: N + Math.ceil(N / 2)}, (_, i) => ({mesh: i < N ? coins : notes, i: i < N ? i : i - N,
-    x: (Math.random() - .5) * 11, y: Math.random() * 10 - 5, z: -1.5 - Math.random() * 4, sp: .35 + Math.random() * .5, r: Math.random() * 6, rs: (Math.random() - .5) * 2}));
+  // floor glow + hub ring
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), new THREE.MeshBasicMaterial({map: glowTex, color: 0x6366f1, transparent: true, opacity: .45, depthWrite: false})); // soft round glow, no hard edge
+  floor.rotation.x = -Math.PI / 2; floor.position.y = -.02; world.add(floor);
+  const hub = new THREE.Group(); world.add(hub);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(.75, .07, 16, 80), new THREE.MeshBasicMaterial({color: C.lilac, toneMapped: false})); ring.rotation.x = Math.PI / 2; ring.position.y = .12;
+  const ring2 = new THREE.Mesh(new THREE.TorusGeometry(1.05, .025, 12, 80), new THREE.MeshBasicMaterial({color: C.green, transparent: true, opacity: .7, toneMapped: false})); ring2.rotation.x = Math.PI / 2; ring2.position.y = .05;
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(.68, .78, .18, 64), new THREE.MeshStandardMaterial({color: C.navy, emissive: C.indigo, emissiveIntensity: .5, roughness: .4})); disc.position.y = .05;
+  const hubGlow = glow(C.lilac, 3.2, .55); hubGlow.position.y = .25;
+  hub.add(disc, ring, ring2, hubGlow);
+
+  // three bank-account cards stacked above the hub
+  const cardCols = ['#4f46e5', '#22c55e', '#6366f1'], cards = cardCols.map((col, i) => {
+    const m = panel(2.3, 1.35, .09, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, col); gr.addColorStop(1, '#1e1b4b'); rr(g, 0, 0, w, h, 34, gr);
+      bank(g, 80, 96, 70, '#ffffff'); rr(g, 150, 70, 220, 22, 11, 'rgba(255,255,255,.85)'); rr(g, 150, 108, 150, 16, 8, 'rgba(255,255,255,.45)'); rr(g, 60, h - 70, w - 120, 14, 7, 'rgba(255,255,255,.25)'); rr(g, w - 120, h - 112, 60, 30, 10, '#4ade80'); }, i === 1 ? C.green : C.lilac);
+    m.position.set(-.2 + i * .12, 1.35 + i * .42, -.3 + i * .05); m.rotation.y = .18; world.add(m); return m;
+  });
+
+  // ledger panel (front left): UPI / NEFT / card rows
+  const ledger = panel(2.1, 1.7, .08, (g, w, h) => { rr(g, 0, 0, w, h, 30, '#151338'); const dots = ['#4ade80', '#818cf8', '#4ade80', '#f59e0b'];
+    dots.forEach((d, i) => { const y = 70 + i * 92; g.fillStyle = d; g.beginPath(); g.arc(64, y, 20, 0, 7); g.fill(); rr(g, 104, y - 12, 220 - i * 25, 22, 11, 'rgba(255,255,255,.75)'); rr(g, w - 130, y - 12, 80, 22, 11, d); }); });
+  ledger.position.set(-2.3, .25, 1.1); ledger.rotation.set(-.05, .25, 0); world.add(ledger);
+
+  // tax document (right) with a green check badge
+  const doc = panel(1, 1.3, .05, (g, w, h) => { rr(g, 0, 0, w, h, 26, '#f8fafc'); bank(g, w / 2, 150, 120, '#4f46e5'); [270, 320, 370, 420].forEach((y, i) => rr(g, 70, y, w - 140 - i * 40, 20, 10, '#c7d2fe')); }, 0xe0e7ff);
+  doc.position.set(2.35, .8, .35); doc.rotation.set(Math.PI / 2 - .25, 0, -.25); world.add(doc);
+  const badge = new THREE.Sprite(new THREE.SpriteMaterial({map: canvasTex(128, 128, (g, w) => { g.fillStyle = '#22c55e'; g.beginPath(); g.moveTo(w / 2, 8); g.lineTo(w - 14, 28); g.lineTo(w - 18, 76); g.quadraticCurveTo(w / 2, 124, 18, 76); g.lineTo(14, 28); g.closePath(); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 12; g.lineCap = 'round'; g.beginPath(); g.moveTo(38, 64); g.lineTo(56, 82); g.lineTo(92, 44); g.stroke(); }), toneMapped: false}));
+  badge.scale.set(.55, .55, 1); badge.position.set(2.7, .45, .75); world.add(badge);
+
+  // chart icon (top right)
+  const chart = new THREE.Sprite(new THREE.SpriteMaterial({map: canvasTex(128, 128, (g) => { rr(g, 4, 4, 120, 120, 26, 'rgba(79,70,229,.35)'); [[24, 70], [52, 50], [80, 28]].forEach(([x, y]) => rr(g, x, y, 22, 100 - y, 6, '#4ade80')); }), toneMapped: false}));
+  chart.scale.set(.7, .7, 1); chart.position.set(2.6, 2.6, -.6); world.add(chart);
+
+  // glowing flow lines from the hub, with light dots travelling along them
+  const hubPt = new THREE.Vector3(0, .15, 0), lineMat = new THREE.MeshBasicMaterial({color: C.lilac, transparent: true, opacity: .55, toneMapped: false});
+  const routes = [[hubPt, new THREE.Vector3(-1.2, .1, .9), new THREE.Vector3(-1.85, .2, 1.05)], [hubPt, new THREE.Vector3(1.3, .1, .6), new THREE.Vector3(2.1, .3, .55)],
+    [hubPt, new THREE.Vector3(1.6, 1.2, -.4), new THREE.Vector3(2.45, 2.4, -.55)], [new THREE.Vector3(-1.5, .1, -1.6), new THREE.Vector3(-.8, .1, -.7), hubPt], [new THREE.Vector3(.1, 1.25, -.2), new THREE.Vector3(.05, .7, -.1), hubPt]]
+    .map(p => new THREE.CatmullRomCurve3(p));
+  routes.forEach(c => world.add(new THREE.Mesh(new THREE.TubeGeometry(c, 48, .018, 6, false), lineMat)));
+  const packets = [];
+  routes.forEach((c, i) => { for (let k = 0; k < 2; k++) { const g = glow(i % 2 ? C.green : C.gold, .38, 1); const dot = new THREE.Mesh(new THREE.SphereGeometry(.04, 10, 8), new THREE.MeshBasicMaterial({color: 0xffffff})); g.add(dot); world.add(g); packets.push({g, c, o: k / 2 + i * .13}); } });
+
+  // stars
+  const starGeo = new THREE.BufferGeometry(), n = small ? 120 : 260, pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) pos.set([(Math.random() - .5) * 24, Math.random() * 10 - 2, -4 - Math.random() * 8], i * 3);
+  starGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  S.scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({color: 0xa5b4fc, size: .04, transparent: true, opacity: .6})));
 
   let mx = 0, my = 0;
   addEventListener('pointermove', e => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; }, {passive: true});
-  let last = 0;
-  S.fit = a => { S.camera.position.z = a < .9 ? 11 : 9; };
+  S.fit = a => { const d = a < .9 ? 15.5 : 12.5; S.camera.position.set(d * .62, d * .52, d * .62); S.camera.lookAt(0, 1, 0); world.position.x = a < .9 ? 0 : .2; };
   S.update = t => {
-    const dt = Math.min(.05, t - last || 0); last = t;
-    holder.rotation.y += ((reduce ? .5 : t * .6) + mx * .8 - holder.rotation.y) * (reduce ? 1 : .08);
-    holder.rotation.x += (my * .5 - holder.rotation.x) * .08;
-    holder.position.y = reduce ? 0 : Math.sin(t * 1.2) * .12;
-    for (const d of drops) {
-      if (!reduce) { d.y -= d.sp * dt; d.r += d.rs * dt; if (d.y < -5.5) { d.y = 5.5; d.x = (Math.random() - .5) * 11; } }
-      dummy.position.set(d.x, d.y, d.z); dummy.rotation.set(d.r, d.r * .7, d.r * .3); dummy.updateMatrix(); d.mesh.setMatrixAt(d.i, dummy.matrix);
-    }
-    coins.instanceMatrix.needsUpdate = notes.instanceMatrix.needsUpdate = true;
+    world.rotation.y += ((reduce ? -.35 : -.35 + Math.sin(t * .25) * .18) + mx * .35 - world.rotation.y) * (reduce ? 1 : .05);
+    world.rotation.x += (my * .08 - world.rotation.x) * .05;
+    cards.forEach((c, i) => c.position.y = 1.35 + i * .42 + (reduce ? 0 : Math.sin(t * 1.4 + i * .9) * .06));
+    ledger.position.y = .25 + (reduce ? 0 : Math.sin(t * 1.1) * .05); doc.position.y = .8 + (reduce ? 0 : Math.sin(t * 1.2 + 1) * .07); badge.position.y = doc.position.y - .38;
+    chart.position.y = 2.6 + (reduce ? 0 : Math.sin(t * 1.5 + 2) * .08);
+    const pulse = reduce ? 1 : 1 + Math.sin(t * 2.2) * .08; ring.scale.setScalar(pulse); ring2.scale.setScalar(2 - pulse); hubGlow.material.opacity = .45 + (pulse - 1) * 2;
+    packets.forEach(p => { const u = reduce ? p.o % 1 : (t * .28 + p.o) % 1; p.g.position.copy(p.c.getPointAt(u)); p.g.material.opacity = Math.sin(u * Math.PI); });
   };
 }
 
