@@ -196,7 +196,10 @@ if (document.getElementById('zoom3d') && !reduce) {
   const coin = new THREE.Group(); S.scene.add(coin);
   const disc = new THREE.Mesh(new THREE.CylinderGeometry(.95, .95, .2, 64), new THREE.MeshStandardMaterial({color: 0x4f46e5, roughness: .25, metalness: .35, emissive: 0x312e81, emissiveIntensity: .4}));
   disc.rotation.x = Math.PI / 2; coin.add(disc);
-  const face = new THREE.Sprite(new THREE.SpriteMaterial({map: canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#fff'; c.font = '700 170px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('₹', w / 2, h / 2 + 8); }), toneMapped: false}));
+  const face = new THREE.Sprite(new THREE.SpriteMaterial({map: canvasTex(256, 256, (c, w, h) => { c.strokeStyle = '#fff'; c.lineWidth = 20; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); // ₹ drawn as lines so no font can clip it
+c.moveTo(78, 62); c.lineTo(178, 62); c.moveTo(78, 104); c.lineTo(178, 104);
+c.moveTo(78, 62); c.lineTo(112, 62); c.bezierCurveTo(170, 62, 170, 146, 112, 146); c.lineTo(84, 146); c.lineTo(168, 210); c.stroke(); }), toneMapped: false}));
+  face.material.depthTest = false; face.renderOrder = 2; // the tilting coin must never hide the ₹
   face.scale.set(1.25, 1.25, 1); face.position.z = .12; coin.add(face);
   let aspect = 1;
   S.fit = a => { aspect = a; };
