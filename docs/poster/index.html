@@ -44,12 +44,37 @@ h1 em{font-style:normal;color:#4f46e5}
 .team{margin-top:10px;font-size:14px;color:#a5b4fc}
 .qr{background:#fff;border-radius:16px;padding:12px;text-align:center;color:#1e1b4b;font-size:13px;font-weight:700}
 .qr img{width:100%;display:block;margin-bottom:6px}
+</style>
+<style>/* dark navy theme, matches the app and website */
+body{background:#0f0d2e;color:#eef0ff}
+.page{background:radial-gradient(circle at 85% 4%,#312e81 0,transparent 38%),radial-gradient(circle at 0 55%,#1e1b4b 0,transparent 35%),linear-gradient(180deg,#0f0d2e,#1e1b4b)}
+.blob{display:none}
+.logo{box-shadow:0 0 0 6px rgba(129,140,248,.25),0 10px 30px rgba(79,70,229,.6)}
+.course,h1 em,.arrow{color:#a5b4fc}
+.lead,.step p{color:#b4b8d8}
+.mess{background:rgba(255,255,255,.03);border-color:#3a3f74}
+.mess span{background:#1a1745;border-color:#36317a;color:#b4b8d8}.mess .t{color:#8b93c9}
+.clean{background:linear-gradient(135deg,#4f46e5,#6366f1);box-shadow:0 20px 50px -20px rgba(99,102,241,.8)}
+.step{background:#1a1745;border-color:#2e2a66}
+.num{box-shadow:0 0 0 8px rgba(129,140,248,.18)}
+.chip{background:#26225c;color:#c7d2fe}
+.win{background:#0f0d2e;box-shadow:0 0 0 1px #36317a,0 -10px 30px -18px rgba(0,0,0,.6)}
+.bar{background:#15123a;border-color:#2e2a66}.bar i{background:#3a3f74}
+.win.fit img{background:#0f0d2e}
+.foot{background:#0b0a24;border-top:1px solid #2e2a66}
+.menu{margin-top:26px;display:grid;grid-template-columns:330px 1fr;gap:28px;align-items:center;background:#1a1745;border:1px solid #2e2a66;border-radius:24px;padding:18px 26px 18px 18px}
+.menu img{width:100%;height:190px;object-fit:cover;border-radius:16px;display:block}
+.menu h2{margin:0;font-size:32px;letter-spacing:-1px}.menu p{margin:8px 0 0;font-size:18px;color:#b4b8d8}
+.step p{min-height:0}.win{height:200px}.win img{height:174px}
+.win.fit img{object-fit:cover;object-position:top center}
+.menu{grid-template-columns:200px 1fr}.menu img{height:200px;object-fit:contain;background:#100e33;object-view-box:inset(24% 36% 26% 36%)}
+h1{margin-top:26px;font-size:76px}.lead{font-size:22px;margin-top:16px}.mess,.clean{height:130px}.mess span{font-size:13px}.mess span[style*="top:112px"]{top:90px!important}.mess span[style*="top:70px"]{top:52px!important}.mess span[style*="top:72px"]{top:54px!important}.menu{margin-top:20px;padding:12px 22px 12px 12px}.win{height:208px}.win img{height:182px}.step p{font-size:17px;margin-top:8px}.foot{padding-top:24px;padding-bottom:22px}.problem{margin-top:30px}.steps{margin-top:24px;gap:24px}
 </style></head><body><div class="page">
 <div class="blob b1"></div><div class="blob b2"></div>
 <div class="in">
   <div class="brand"><div class="logo">₹</div>MoneyTrail<span class="course">ISP 2026 · AI in Finance</span></div>
   <h1>Your bank statement, <em>sorted.</em><br>Your tax, <em>explained.</em></h1>
-  <p class="lead">A money and income-tax helper for salaried people in India: see where your money went, get a tax estimate, and ask questions in English or Hinglish.</p>
+  <p class="lead">A money and income-tax helper for salaried people in India: see where your money went, get a tax estimate, and ask questions in English or Hinglish. Four AI agents sort, check and explain. You stay in charge.</p>
 
   <div class="problem">
     <div class="mess">
@@ -64,6 +89,7 @@ h1 em{font-style:normal;color:#4f46e5}
     <div class="clean"><b>MoneyTrail turns this into answers.</b><div>Where did my money go? How much tax do I owe? What should I check before filing?</div></div>
   </div>
 
+  <div class="menu"><img src="img/5-menu.png" alt="The circle menu: six sections around a rupee coin"><div><h2>One circle to move around</h2><p>After sign-in you land on a dark start page with a circle of six sections around the ₹ coin. Pick one and the page opens with a circle animation; the coin docks in the top right. Tap it to bring the circle back.</p></div></div>
   <div class="steps">
     <div class="step"><div class="hd"><div class="num">1</div><h2>Upload a statement</h2></div><p>Every line is read and saved once. Lines it can't read are shown to you, never guessed.</p><span class="chip">Bank CSV + AIS</span><div class="win"><div class="bar"><i></i><i></i><i></i></div><img src="img/1-overview.png" alt="MoneyTrail overview: money in, spent, saved and tax estimate"></div></div>
     <div class="step"><div class="hd"><div class="num">2</div><h2>Every payment sorted</h2></div><p>Rules for known shops, AI for the rest, and it learns from your corrections. Each line shows <b>why</b>. Paid a person by UPI? You decide.</p><span class="chip">Matched · Suggested · Check</span><div class="win"><div class="bar"><i></i><i></i><i></i></div><img style="object-position:left 42%" src="img/2-transactions.png" alt="Transactions sorted into categories with reasons"></div></div>

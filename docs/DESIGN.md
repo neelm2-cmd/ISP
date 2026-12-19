@@ -14,14 +14,15 @@ Wireframes: [docs/wireframes](wireframes/) (open `index.html`, or the PNG per sc
 
 ## Look
 
-Clean white with indigo (`#4f46e5`) buttons, links and chart bars; a light grey sidebar on a laptop and a bottom bar on a phone. A matching dark mode follows the device setting. Yellow marks demo data and "Expected" dates; red marks a crossed limit. No agent names are shown to the user.
+Dark navy (`#0f0d2e` to `#1e1b4b`) on every page, the same as the website, with indigo (`#818cf8`) buttons, links and chart bars. The logo is a white ₹ on an indigo square. No sidebar: a slim top bar, and a ₹ coin in the top right that opens the circle menu. Picking a section opens the page with a growing circle. Yellow marks demo data and "Expected" dates; red marks a crossed limit. Agent names appear only on the Agents page.
 
 ## Screens
 
 | Screen | Purpose | Main parts |
 |---|---|---|
-| Sign in | Enter | One statement, **Continue with your Claude account**, **Try the demo**, Google greyed out ("not available yet"), the no-credentials promise |
-| Accounts | Data in (first screen after sign-in) | Three setup steps, bank linking marked "Not live yet", CSV upload, import receipt with Undo, optional AIS upload, account list |
+| Sign in | Enter | Dark hero with falling coins and our own 3D image, **Open my workspace**, **Try the demo (sample data)**, **Continue with Google** marked "Not switched on yet", the no-credentials promise |
+| Start | First screen after sign-in | "Know where every rupee goes.", the no-credentials promise, and a circle of six sections (Overview, Transactions, Income & tax, Assistant, Agents, Accounts) around the ₹ coin |
+| Accounts | Data in (first screen when there is no data yet) | Three setup steps, bank linking marked "Not live yet", CSV upload, import receipt with Undo, optional AIS upload, account list |
 | Overview | The year at a glance | Money in / spent / saved, monthly bars, tax estimate (range or "Needs review"), up to three alerts, a quick question box |
 | Transactions | Every line | Search, category filter, date / merchant / category / amount, "Suggested" until confirmed, import issues (never guessed), export, limits, bills |
 | Income & tax | The tax year | See the order below |
