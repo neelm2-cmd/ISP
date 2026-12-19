@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>MoneyTrail: how it works</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff;font:16px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#111827}
+.page{width:1200px;padding:56px 60px 40px;display:flex;flex-direction:column;gap:34px}
+.eyebrow{font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#4f46e5;margin:0 0 6px}
+h1{margin:0;font-size:58px;letter-spacing:-1.5px;line-height:1.05}
+h1 span{color:#4f46e5}
+.lead{margin:12px 0 0;font-size:21px;color:#4b5563;max-width:900px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:30px}
+.logo{width:84px;height:84px;border-radius:22px;background:#4f46e5;color:#fff;display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:800;flex:none}
+h2{margin:0 0 14px;font-size:26px;letter-spacing:-.4px;display:flex;align-items:center;gap:12px}
+h2 .n{width:34px;height:34px;border-radius:50%;background:#eef2ff;color:#4f46e5;font-size:17px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.kpi{background:#f5f6fa;border-radius:16px;padding:18px 20px}
+.kpi b{display:block;font-size:34px;letter-spacing:-.8px;color:#111827}
+.kpi span{font-size:14px;color:#6b7280}
+.flow{display:grid;grid-template-columns:1fr 26px 1fr 26px 1fr 26px 1fr 26px 1fr;align-items:stretch}
+.arr{display:flex;align-items:center;justify-content:center;color:#a5b4fc;font-size:24px;font-weight:800}
+.step{border:1px solid #e5e7eb;border-radius:16px;padding:16px 15px;display:flex;flex-direction:column;gap:7px;background:#fff}
+.step .ic{width:42px;height:42px;border-radius:12px;background:#eef2ff;display:flex;align-items:center;justify-content:center;font-size:22px}
+.step h3{margin:0;font-size:18px}
+.step p{margin:0;font-size:13.5px;color:#4b5563}
+.step .tag{margin-top:auto;font-size:12px;font-weight:700;color:#4338ca;background:#eef2ff;border-radius:99px;padding:3px 10px;align-self:flex-start}
+.step.code .tag{color:#065f46;background:#ecfdf5}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:26px}
+.card{border:1px solid #e5e7eb;border-radius:18px;padding:22px 24px}
+.ladder{display:flex;flex-direction:column;gap:9px}
+.rung{display:grid;grid-template-columns:30px 1fr auto;gap:12px;align-items:center;padding:11px 14px;border-radius:12px;background:#f5f6fa}
+.rung .k{width:30px;height:30px;border-radius:50%;background:#4f46e5;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:14px}
+.rung b{font-size:15.5px}.rung small{display:block;color:#6b7280;font-size:13px}
+.pill{font-size:12px;font-weight:700;border-radius:99px;padding:3px 10px;white-space:nowrap}
+.ok{background:#dcfce7;color:#166534}.warn{background:#fef3c7;color:#92400e}.chk{background:#fee2e2;color:#991b1b}.rule{background:#e0e7ff;color:#3730a3}
+.eg{margin-top:12px;font-size:13px;color:#4b5563;background:#fff;border:1px dashed #c7d2fe;border-radius:10px;padding:9px 12px;font-family:ui-monospace,Menlo,monospace}
+.src3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:4px}
+.s{border-radius:14px;padding:14px;background:#f5f6fa}
+.s .ic{font-size:22px}.s b{display:block;font-size:15.5px;margin:4px 0 2px}.s p{margin:0;font-size:13px;color:#4b5563}
+.chat{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+.q{align-self:flex-end;background:#eef2ff;border-radius:14px 14px 4px 14px;padding:8px 13px;font-size:14px}
+.a{border:1px solid #e5e7eb;border-radius:14px 14px 14px 4px;padding:10px 13px;font-size:13.5px;color:#374151}
+.a .cite{display:inline-block;margin-top:6px;font-size:12px;border:1px solid #e5e7eb;border-radius:8px;padding:2px 8px;color:#4338ca}
+.road{display:grid;grid-template-columns:1fr 40px 1fr 40px 1fr;align-items:stretch}
+.stage{border-radius:16px;padding:18px 18px;border:1px solid #e5e7eb}
+.stage.now{background:#4f46e5;color:#fff;border-color:#4f46e5}
+.stage.now p{color:#e0e7ff}
+.stage .when{font-size:12px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;opacity:.8}
+.stage h3{margin:4px 0 6px;font-size:19px}.stage p{margin:0;font-size:13.5px;color:#4b5563}
+.safe{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.sf{border-radius:14px;padding:16px;background:#f5f6fa;border-top:4px solid #4f46e5}
+.sf b{display:block;font-size:15.5px;margin-bottom:4px}.sf p{margin:0;font-size:13.5px;color:#4b5563}
+.quote{font-size:17px;font-weight:600;text-align:center;padding:14px;border-radius:14px;background:#eef2ff;color:#312e81}
+footer{display:flex;justify-content:space-between;font-size:13px;color:#6b7280;border-top:1px solid #e5e7eb;padding-top:14px}
+</style></head><body><div class="page">
+
+<div class="top"><div>
+  <p class="eyebrow">ISP 2026 · AI in Finance</p>
+  <h1>Money<span>Trail</span>: your money and tax,<br>explained in one place</h1>
+  <p class="lead">Upload your bank statement and AIS. MoneyTrail sorts every payment, tracks your spending and estimates your income tax. An AI assistant explains it all, with sources. <b>You stay in control.</b></p>
+</div><div class="logo">₹</div></div>
+
+<div class="kpis">
+  <div class="kpi"><b>135</b><span>demo transactions read from one statement</span></div>
+  <div class="kpi"><b>102</b><span>Indian merchant rules, plus AI for the rest</span></div>
+  <div class="kpi"><b>32</b><span>sourced notes in the assistant's finance library</span></div>
+  <div class="kpi"><b>0</b><span>passwords, OTPs or PINs ever asked for</span></div>
+</div>
+
+<div>
+<h2><span class="n">1</span>How it works</h2>
+<div class="flow">
+  <div class="step code"><div class="ic">📄</div><h3>Upload</h3><p>Bank statement (CSV) and AIS from the income-tax portal. Duplicates skipped.</p><span class="tag">Code</span></div>
+  <div class="arr">→</div>
+  <div class="step code"><div class="ic">🔍</div><h3>Read &amp; check</h3><p>Reads UPI, NEFT, NACH, ATM and card lines. Unreadable lines are shown to you, never guessed.</p><span class="tag">Code</span></div>
+  <div class="arr">→</div>
+  <div class="step"><div class="ic">🏷️</div><h3>Sort</h3><p>Rules first, then AI for unknown payees. Learns from every correction you make.</p><span class="tag">Code + AI</span></div>
+  <div class="arr">→</div>
+  <div class="step code"><div class="ic">🧮</div><h3>Count &amp; tax</h3><p>Monthly income statement, limits, bills, and a step-by-step tax estimate (2026-27 rules).</p><span class="tag">Code only</span></div>
+  <div class="arr">→</div>
+  <div class="step"><div class="ic">💬</div><h3>Explain</h3><p>The assistant answers in plain English or Hinglish, using your figures and official sources.</p><span class="tag">AI explains</span></div>
+</div>
+</div>
+
+<div class="two">
+<div class="card">
+  <h2><span class="n">2</span>Smart categories</h2>
+  <div class="ladder">
+    <div class="rung"><span class="k">1</span><div><b>Your choice</b><small>Change a payee once; all its payments follow</small></div><span class="pill ok">Confirmed</span></div>
+    <div class="rung"><span class="k">2</span><div><b>Merchant rules</b><small>Swiggy → Food · LIC → Insurance (80C)</small></div><span class="pill rule">Matched</span></div>
+    <div class="rung"><span class="k">3</span><div><b>Paid to a person by UPI</b><small>Not knowable, so never guessed: you pick</small></div><span class="pill chk">Check</span></div>
+    <div class="rung"><span class="k">4</span><div><b>AI suggestion with confidence</b><small>Under 60% sure → you decide</small></div><span class="pill warn">Suggested</span></div>
+  </div>
+  <div class="eg">UPI-PRIYA SHARMA-98xxxxxx10@ybl &nbsp;→&nbsp; Check · "Paid to a person by UPI: pick what it was for"</div>
+</div>
+<div class="card">
+  <h2><span class="n">3</span>An assistant that cites its sources</h2>
+  <div class="src3">
+    <div class="s"><div class="ic">📊</div><b>Your data</b><p>Totals and tax worked out by MoneyTrail's code</p></div>
+    <div class="s"><div class="ic">📚</div><b>Finance library</b><p>32 notes from RBI, SEBI, the income-tax portal, NPCI…</p></div>
+    <div class="s"><div class="ic">🌐</div><b>Web search</b><p>For anything current; official sites first, no personal data</p></div>
+  </div>
+  <div class="chat">
+    <div class="q">How does the repo rate affect my EMI?</div>
+    <div class="a">Most new floating-rate loans are linked to the repo rate, so when RBI changes it, your EMI or loan tenure can change…<br><span class="cite">MoneyTrail library: Repo rate ↗ rbi.org.in</span></div>
+  </div>
+</div>
+</div>
+
+<div>
+<h2><span class="n">4</span>Bank linking: the road ahead</h2>
+<div class="road">
+  <div class="stage now"><div class="when">Today</div><h3>Upload statements</h3><p>Download from net banking each month. Works for every bank, needs no licence, and your data stays with you.</p></div>
+  <div class="arr">→</div>
+  <div class="stage"><div class="when">Next</div><h3>Quick add &amp; PDF statements</h3><p>Add cash spends by hand and read PDF statements in the browser. Monthly upload reminders.</p></div>
+  <div class="arr">→</div>
+  <div class="stage"><div class="when">Future</div><h3>Account Aggregator</h3><p>RBI's consent-based bank linking, through a regulated partner (FIU) and our own server. Shown as a demo today.</p></div>
+</div>
+</div>
+
+<div>
+<h2><span class="n">5</span>Built to be safe</h2>
+<div class="safe">
+  <div class="sf"><b>You file, you pay</b><p>MoneyTrail never files a return, pays tax or moves money. It links to the official portal.</p></div>
+  <div class="sf"><b>Estimates, clearly labelled</b><p>Every tax figure shows its inputs and sources. Demo data is always marked.</p></div>
+  <div class="sf"><b>Nothing is guessed</b><p>Unclear lines and person-to-person payments go to you to decide.</p></div>
+  <div class="sf"><b>Information, not advice</b><p>The assistant explains; for personal investment advice it suggests a SEBI-registered adviser.</p></div>
+</div>
+</div>
+
+<div class="quote">"MoneyTrail never asks for your net-banking password, OTP, UPI PIN, or card details."</div>
+
+<footer><span>Team: Neel Maheshwari · Mansi Mehta · Aum Gandhi</span><span>Figures shown use made-up demo data · github.com/neelm2-cmd/ISP</span></footer>
+</div></body></html>
