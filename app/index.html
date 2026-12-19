@@ -251,6 +251,8 @@ details ol{margin:8px 0;padding-left:22px}
       </div>
       <div class="card">
         <h3>Upload a statement</h3>
+        <p class="small"><label><input type="checkbox" id="jevOpt"> Use Jev for unclear categories</label></p>
+        <p class="small mute">When enabled, a shortened merchant description and payment direction are sent to Vercel AI Gateway and TypeSafe for category suggestions.</p>
         <p class="small mute">Add a CSV from your bank (HDFC, SBI, ICICI, Axis and most others). Entries already saved are skipped, so nothing is counted twice.</p>
         <div class="row"><label class="small">Bank <select id="stmtBank" aria-label="Which bank is this statement from?"></select></label>
           <label class="btn">Choose CSV file<input type="file" id="fStmt" accept=".csv,text/csv" multiple></label></div>
@@ -366,6 +368,8 @@ details ol{margin:8px 0;padding-left:22px}
   <div class="chat">
     <div class="msgs" id="msgs" aria-live="polite"></div>
     <div class="chips" id="chips"></div>
+    <p class="small"><label><input type="checkbox" id="ragOpt"> Use online AI for general finance questions</label></p>
+    <p class="small mute">When enabled, general questions and matching public library notes are sent to Vercel AI Gateway.</p>
     <form class="composer" id="chatF"><textarea id="chatIn" rows="1" placeholder="Ask about spending, a bill, your tax, or any money question…" aria-label="Message"></textarea><button class="pri" id="send">Send</button></form>
     <p class="small mute" style="margin:6px 2px 0" id="aiNote"></p>
   </div>
@@ -563,6 +567,20 @@ async function categorise() {
   return {byRule, byLearn, byAI, other: fresh.filter(t => t.cat === 'Other').length};
 }
 async function askClaudeForCategories(items) {
+  if ($('jevOpt').checked) {
+    const out = {};
+    for (const i of items.slice(0,80)) {
+      try {
+        const description = merchantKey(i.eg).slice(0,80);
+        const r = await fetch('/api/jev',{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({description,direction:i.amt>0?'in':'out',categories:CATS})});
+        if (!r.ok) continue;
+        const a = await r.json();
+        if (CATS.includes(a.category)) out[i.k] = {c:a.category,p:a.confidence};
+      } catch(e) {}
+    }
+    return out;
+  }
   const sample = await getSample(); if (!sample) return null;
   try {
     setBusy(2, true);
@@ -1076,6 +1094,17 @@ async function sendChat(q) {
   const last = S.chat[S.chat.length-1], el = () => document.querySelector(`#msgs [data-i="${S.chat.length-1}"]`);
   const sample = await getSample();
   try {
+    if ($('ragOpt').checked) {
+      const refs = kbSearch(q, 4);
+      const response = await fetch('/api/rag', {method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({question:q,notes:refs.map(d=>({title:d.title,text:d.text,url:d.url}))})});
+      if (response.ok) {
+        const data = await response.json();
+        last.content = data.answer;
+        last.sources = refs.map(d=>({url:d.url,title:'MoneyTrail library: '+d.title,lib:true}));
+        return;
+      }
+    }
     if (!sample) throw {code:'no_ai'};
     setBusy(4, true); ctrl = new AbortController();
     const msgs = S.chat.slice(0, -1).slice(-12).map(m => ({role:m.role, content:m.content}));
