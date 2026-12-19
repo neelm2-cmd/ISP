@@ -55,6 +55,17 @@ header .btn{min-height:42px;padding:0 16px;font-size:15px}
 .trust{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;color:var(--mute);max-width:34em}
 .trust svg{flex:none;margin-top:2px}
 .herovid{grid-column:1/-1;width:min(100%,880px);justify-self:center;margin-top:12px;position:relative;border-radius:22px;padding:6px;background:linear-gradient(135deg,rgba(129,140,248,.7),rgba(74,222,128,.35));box-shadow:0 30px 80px -20px rgba(79,70,229,.7),0 0 0 1px rgba(255,255,255,.08)}.herovid video{display:block;width:100%;aspect-ratio:16/9;border-radius:17px;background:#0f0d2e;object-fit:cover}
+.zoom{position:relative;height:340vh;background:#0f0d2e;color:#fff}
+.zpin{position:sticky;top:0;height:100vh;overflow:hidden;display:grid;place-items:center;background:radial-gradient(60% 55% at 50% 50%,rgba(79,70,229,.35),transparent 70%)}
+.zscene{position:absolute;inset:0}.zscene canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
+.zstep{position:absolute;inset:auto 20px;max-width:680px;margin:auto;text-align:center;opacity:0;pointer-events:none;will-change:opacity,transform}
+.zstep h2{color:#fff;margin:0 0 10px}.zstep p{color:#c7d2fe;margin:0 auto 18px;max-width:46ch}.zstep .eyebrow{color:#a5b4fc}
+.zstep:first-of-type{top:62vh}.zlast{bottom:9vh}
+.zgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:440px;margin:18px auto 0}
+.zgrid a{display:grid;gap:2px;padding:16px 12px;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(6px);color:#fff;text-decoration:none;font-weight:650}
+.zgrid a:hover{background:rgba(79,70,229,.45)}.zgrid b{color:#a5b4fc;font-size:13px}.zgrid small{color:#c7d2fe;font-weight:400}
+.nogl .zoom,.zoom.still{height:auto}.nogl .zpin,.zoom.still .zpin{position:relative;height:auto;display:grid;gap:56px;padding:80px 0}.nogl .zstep,.zoom.still .zstep{position:relative;inset:auto;opacity:1!important;transform:none!important;pointer-events:auto}.nogl .zscene,.zoom.still .zscene{display:none}
+@media(prefers-reduced-motion:reduce){.zoom{height:auto}.zpin{position:relative;height:auto;display:grid;gap:56px;padding:80px 0}.zstep{position:relative;inset:auto;opacity:1!important;transform:none!important;pointer-events:auto}.zscene{display:none}}
 .stage{position:relative;height:clamp(340px,44vw,520px)}
 .stage canvas,.scene canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
 .flat{display:none}
@@ -198,6 +209,15 @@ footer a{color:var(--mute)}
   </div>
 </section>
 
+<section class="zoom" id="zoom" aria-label="Scroll to zoom into MoneyTrail">
+  <div class="zpin">
+    <div class="zscene" id="zoom3d" aria-hidden="true"></div>
+    <div class="zstep" data-in="0" data-out=".22"><div class="eyebrow">Scroll to zoom</div><h2>Every rupee, in one ring.</h2><p>Bank accounts, UPI payments and tax pulled into one place. Keep scrolling.</p></div>
+    <div class="zstep" data-in=".3" data-out=".66"><h2>Zoom in: four agents inside.</h2>
+      <div class="zgrid"><a href="#agents"><b>1</b>Intake<small>Reads statements</small></a><a href="#agents"><b>2</b>Categorise<small>Sorts payments</small></a><a href="#agents"><b>3</b>Records &amp; Tax<small>Fixed code, no AI</small></a><a href="#agents"><b>4</b>Communicate<small>Explains &amp; alerts</small></a></div></div>
+    <div class="zstep zlast" data-in=".78" data-out="2"><h2>One clear answer.</h2><p>Where your money went, and your tax estimate with every step shown.</p><a class="btn pri" href="app/">Try the demo</a></div>
+  </div>
+</section>
 <section class="block tour" id="tour">
   <div class="wrap">
     <div class="head reveal" style="text-align:center;margin-inline:auto"><div class="eyebrow">See it in action</div><h2>Watch MoneyTrail in 3D, then in action.</h2><p class="lede" style="margin-inline:auto">Start with the 3D intro, then pick a part of the working app to watch. App clips use demo data.</p></div>
@@ -388,6 +408,20 @@ window.MT_CHART = [['Apr',105000,40005],['May',105000,38934],['Jun',107350,38753
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), {threshold: .12});
   document.querySelectorAll('.reveal').forEach(el => io.observe(el));
   try { const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) throw 0; } catch { document.documentElement.classList.add('nogl'); }
+})();
+</script>
+<script>
+// scroll-zoom section: progress 0..1 while the pinned frame is on screen; text steps fade and zoom with it
+(() => {
+  const z = document.getElementById('zoom'), steps = [...z.querySelectorAll('.zstep')];
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return z.classList.add('still');
+  const k = (a, b, x) => Math.min(1, Math.max(0, (x - a) / (b - a)));
+  const tick = () => {
+    const r = z.getBoundingClientRect(), p = k(0, r.height - innerHeight, -r.top); window.MT_ZOOM = p;
+    steps.forEach(el => { const i = +el.dataset.in, o = +el.dataset.out, a = i === 0 ? 1 : k(i, i + .08, p), b = 1 - k(o, o + .08, p), v = Math.min(a, b);
+      el.style.opacity = v; el.style.transform = `scale(${.86 + .14 * a + .25 * (1 - b)})`; el.style.pointerEvents = v > .5 ? 'auto' : 'none'; });
+  };
+  addEventListener('scroll', tick, {passive: true}); addEventListener('resize', tick); tick();
 })();
 </script>
 <script type="module" src="site/main.js"></script>

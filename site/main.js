@@ -181,6 +181,40 @@ if (document.getElementById('hero3d')) {
   };
 }
 
+/* ---------- 4. scroll zoom: a twisting ring of tiles; scrolling pulls back to circle the agents, then closes in on the ₹ coin ---------- */
+if (document.getElementById('zoom3d') && !reduce) {
+  const S = makeScene(document.getElementById('zoom3d'), 40), L = THREE.MathUtils;
+  S.scene.children.forEach(l => { if (l.isLight) l.intensity *= .8; });
+  const ring = new THREE.Group(); S.scene.add(ring);
+  const N = 72, R = 3.2, geo = new THREE.BoxGeometry(.12, 1.25, .55);
+  const white = new THREE.MeshStandardMaterial({color: 0xf5f6ff, roughness: .35, metalness: .05}), indigo = new THREE.MeshStandardMaterial({color: 0x818cf8, roughness: .3, emissive: 0x4f46e5, emissiveIntensity: .35}), green = new THREE.MeshStandardMaterial({color: 0x4ade80, roughness: .3, emissive: 0x166534, emissiveIntensity: .3});
+  const tiles = [];
+  for (let i = 0; i < N; i++) {
+    const a = i / N * Math.PI * 2, pivot = new THREE.Group(); pivot.rotation.z = a; ring.add(pivot);
+    const m = new THREE.Mesh(geo, i % 12 === 0 ? green : i % 4 === 0 ? indigo : white); m.position.x = R; pivot.add(m); tiles.push(m);
+  }
+  const coin = new THREE.Group(); S.scene.add(coin);
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(.95, .95, .2, 64), new THREE.MeshStandardMaterial({color: 0x4f46e5, roughness: .25, metalness: .35, emissive: 0x312e81, emissiveIntensity: .4}));
+  disc.rotation.x = Math.PI / 2; coin.add(disc);
+  const face = new THREE.Sprite(new THREE.SpriteMaterial({map: canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#fff'; c.font = '700 170px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('₹', w / 2, h / 2 + 8); }), toneMapped: false}));
+  face.scale.set(1.25, 1.25, 1); face.position.z = .12; coin.add(face);
+  let aspect = 1;
+  S.fit = a => { aspect = a; };
+  S.update = t => {
+    const p = window.MT_ZOOM || 0, e = x => x * x * (3 - 2 * x), k = (a, b) => e(L.clamp((p - a) / (b - a), 0, 1));
+    const out = k(0, .32), close = k(.68, .95);
+    const fitD = R / ((aspect < 1 ? .66 : .78) * Math.tan(L.degToRad(20))); // distance at which the ring frames the screen
+    S.camera.position.set(0, L.lerp(-1.2, 0, out), L.lerp(fitD * .55, fitD, out) - close * fitD * .2);
+    ring.position.y = L.lerp(-R * .95, 0, out) + close * .95; coin.position.y = ring.position.y;
+    S.camera.lookAt(0, L.lerp(-R * .95, 0, out) * .55, 0);
+    ring.scale.setScalar(L.lerp(1, .42, close));
+    ring.rotation.z = t * .06 + p * 2.4;
+    ring.rotation.x = L.lerp(.5, 0, out) + close * .25;
+    tiles.forEach((m, i) => { m.rotation.x = i * .35 + t * .4 + p * 6; });
+    coin.scale.setScalar(L.lerp(.001, 1, close)); coin.rotation.y = Math.sin(t * .8) * .35;
+  };
+}
+
 /* ---------- loop ---------- */
 const sizeAll = () => scenes.forEach(s => s.resize());
 addEventListener('resize', sizeAll); sizeAll();
