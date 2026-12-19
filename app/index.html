@@ -201,6 +201,27 @@ details ol{margin:8px 0;padding-left:22px}
 .bub{background:var(--soft);border-radius:12px 12px 4px 12px;padding:8px 12px;font-size:13.5px;margin-left:auto;width:fit-content}
 .ans{font-size:13px;color:var(--mute);margin-top:8px}.msrc{display:inline-block;margin-top:6px;font-size:11.5px;border:1px solid var(--rule);border-radius:8px;padding:2px 8px;color:var(--acc2)}
 @keyframes fl{50%{transform:translateY(-10px)}}
+/* falling money on the start page */
+.hero>*{position:relative;z-index:1}
+.rain{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0!important}
+.rain i{position:absolute;top:-80px;font-style:normal;display:grid;place-items:center;font-weight:800;animation:fall linear infinite;will-change:transform}
+.rain .coin{width:var(--s);height:var(--s);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fde68a,#f59e0b 60%,#b45309);color:#7c2d12;font-size:calc(var(--s)*.5);box-shadow:inset 0 -3px 0 rgba(0,0,0,.15)}
+.rain .note{width:calc(var(--s)*1.9);height:var(--s);border-radius:5px;background:linear-gradient(135deg,#bbf7d0,#4ade80);color:#14532d;font-size:calc(var(--s)*.45);border:2px solid #86efac;box-shadow:0 4px 10px -4px rgba(20,83,45,.4)}
+@keyframes fall{0%{transform:translate3d(0,0,0) rotate(0)}50%{transform:translate3d(var(--sway),55vh,0) rotate(calc(var(--r)*.5))}100%{transform:translate3d(0,115vh,0) rotate(var(--r))}}
+.brandmark{display:inline-grid;place-items:center;width:64px;height:64px;border-radius:18px;background:var(--acc);color:var(--onacc);font-size:34px;font-weight:800;margin-bottom:18px;position:relative;overflow:hidden;box-shadow:0 14px 30px -12px var(--acc);animation:pop .7s cubic-bezier(.2,1.4,.4,1) both}
+.brandmark:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.45) 50%,transparent 65%);transform:translateX(-120%);animation:shine 3.5s ease-in-out 1s infinite}
+@keyframes pop{from{transform:scale(.4) rotate(-12deg);opacity:0}}
+@keyframes shine{60%,100%{transform:translateX(120%)}}
+.hero h1,.hero .lede,.cta,.trust,.pillx{animation:rise .6s ease both}.pillx{animation-delay:.1s}.hero h1{animation-delay:.18s}.hero .lede{animation-delay:.26s}.cta{animation-delay:.34s}.trust{animation-delay:.42s}
+.mock{animation:rise .8s ease .3s both}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+/* smooth section changes: a section fades and rises in when shown; its cards follow one after another */
+@keyframes vtIn{from{opacity:0;transform:translateY(10px)}}
+main>section:not([hidden]){animation:vtIn .32s cubic-bezier(.2,.8,.2,1) both}
+main>section:not([hidden]) .card{animation:vtIn .4s cubic-bezier(.2,.8,.2,1) both}
+main>section:not([hidden]) .card:nth-child(2){animation-delay:.06s}main>section:not([hidden]) .card:nth-child(3){animation-delay:.12s}main>section:not([hidden]) .card:nth-child(n+4){animation-delay:.18s}
+@media(prefers-reduced-motion:reduce){.rain{display:none}.brandmark,.brandmark:after,.hero h1,.hero .lede,.cta,.trust,.pillx,.mock,main>section:not([hidden]),main>section:not([hidden]) .card{animation:none}}
+
 @media(prefers-reduced-motion:reduce){.m2,.m3,.m4{animation:none}}
 .lsec{padding:clamp(40px,6vw,80px) clamp(20px,5vw,72px)}
 .lsec h2{font-size:clamp(26px,3vw,36px);letter-spacing:-.02em;margin:6px 0 26px;max-width:640px}
@@ -259,7 +280,9 @@ details ol{margin:8px 0;padding-left:22px}
       <button type="button" class="lk" data-scroll="lFeat">Features</button><button type="button" class="lk" data-scroll="lHow">How it works</button><button type="button" class="lk" data-scroll="lSafe">Safety</button>
       <button type="button" id="goDemoTop">Try the demo</button></header>
     <div class="hero">
+      <div class="rain" id="rain" aria-hidden="true"></div>
       <div>
+        <span class="brandmark" aria-hidden="true">₹</span><br>
         <span class="pillx"><i></i>Made for salaried people in India · Tax year 2026-27</span>
         <h1>Know where every <em>rupee</em> goes.</h1>
         <p class="lede">MoneyTrail sorts your bank transactions, keeps bills and limits in view, and explains your income-tax estimate step by step, all in one private place.</p>
@@ -1222,10 +1245,20 @@ function route() {
   if (!mode) v = 'signin';
   else if (!VIEWS.includes(v) || v === 'signin') v = S.txns.length ? 'home' : 'connect';
   $('side').hidden = !mode; $('signout').hidden = !mode; $('signout').textContent = db ? 'Sign out' : 'Close workspace'; $('app').classList.toggle('signed-out', !mode);
-  VIEWS.forEach(x => $('v-' + x).hidden = x !== v);
-  document.querySelectorAll('#tabs a').forEach(a => a.getAttribute('href') === '#' + v ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current'));
-  render(v);
+  const show = () => {
+    VIEWS.forEach(x => $('v-' + x).hidden = x !== v);
+    document.querySelectorAll('#tabs a').forEach(a => a.getAttribute('href') === '#' + v ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current'));
+    render(v);
+  };
+  if (v !== shownView && shownView) scrollTo(0, 0);
+  shownView = v; show();
 }
+let shownView = null;
+(function makeRain() { // falling coins and notes behind the start-page hero (hidden with reduced motion)
+  const box = $('rain'); if (!box) return;
+  box.innerHTML = Array.from({length: 22}, (_, i) => { const note = i % 3 === 0, s = note ? 26 + Math.random() * 12 : 22 + Math.random() * 16;
+    return `<i class="${note ? 'note' : 'coin'}" style="left:${(i * 4.6 + Math.random() * 3).toFixed(1)}%;--s:${s.toFixed(0)}px;--sway:${(Math.random() * 60 - 30).toFixed(0)}px;--r:${(Math.random() * 720 - 360).toFixed(0)}deg;animation-duration:${(8 + Math.random() * 8).toFixed(1)}s;animation-delay:-${(Math.random() * 16).toFixed(1)}s;opacity:${(.25 + Math.random() * .3).toFixed(2)}">₹</i>`; }).join('');
+})();
 function noteItem(n) {
   const acts = [];
   if (n.guide) { const G = GUIDES[n.guide]; if (G.link) acts.push(`<a class="btn" href="${LINKS[G.link].url}" target="_blank" rel="noopener">${esc(LINKS[G.link].label)}</a>`); acts.push(`<button data-ask="Guide me step by step: ${esc(G.title)}">How to do it</button>`); }
