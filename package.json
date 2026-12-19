@@ -1,6 +1,10 @@
 {
   "private": true,
+  "engines": {
+    "node": "22.x"
+  },
   "dependencies": {
+    "ai": "^7.1.14",
     "google-auth-library": "^11.4.1"
   }
 }

@@ -38,6 +38,12 @@ flowchart LR
 | 3 Records & Tax | Confirmed lines, AIS, Form 16 figures the user typed | Income statement, tax steps, mismatches, dates, tax items | **Never** ([ADR 0002](adr/0002-tax-maths-in-code-not-ai.md)) |
 | 4 Assistant | Ledger and Records & Tax output | Nothing in the ledger (reads only) | Turns questions into searches, writes answers |
 
+## Where the AI agent is
+
+In the website, open **AI Agent** in the workspace navigation. This is one customer-facing coordinator; the four workflows above stay behind the scenes. It reads the user's question, selects relevant local results, explains them in plain language, and can use current web search when online AI is enabled. The user can separately allow relevant personal data to be sent for a personalised answer.
+
+The web AI route is `api/agent.js` (Vercel AI Gateway); its browser-side coordinator and finance context are in `app/index.html`. Intake happens when statements are uploaded, categorisation follows import and user corrections, tax amounts are calculated by fixed code, and alerts/search are read from the same ledger. Suggestions never change records by themselves: any supported change is shown as a button for the user to review and click. The agent cannot file, pay, e-verify, cancel, or move money.
+
 ## Ledger line states
 
 `new` → `suggested` (agent) → `confirmed` (user). Tax uses `confirmed` lines only ([ADR 0004](adr/0004-show-unclear-lines-confirmed-only.md)).

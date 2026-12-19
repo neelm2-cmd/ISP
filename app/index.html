@@ -325,7 +325,7 @@ nav.tabs a[aria-current=page]{box-shadow:inset 3px 0 var(--acc),0 7px 18px -17px
     <a href="#home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Overview</a>
     <a href="#money"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Transactions</a>
     <a href="#tax"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>Income &amp; tax</a>
-    <a href="#assistant"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>Assistant</a>
+    <a href="#assistant"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>AI Agent</a>
     <a href="#connect"><svg viewBox="0 0 24 24"><path d="M4 10l8-5 8 5M5 10v8M19 10v8M9.5 10v8M14.5 10v8M3 20h18"/></svg>Accounts</a>
   </nav>
   <div class="foot">
@@ -517,12 +517,13 @@ nav.tabs a[aria-current=page]{box-shadow:inset 3px 0 var(--acc),0 7px 18px -17px
 
 <!-- ASSISTANT -->
 <section id="v-assistant" class="wrap" style="padding-bottom:20px" hidden>
-  <div class="top" style="max-width:820px;margin:0 auto 10px"><p class="crumb">MoneyTrail assistant</p><span class="pill">Sources shown with answers</span></div>
+  <div class="top" style="max-width:820px;margin:0 auto 10px"><p class="crumb">MoneyTrail AI Agent</p><span class="pill" id="agentStatus">Ready · sources shown</span></div>
   <div class="chat">
     <div class="msgs" id="msgs" aria-live="polite"></div>
     <div class="chips" id="chips"></div>
-    <p class="small"><label><input type="checkbox" id="ragOpt"> Use online AI for general finance questions</label></p>
-    <p class="small mute">When enabled, your question and matching public library notes are sent to Vercel AI Gateway. Avoid entering private account details.</p>
+    <p class="small"><label><input type="checkbox" id="ragOpt"> Use the online MoneyTrail AI Agent</label></p>
+    <p class="small"><label><input type="checkbox" id="agentDataOpt" disabled> Include relevant MoneyTrail data for a personal answer</label></p>
+    <p class="small mute">Online answers use Vercel AI Gateway and may search current public sources. Your question is sent online; account data is included only if you check the second box. Never enter passwords, OTPs, PAN or Aadhaar.</p>
     <form class="composer" id="chatF"><textarea id="chatIn" rows="1" placeholder="Ask about spending, a bill, your tax, or any money question…" aria-label="Message"></textarea><button class="pri" id="send">Send</button></form>
     <p class="small mute" style="margin:6px 2px 0" id="aiNote"></p>
   </div>
@@ -1109,7 +1110,10 @@ function taxRows(R) {
 /* ===== Claude (ask) ===== */
 let samplePromise = null;
 const getSample = () => samplePromise ||= (window.claude?.use ? window.claude.use('sample').catch(() => null) : Promise.resolve(null));
-function setBusy(n, on) { const el = document.querySelector(`#agents [data-a="${n}"] .dot`); if (el) el.classList.toggle('busy', on); }
+function setBusy(n, on) {
+  const el = document.querySelector(`#agents [data-a="${n}"] .dot`); if (el) el.classList.toggle('busy', on);
+  if (n === 4 && $('agentStatus')) $('agentStatus').textContent = on ? 'Working on your question…' : 'Ready · sources shown';
+}
 
 // Average monthly spend per category over the months that have statements, and a suggested limit with ~15% room.
 function limitSuggestions() {
@@ -1222,6 +1226,31 @@ Rules:
 - Keep general information and budgeting ideas separate from personal tax or investment advice. Suggestions are optional, based on the user's actual activity, and say why they may help. Never promise savings or recommend a financial product; for personal advice suggest a qualified professional.
 - Where it fits, end with one or two next steps, such as reviewing a transaction, checking a source or opening the official portal.`;
 
+// The single visible AI Agent coordinates selected results from the local finance workflows.
+// Only call this when the user explicitly enables the account-data checkbox.
+function agentContextFor(q) {
+  const l = q.toLowerCase(), all = Object.fromEntries(TOOLS().map(t => [t.name, t])), context = {};
+  if (!/\b(i|me|my|mine|our|ours|account|spend|spent|payment|transaction|bill|budget|limit|tax estimate|refund)\b/.test(l)) return null;
+  const add = (name, input={}) => { if (all[name]) context[name] = all[name].execute(input); };
+  const fy = fyOf(today()), R = records(fy);
+  context.workflow = {
+    intake: {statements: S.files.length, transactions: S.txns.length, unclear_lines: S.unclear.length},
+    categorise: {categorised: S.txns.filter(t => !!t.cat).length, needs_review: S.txns.filter(t => !t.cat || t.by === 'ai').length},
+    records_and_tax: {calculated_by_fixed_code: true, status: R.status, tax_year: R.fy},
+    communicate: {alerts: notifications(R).length, recurring_payments: recurring().length}
+  };
+  if (/tax|itr|refund|tds|deduction|ais|income tax|filing/.test(l)) {
+    add('get_tax');
+    if (/ais|deduction|payment|mismatch|check/.test(l)) add('get_tax_items');
+    if (/itr|file|return|filing/.test(l)) add('get_filing_review');
+  }
+  if (/spend|spent|pay|paid|payment|transaction|merchant|payee|cost|purchase/.test(l)) add('search_transactions', ruleQuery(q));
+  if (/bill|subscription|recurring|netflix|spotify|autopay/.test(l)) add('get_bills');
+  if (/budget|limit|category|categor/.test(l)) add('get_limits');
+  if (!Object.keys(context).some(k => k !== 'workflow')) add('get_overview');
+  return context;
+}
+
 function fmt(text) { // escape first, then light formatting; only https links become links
   let h = esc(text).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
   h = h.replace(/(https:\/\/[^\s<)\]]+)/g, u => `<a href="${u}" target="_blank" rel="noopener">${u.length > 60 ? u.slice(0,57) + '…' : u}</a>`);
@@ -1237,8 +1266,8 @@ function chatExtras(m, i) {
 function renderChat() {
   const box = $('msgs');
   if (!S.chat.length) {
-    box.innerHTML = `<div class="hello"><p class="eyebrow">Your finance helper</p><h1>What would you like to figure out?</h1><p class="mute">Ask about your spending, bills or tax, or any money and economics question. Answers use your own data, MoneyTrail's finance library and the web, and show their sources. This is an AI assistant: general information, not investment advice.</p></div>`;
-  } else box.innerHTML = S.chat.map((m, i) => `<div class="m ${m.role === 'user' ? 'u' : 'a'}" data-i="${i}">${m.role === 'user' ? esc(m.content) : '<span class="lbl">MoneyTrail assistant</span>' + fmt(m.content) + chatExtras(m, i)}</div>`).join('');
+    box.innerHTML = `<div class="hello"><p class="eyebrow">MoneyTrail AI Agent</p><h1>One assistant for your money questions.</h1><p class="mute">It coordinates statement review, categories, tax calculations and reminders behind the scenes. Ask about your finances or a current money topic. It explains its sources and waits for you to approve changes.</p></div>`;
+  } else box.innerHTML = S.chat.map((m, i) => `<div class="m ${m.role === 'user' ? 'u' : 'a'}" data-i="${i}">${m.role === 'user' ? esc(m.content) : '<span class="lbl">MoneyTrail AI Agent</span>' + fmt(m.content) + chatExtras(m, i)}</div>`).join('');
   box.scrollTop = box.scrollHeight;
 }
 let chatBusy = false, ctrl = null;
@@ -1251,17 +1280,18 @@ async function sendChat(q) {
   const sample = await getSample();
   try {
     if ($('ragOpt').checked) {
-      const refs = kbSearch(q, 4);
-      const response = await fetch('/api/rag.js', {method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({question:q,notes:refs.map(d=>({title:d.title,text:d.text,url:d.url}))})});
+      setBusy(4, true); ctrl = new AbortController();
+      const includeData = $('agentDataOpt').checked;
+      const response = await fetch('/api/agent.js', {method:'POST',headers:{'Content-Type':'application/json'}, signal:ctrl.signal,
+        body:JSON.stringify({question:q,context:includeData ? agentContextFor(q) : null})});
       if (response.ok) {
         const data = await response.json();
         last.content = data.answer;
-        last.sources = refs.map(d=>({url:d.url,title:'MoneyTrail library: '+d.title,lib:true}));
+        last.sources = Array.isArray(data.sources) ? data.sources.map(s=>({...s, checked:today()})) : [];
         return;
       }
       const failure = await response.json().catch(() => ({}));
-      throw {code: failure.reason === 'credit_or_tier' ? 'gateway_credit' : 'gateway_unavailable'};
+      throw {code: failure.reason === 'credit_or_tier' ? 'gateway_credit' : 'agent_unavailable'};
     }
     if (!sample) throw {code:'no_ai'};
     setBusy(4, true); ctrl = new AbortController();
@@ -1269,13 +1299,13 @@ async function sendChat(q) {
     while (msgs.length && msgs[0].role !== 'user') msgs.shift();
     msgs[0] = {role:'user', content: INSTRUCTIONS + `\nToday is ${today()}.\n\nUser: ` + msgs[0].content};
     pendingActions = []; pendingSources = [];
-    const r = await sample(msgs, {tools: TOOLS(), cache:false, signal: ctrl.signal, onText: ({text}) => { last.content = text; const e = el(); if (e) { e.innerHTML = '<span class="lbl">MoneyTrail assistant</span>' + fmt(text); $('msgs').scrollTop = 1e9; } }});
+    const r = await sample(msgs, {tools: TOOLS(), cache:false, signal: ctrl.signal, onText: ({text}) => { last.content = text; const e = el(); if (e) { e.innerHTML = '<span class="lbl">MoneyTrail AI Agent</span>' + fmt(text); $('msgs').scrollTop = 1e9; } }});
     last.content = r.text || last.content;
     if (pendingActions.length) last.actions = pendingActions;
     if (pendingSources.length) last.sources = [...new Map(pendingSources.map(s => [s.url, s])).values()];
   } catch (e) {
     if (e?.name === 'AbortError') last.content = last.content === 'Thinking…' ? 'Stopped.' : last.content;
-    else { pendingActions = []; pendingSources = []; last.content = offlineAnswer(q) + (e?.code === 'gateway_credit' ? '\n\n(Online AI needs available Vercel AI Gateway credits. This answer uses the local MoneyTrail library and your data.)' : e?.code === 'gateway_unavailable' ? '\n\n(Online AI is unavailable. This answer uses the local MoneyTrail library and your data.)' : '') + (e?.code === 'rate_limited' ? '\n\n(The AI is busy right now; this is a quick answer from your data.)' : ''); if (pendingActions.length) last.actions = pendingActions; if (pendingSources.length) last.sources = pendingSources; }
+    else { pendingActions = []; pendingSources = []; last.content = offlineAnswer(q) + (e?.code === 'gateway_credit' ? '\n\n(Online AI needs available Vercel AI Gateway credits. This answer uses the local MoneyTrail library and your data.)' : e?.code === 'agent_unavailable' ? '\n\n(The online MoneyTrail AI Agent is unavailable. This is a local answer; try again later.)' : '') + (e?.code === 'rate_limited' ? '\n\n(The AI is busy right now; this is a quick answer from your data.)' : ''); if (pendingActions.length) last.actions = pendingActions; if (pendingSources.length) last.sources = pendingSources; }
   } finally {
     setBusy(4, false); chatBusy = false; ctrl = null; $('send').textContent = 'Send'; renderChat(); save();
   }
@@ -1480,7 +1510,7 @@ function render(v) {
   }
   if (v === 'assistant') {
     renderChat();
-    $('chips').innerHTML = ['Why is my tax estimate a range?', 'What did I pay the electrician in March?', 'Suggest monthly limits for me', 'Which subscriptions can I cancel?', 'How do I file my ITR?', 'How does the repo rate affect my EMI?', 'Explain inflation simply'].map(c => `<button type="button" data-ask="${esc(c)}">${esc(c)}</button>`).join('');
+    $('chips').innerHTML = ['Why is my tax estimate a range?', 'What did I pay the electrician in March?', 'Suggest monthly limits for me', 'Which subscriptions are recurring?', 'How do I prepare to file my ITR?', 'How does the repo rate affect my EMI?', 'Explain inflation simply'].map(c => `<button type="button" data-ask="${esc(c)}">${esc(c)}</button>`).join('');
   }
 }
 
@@ -1579,6 +1609,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') $('drawer').classList.remove('open'); });
 $('chatF').onsubmit = e => { e.preventDefault(); if (chatBusy) { ctrl?.abort(); return; } const q = $('chatIn').value; $('chatIn').value = ''; sendChat(q); };
+$('ragOpt').onchange = () => { $('agentDataOpt').disabled = !$('ragOpt').checked; if (!$('ragOpt').checked) $('agentDataOpt').checked = false; };
 $('chatIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('chatF').requestSubmit(); } });
 $('chatIn').addEventListener('input', e => { e.target.style.height = 'auto'; e.target.style.height = Math.min(160, e.target.scrollHeight) + 'px'; });
 $('miniAsk').onsubmit = e => { e.preventDefault(); const q = $('miniQ').value; $('miniQ').value = ''; sendChat(q); };
@@ -1686,7 +1717,7 @@ $('signout').onclick = () => { clearTimeout(saveT); setMode(null); if (googleUse
 if (mode) S = loadLocal();
 route();
 initGoogleSignIn();
-getSample().then(s => { $('aiNote').textContent = s ? 'MoneyTrail can explain and organise; you review and submit. AI can make mistakes, so check official guidance for important decisions.' : 'Quick answers use your data and the local library. Online AI requires Vercel AI Gateway credits.'; });
+getSample().then(s => { $('aiNote').textContent = s ? 'MoneyTrail can explain and organise; you review and submit. AI can make mistakes, so check official guidance for important decisions.' : 'The online AI Agent uses Vercel AI Gateway and can search current sources. Personal data is sent only when you enable it for an answer.'; });
 (async () => {
   if (!window.claude?.use) return;
   const [user, d] = await Promise.all([window.claude.use('user').catch(() => null), window.claude.use('db').catch(() => null)]);
