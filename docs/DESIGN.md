@@ -1,7 +1,7 @@
 # Design: MoneyTrail
 
 How MoneyTrail looks and talks. See [Product](PRODUCT.md) for what it does and [Architecture](ARCHITECTURE.md) for how.
-Wireframes: [docs/wireframes](wireframes/) (open `index.html`, or the PNG per screen). Screenshots: [docs/screenshots](screenshots/).
+Wireframes: [docs/wireframes](wireframes/) (open `index.html`, or the PNG per screen).
 
 ## Principles
 

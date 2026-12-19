@@ -2,3 +2,6 @@
 review_pack.md
 __pycache__/
 .venv/
+
+# local previews and test captures
+preview/
