@@ -15,7 +15,7 @@ module.exports = async function handler(req,res) {
           {role:'user',content:JSON.stringify({question,references:context})}]}),
       signal:AbortSignal.timeout(20000)
     });
-    if(!r.ok) throw new Error('Provider unavailable');
+    if(!r.ok) return res.status(502).json({error:'Model provider unavailable',providerStatus:r.status});
     const data=await r.json(), answer=data.choices?.[0]?.message?.content;
     if(typeof answer!=='string') throw new Error('Invalid response');
     return res.status(200).json({answer});
