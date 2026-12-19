@@ -244,6 +244,12 @@ main>section:not([hidden]) .card:nth-child(2){animation-delay:.06s}main>section:
 @media(max-width:560px){.lnav .lk{display:none}.feat{grid-template-columns:minmax(0,1fr)}.mock{height:330px}.m1{width:100%;left:0;top:0}.m2{width:72%;top:200px;right:0}.m3,.m4{display:none}.cta button{width:100%}}
 .toast{position:fixed;left:50%;top:20px;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:10px 16px;border-radius:12px;z-index:50;max-width:90vw;font-size:15px}
 .toast[hidden]{display:none}
+.agents{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.agent h3{display:flex;align-items:center;gap:10px;margin:0}.agent .num{width:30px;height:30px;border-radius:9px;background:var(--acc,#4f46e5);color:#fff;display:grid;place-items:center;font-size:14px;flex:none}
+.agent .dot{width:9px;height:9px;border-radius:50%;background:#22c55e;margin-left:auto;flex:none}.agent .dot.busy{background:#f59e0b;animation:pop 1s ease-in-out infinite}
+.agent .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.agent .stats div{background:var(--soft2);border-radius:10px;padding:8px 10px}.agent .stats b{display:block;font-size:18px}
+.agent ul{margin:6px 0 12px;padding-left:18px}.agent li{margin:3px 0;font-size:14px}
+@media(max-width:980px){.agents{grid-template-columns:minmax(0,1fr)}}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -257,6 +263,7 @@ main>section:not([hidden]) .card:nth-child(2){animation-delay:.06s}main>section:
     <a href="#money"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Transactions</a>
     <a href="#tax"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>Income &amp; tax</a>
     <a href="#assistant"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>Assistant</a>
+    <a href="#agents"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><circle cx="8" cy="16" r="3"/><circle cx="16" cy="16" r="3"/></svg>Agents</a>
     <a href="#connect"><svg viewBox="0 0 24 24"><path d="M4 10l8-5 8 5M5 10v8M19 10v8M9.5 10v8M14.5 10v8M3 20h18"/></svg>Accounts</a>
   </nav>
   <div class="foot">
@@ -380,6 +387,14 @@ main>section:not([hidden]) .card:nth-child(2){animation-delay:.06s}main>section:
     <div class="card tint"><h3>Need a hand?</h3><p class="small mute">Ask about spending, a bill, or your tax.</p>
       <form class="mini" id="miniAsk"><input id="miniQ" placeholder="How much did I spend on food in October?" aria-label="Ask MoneyTrail"><button class="pri">Ask</button></form></div>
   </div>
+</section>
+
+<!-- AGENTS -->
+<section id="v-agents" class="wrap" hidden>
+  <div class="top"><p class="crumb">Agents</p><span class="pill">4 agents · one job each</span></div>
+  <h1>Your four MoneyTrail agents</h1>
+  <p class="mute">Each agent does one job on your data and hands its work to the next. Agents never file, pay tax, move money or ask for passwords or OTPs. You review and decide.</p>
+  <div class="agents" id="agents"></div>
 </section>
 
 <!-- TRANSACTIONS -->
@@ -1239,7 +1254,7 @@ function offlineAnswer(q) {
 }
 
 /* ===== screens ===== */
-const VIEWS = ['home','money','tax','assistant','connect','signin'];
+const VIEWS = ['home','money','tax','assistant','agents','connect','signin'];
 function route() {
   let v = location.hash.slice(1);
   if (!mode) v = 'signin';
@@ -1288,6 +1303,31 @@ function render(v) {
     $('aaBox').innerHTML = pickedBank ? aaCard(pickedBank) : '';
     $('acctList').innerHTML = S.banks.length ? '<ul>' + S.banks.map(b => { const tx = S.txns.filter(t => t.account === b), L = S.links?.[b];
       return `<li><b>${esc(b)}</b>: ${tx.length} transactions, ${tx.filter(isUpi).length} of them UPI · ${L ? `linked via Account Aggregator${L.demo ? ' (demo data)' : ''}, last synced ${esc(L.synced)}` : 'from uploaded statements'}</li>`; }).join('') + (S.ais.length ? `<li><b>AIS</b>: ${S.ais.length} entries</li>` : '') + '</ul>' : '<p class="mute">No accounts yet.</p>';
+  }
+  if (v === 'agents') {
+    const by = k => S.txns.filter(t => t.by === k).length, H = taxHeadline(R), open = R.mism.filter(m => !m.res).length, next = R.dl.find(d => d.d && d.d >= today());
+    const top = Object.entries(R.spend).sort((a, b) => b[1].total - a[1].total).slice(0, 3);
+    const card = (n, name, ai, job, stats, items, btn) => `<div class="card agent" data-a="${n}"><h3><span class="num">${n}</span>${name}<i class="dot" title="Ready"></i></h3>
+      <p class="small" style="margin:8px 0 0"><span class="pill ${ai ? '' : 'plain'}">${ai}</span></p><p class="small mute">${job}</p>
+      <div class="stats">${stats.map(([k, v]) => `<div><b>${v}</b><span class="small mute">${k}</span></div>`).join('')}</div>
+      <p class="small" style="margin:0"><b>Latest work</b></p><ul>${items.length ? items.map(i => `<li>${i}</li>`).join('') : '<li class="mute">Nothing yet. Add a statement on Accounts.</li>'}</ul>${btn}</div>`;
+    $('agents').innerHTML = [
+      card(1, 'Intake agent', 'AI for PDF statements · rules for CSV', 'Reads bank statements and your AIS into one ledger. Lines it cannot read are shown to you, never guessed.',
+        [['files read', S.files.length], ['transactions', S.txns.length], ['unreadable lines', S.unclear.length]],
+        [...S.banks.map(b => `${esc(b)}: ${S.txns.filter(t => t.account === b).length} transactions${S.links?.[b]?.demo ? ' (demo link)' : ''}`), ...(S.ais.length ? [`AIS: ${S.ais.length} entries`] : []), ...S.unclear.slice(0, 2).map(u => `Could not read in ${esc(u.file)}: ${esc((u.raw || "").slice(0, 50))}`)].slice(0, 4),
+        '<a class="btn" href="#connect">Add a statement</a>'),
+      card(2, 'Categorise agent', $('jevOpt')?.checked ? 'Rules + AI (Jev via Vercel)' : 'Rules + AI (Claude)', 'Sorts every payment with 100+ merchant rules and your own fixes. AI suggests only the leftovers, with how sure it is; unclear ones are marked Check for you.',
+        [['by rules', by('rule')], ['by AI', by('ai')], ['need your check', by('check')]],
+        [...top.map(([c, x]) => `${esc(c)}: ₹${inr(x.total)}`), ...S.txns.filter(t => t.by === 'check').slice(0, 2).map(t => `Check: ${esc(t.desc.slice(0, 40))} · ${esc(t.why || '')}`)],
+        '<button data-run="2">Run again on unclear lines</button> <a class="btn" href="#money">Review</a>'),
+      card(3, 'Records & Tax agent', 'Fixed code, no AI: tax maths is never guessed', 'Builds the income statement, the tax estimate for both regimes, AIS mismatches and deadlines.',
+        [['income items', Object.keys(R.income).length], ['AIS mismatches', open], ['tax status', R.status === 'needs_review' ? 'Review' : 'Ready']],
+        [`${esc(H.short)}${R.demo ? ' (demo data)' : ''}`, ...R.mism.filter(m => !m.res).slice(0, 2).map(m => `AIS mismatch: ${esc(m.k)} ₹${inr(m.th)} vs ₹${inr(m.mine)}`), ...(next ? [`Next deadline ${next.d}: ${esc(next.what)}`] : [])],
+        '<button data-run="3">Recalculate</button> <a class="btn" href="#tax">Open Income &amp; tax</a>'),
+      card(4, 'Communicate agent', 'AI (Claude) with 12 tools, library and web search', 'Answers questions, sends alerts and prepares your review summary. It reads the numbers; it cannot change them.',
+        [['alerts', N.length], ['chat messages', S.chat.length], ['tools', 12]],
+        N.slice(0, 3).map(n => `${esc(n.k)}: ${esc(n.b.slice(0, 70))}${n.b.length > 70 ? '…' : ''}`),
+        '<a class="btn pri" href="#assistant">Ask the assistant</a> <button data-run="4">Show alerts</button>')].join('');
   }
   if (v === 'home') {
     const H = taxHeadline(R); budgetPopup();
@@ -1561,6 +1601,13 @@ async function enterDemo() {
   if (!S.txns.length) { importStatement(SAMPLE_STMT, 'hdfc_savings_sample.csv', 'HDFC Bank'); importAis(SAMPLE_AIS, 'ais_sample.csv'); S.links = {'HDFC Bank': {demo: true, since: today(), synced: today()}}; await categorise(); save(); }
   location.hash = 'home'; route(); toast('Welcome to the demo account. All data here is made up.');
 }
+$('agents').addEventListener('click', async e => { const b = e.target.closest('[data-run]'); if (!b) return; const n = b.dataset.run;
+  if (n === '4') return $('bell').click();
+  setBusy(n, true); b.disabled = true;
+  if (n === '2') { snapshot(); S.txns.filter(t => t.by === 'check').forEach(t => { delete t.cat; delete S.learned[merchantKey(t.desc)]; }); const c = await categorise(); save(); toast(`Categorise agent: ${c.byAI} sorted by AI, ${c.other} still need your check.`); }
+  else toast('Records & Tax agent: figures recalculated from your ledger.');
+  setTimeout(() => { setBusy(n, false); render('agents'); }, 600);
+});
 $('goAccount').onclick = enterAccount;
 $('goDemo').onclick = enterDemo; $('goDemoTop').onclick = enterDemo;
 document.querySelectorAll('[data-scroll]').forEach(b => b.onclick = () => $(b.dataset.scroll).scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}));
