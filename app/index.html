@@ -160,8 +160,6 @@ details ol{margin:8px 0;padding-left:22px}
 .composer{display:flex;gap:8px;align-items:flex-end;background:var(--panel);border:1px solid var(--rule);border-radius:16px;padding:8px;box-shadow:0 2px 10px #0000000a}
 .composer textarea{flex:1;border:0;resize:none;min-height:44px;max-height:160px;background:transparent;padding:10px}
 .composer textarea:focus-visible{outline:none}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
-.chips button{min-height:36px;font-size:13.5px;padding:4px 12px;border-radius:99px;font-weight:500}
 .hello{margin:auto 0;padding:20px 0}
 .mini{display:flex;gap:8px;margin-top:10px}
 .mini input{flex:1}
@@ -490,9 +488,6 @@ main>section:not([hidden]) .card:nth-child(2){animation-delay:.06s}main>section:
   <div class="top" style="max-width:820px;margin:0 auto 10px"><p class="crumb">MoneyTrail assistant</p><span class="pill">Sources shown with answers</span></div>
   <div class="chat">
     <div class="msgs" id="msgs" aria-live="polite"></div>
-    <div class="chips" id="chips"></div>
-    <p class="small"><label><input type="checkbox" id="ragOpt"> Use online AI for general finance questions</label></p>
-    <p class="small mute">When enabled, your question and matching public library notes are sent to Vercel AI Gateway. Avoid entering private account details.</p>
     <form class="composer" id="chatF"><textarea id="chatIn" rows="1" placeholder="Ask about spending, a bill, your tax, or any money question…" aria-label="Message"></textarea><button class="pri" id="send">Send</button></form>
     <p class="small mute" style="margin:6px 2px 0" id="aiNote"></p>
   </div>
@@ -1217,7 +1212,7 @@ async function sendChat(q) {
   const last = S.chat[S.chat.length-1], el = () => document.querySelector(`#msgs [data-i="${S.chat.length-1}"]`);
   const sample = await getSample();
   try {
-    if ($('ragOpt').checked) {
+    if (!sample) {
       const refs = kbSearch(q, 4);
       const response = await fetch('/api/rag.js', {method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({question:q,notes:refs.map(d=>({title:d.title,text:d.text,url:d.url}))})});
@@ -1230,7 +1225,6 @@ async function sendChat(q) {
       const failure = await response.json().catch(() => ({}));
       throw {code: failure.reason === 'credit_or_tier' ? 'gateway_credit' : 'gateway_unavailable'};
     }
-    if (!sample) throw {code:'no_ai'};
     setBusy(4, true); ctrl = new AbortController();
     const msgs = S.chat.slice(0, -1).slice(-12).map(m => ({role:m.role, content:m.content}));
     while (msgs.length && msgs[0].role !== 'user') msgs.shift();
@@ -1474,7 +1468,6 @@ function render(v) {
   }
   if (v === 'assistant') {
     renderChat();
-    $('chips').innerHTML = ['Why is my tax estimate a range?', 'What did I pay the electrician in March?', 'Suggest monthly limits for me', 'Which subscriptions can I cancel?', 'How do I file my ITR?', 'How does the repo rate affect my EMI?', 'Explain inflation simply'].map(c => `<button type="button" data-ask="${esc(c)}">${esc(c)}</button>`).join('');
   }
 }
 
@@ -1660,7 +1653,7 @@ if (mode) S = loadLocal();
 route();
 // links from the website (app/?demo#tax) open the demo straight on that section
 if (!mode && new URLSearchParams(location.search).has('demo')) enterDemo(location.hash.slice(1));
-getSample().then(s => { $('aiNote').textContent = s ? 'MoneyTrail can explain and organise; you review and submit. AI can make mistakes, so check official guidance for important decisions.' : 'Quick answers use your data and the local library. Online AI requires Vercel AI Gateway credits.'; });
+getSample().then(s => { $('aiNote').textContent = s ? 'MoneyTrail can explain and organise; you review and submit. AI can make mistakes, so check official guidance for important decisions.' : 'Your question and matching public library notes are sent to Vercel AI Gateway. Do not type account numbers or other private details.'; });
 (async () => {
   if (!window.claude?.use) return;
   const [user, d] = await Promise.all([window.claude.use('user').catch(() => null), window.claude.use('db').catch(() => null)]);
