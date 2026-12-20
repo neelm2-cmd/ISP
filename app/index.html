@@ -384,7 +384,7 @@ main .scene:has(.acc3d)::after{background:linear-gradient(90deg,rgba(11,10,36,.8
         <p class="lede">Bring your bank accounts, UPI payments and year-end income tax into one calm place. MoneyTrail organizes, checks and explains. You stay in charge of every decision.</p>
         <div class="cta"><button class="pri" id="goAccount">Open my workspace</button><button id="goDemo">Try the demo (sample data)</button></div>
         <div id="googleButton"><button type="button" class="gbtn" disabled>Continue with Google</button></div>
-        <p class="small mute" id="signNote" style="margin:10px 0 0">Sign in with Google or try the demo. Finance data stays in this browser on this device.</p>
+        <p class="small mute" id="signNote" style="margin:10px 0 0">Sign in with Google to keep your workspace private to your account, or try the demo.</p>
         <p class="trust"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>You control what you connect. MoneyTrail never asks for your net-banking password, OTP, UPI PIN, or card details.</span></p>
       </div>
       <div class="art" aria-hidden="true"><canvas id="circuit"></canvas><div class="phone"><b>₹</b></div></div>
@@ -602,19 +602,24 @@ function toast(t) { const el = $('toast'); el.textContent = t; el.hidden = false
 
 /* ===== storage: private per signed-in user, else this browser ===== */
 const EMPTY = () => ({txns:[], ais:[], unclear:[], files:[], banks:[], links:{}, nextId:1, learned:{}, chat:[], profile:{}, budgets:{}});
-let S = EMPTY(), undoStack = [], db = null, uid = null, userName = '', saveT, saving = false, acct = null, googleUser = null;
+let S = EMPTY(), undoStack = [], db = null, uid = null, userName = '', saveT, saving = false, acct = null, googleUser = null, supabaseClient = null;
 try { googleUser = JSON.parse(localStorage.getItem('moneytrail-google-user') || 'null'); if (googleUser?.name) userName = googleUser.name; } catch(e) { googleUser = null; }
+const legacyGoogleId = googleUser?.id || null;
 let mode = (() => { try { return localStorage.getItem('moneytrail-mode'); } catch(e) { return null; } })();
+if (mode === 'google') { mode = null; try { localStorage.removeItem('moneytrail-mode'); } catch(e) {} }
 const localKey = () => mode === 'demo' ? 'moneytrail-demo-2' : mode === 'google' && googleUser?.id ? `moneytrail-google-${googleUser.id}-2` : 'moneytrail-v2';
 function saveLocal() { if (!mode) return; try { localStorage.setItem(localKey(), JSON.stringify(S)); } catch(e) {} }
 function save() {
   saveLocal();
-  if (mode !== 'account' || !db || !uid) return;
+  if (mode !== 'account' || !supabaseClient || !uid) return;
   clearTimeout(saveT);
   saveT = setTimeout(async function flush() {
     if (saving) { saveT = setTimeout(flush, 800); return; }
     saving = true;
-    try { await db.doc(`data/users/${uid}/state`).set({json: JSON.stringify(S)}); }
+    try {
+      const {error} = await supabaseClient.from('user_data').upsert({user_id:uid, state:S, updated_at:new Date().toISOString()}, {onConflict:'user_id'});
+      if (error) throw error;
+    }
     catch (e) { toast('Could not save to your account; kept in this browser.'); }
     saving = false;
   }, 1200);
@@ -1377,7 +1382,7 @@ function route() {
   let v = location.hash.slice(1);
   if (!mode) v = 'signin';
   else if (!VIEWS.includes(v) || v === 'signin') v = S.txns.length ? 'start' : 'connect';
-  $('side').hidden = !mode; $('signout').hidden = !mode; $('signout').textContent = db || mode === 'google' ? 'Sign out' : 'Close workspace'; $('app').classList.toggle('signed-out', !mode);
+  $('side').hidden = !mode; $('signout').hidden = !mode; $('signout').textContent = mode === 'account' ? 'Sign out' : 'Close workspace'; $('app').classList.toggle('signed-out', !mode);
   const show = () => {
     VIEWS.forEach(x => $('v-' + x).hidden = x !== v);
     document.documentElement.dataset.theme = 'dark';
@@ -1486,7 +1491,7 @@ function render(v) {
   $('bellN').hidden = !N.length; $('bellN').textContent = N.length;
   $('noteList').innerHTML = N.length ? N.map(noteItem).join('') : '<li class="mute">Nothing needs you right now.</li>';
   $('who').innerHTML = mode === 'demo' ? 'Demo account<span class="demo-tag">DEMO</span>' : mode ? esc(userName ? 'Signed in as ' + userName : (db ? 'Signed in' : 'Saved in this browser')) : '';
-  if (v === 'signin') { $('goAccount').textContent = userName ? `Continue as ${userName}` : acct ? 'Continue to my workspace' : 'Open my workspace'; $('signNote').textContent = 'Sign in with Google or try the demo. Finance data stays in this browser on this device.'; return; }
+  if (v === 'signin') { $('goAccount').textContent = userName ? `Continue as ${userName}` : supabaseClient ? 'Continue to my workspace' : 'Open my workspace'; $('signNote').textContent = supabaseClient ? 'Sign in with Google to save your private workspace across devices, or try the demo.' : 'Google sign-in is being connected. The demo remains available.'; return; }
   const learnedN = Object.values(S.learned).filter(x => x.by === 'you').length, aiN = S.txns.filter(t => t.by === 'ai').length;
 
   if (v === 'connect') {
@@ -1798,17 +1803,16 @@ $('msgs').addEventListener('click', e => { const b = e.target.closest('[data-act
 /* ===== start: sign-in screen, demo account, or the signed-in account ===== */
 function loadLocal() { try { const s = JSON.parse(localStorage.getItem(localKey())); if (s && s.txns) return {...EMPTY(), ...s}; } catch(e) {} return EMPTY(); }
 function setMode(m) { mode = m; try { m ? localStorage.setItem('moneytrail-mode', m) : localStorage.removeItem('moneytrail-mode'); } catch(e) {} }
-async function enterAccount() {
-  setMode('account'); db = null; S = loadLocal(); undoStack = []; undoState();
-  if (acct) {
-    try {
-      const snap = await Promise.race([acct.doc(`data/users/${uid}/state`).get(), new Promise(r => setTimeout(() => r('timeout'), 10000))]);
-      if (snap === 'timeout') throw new Error('timeout'); // never overwrite saved data we could not read
-      db = acct;
-      if (snap.exists) { const saved = JSON.parse(snap.data().json); if (saved?.txns) S = {...EMPTY(), ...saved}; }
-      else if (S.txns.length) save(); // first sign-in: keep what this browser had
-    } catch (e) { toast('Could not reach your account; using this browser for now.'); }
-  }
+async function enterAccount(firstSignInState = null) {
+  setMode('account'); db = null; S = firstSignInState?.txns ? {...EMPTY(), ...firstSignInState} : EMPTY(); undoStack = []; undoState();
+  if (!supabaseClient || !uid) { toast('Google account sign-in is still being configured.'); return; }
+  try {
+    const {data, error} = await supabaseClient.from('user_data').select('state').eq('user_id', uid).maybeSingle();
+    if (error) throw error;
+    db = supabaseClient;
+    if (data?.state?.txns) S = {...EMPTY(), ...data.state};
+    else if (S.txns.length) save(); // first sign-in: keep this account's matching legacy browser data
+  } catch (e) { setMode(null); toast('Could not load your cloud workspace. Your browser data is still here.'); route(); return; }
   location.hash = S.txns.length ? 'start' : 'connect'; route();
 }
 async function enterDemo(to) {
@@ -1820,32 +1824,39 @@ async function enterDemo(to) {
 async function initGoogleSignIn() {
   const host = $('googleButton');
   try {
-    const config = await fetch('/api/google-auth', {cache:'no-store'});
+    const config = await fetch('/api/supabase-config', {cache:'no-store'});
     if (!config.ok) return;
-    const {clientId} = await config.json();
-    if (!clientId) return;
-    await new Promise((resolve, reject) => {
-      if (window.google?.accounts?.id) return resolve();
-      const script = document.createElement('script');
-      script.src = 'https://accounts.google.com/gsi/client'; script.async = true; script.defer = true;
-      script.onload = resolve; script.onerror = reject; document.head.append(script);
+    const {url, anonKey} = await config.json();
+    if (!url || !anonKey) { $('signNote').textContent = 'Google sign-in is not configured yet. You can still try the demo.'; return; }
+    const {createClient} = await import('https://esm.sh/@supabase/supabase-js@2');
+    supabaseClient = createClient(url, anonKey);
+    host.querySelector('button').disabled = false;
+    host.querySelector('button').onclick = async () => {
+      host.querySelector('button').disabled = true;
+      const {error} = await supabaseClient.auth.signInWithOAuth({provider:'google', options:{redirectTo:location.origin + location.pathname}});
+      if (error) { host.querySelector('button').disabled = false; toast(error.message); }
+    };
+    supabaseClient.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT') { uid = null; googleUser = null; return; }
+      if (!session?.user) return;
+      setTimeout(async () => {
+        if (uid === session.user.id && mode === 'account' && db) return;
+        const identity = session.user.identities?.find(i => i.provider === 'google');
+        const googleSubject = identity?.identity_data?.sub || identity?.id;
+        let oldState = null;
+        if (legacyGoogleId && legacyGoogleId === googleSubject) {
+          try { oldState = JSON.parse(localStorage.getItem(`moneytrail-google-${legacyGoogleId}-2`) || 'null'); } catch(e) {}
+        }
+        uid = session.user.id;
+        userName = session.user.user_metadata?.full_name || session.user.user_metadata?.name || session.user.email || '';
+        googleUser = {id:uid, name:userName, email:session.user.email || ''};
+        localStorage.setItem('moneytrail-google-user', JSON.stringify(googleUser));
+        await enterAccount(oldState);
+        toast(`Signed in as ${googleUser.email}. Your workspace is saved to your account.`);
+      }, 0);
     });
-    google.accounts.id.initialize({client_id:clientId, callback:completeGoogleSignIn});
-    host.replaceChildren();
-    google.accounts.id.renderButton(host, {type:'standard',theme:'outline',size:'large',text:'signin_with',shape:'rectangular',logo_alignment:'left',width:250});
-  } catch { /* Keep demo and local workspace available if sign-in cannot load. */ }
-}
-async function completeGoogleSignIn(response) {
-  try {
-    const result = await fetch('/api/google-auth', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({credential:response.credential})});
-    const data = await result.json().catch(() => ({}));
-    if (!result.ok || !data.user?.id) throw new Error(data.error || 'Google sign-in failed');
-    googleUser = data.user; userName = googleUser.name || '';
-    localStorage.setItem('moneytrail-google-user', JSON.stringify(googleUser));
-    setMode('google'); db = null; S = loadLocal(); undoStack = []; undoState();
-    location.hash = S.txns.length ? 'start' : 'connect'; route();
-    toast(`Signed in as ${googleUser.email}. Your data stays on this device.`);
-  } catch (e) { toast(e.message || 'Google sign-in could not be completed.'); }
+    if (mode === 'google') setMode('account');
+  } catch (e) { $('signNote').textContent = 'Google sign-in could not load. You can still try the demo.'; }
 }
 $('agents').addEventListener('click', async e => { const b = e.target.closest('[data-run]'); if (!b) return; const n = b.dataset.run;
   if (n === '4') return $('bell').click();
@@ -1854,10 +1865,10 @@ $('agents').addEventListener('click', async e => { const b = e.target.closest('[
   else toast('Records & Tax agent: figures recalculated from your ledger.');
   setTimeout(() => { setBusy(n, false); render('agents'); }, 600);
 });
-$('goAccount').onclick = enterAccount;
+$('goAccount').onclick = () => { const b = $('googleButton').querySelector('button'); if (b && !b.disabled) b.click(); else toast('Google sign-in is still loading. Try the demo meanwhile.'); };
 $('goDemo').onclick = enterDemo; $('goDemoTop').onclick = enterDemo;
 document.querySelectorAll('[data-scroll]').forEach(b => b.onclick = () => $(b.dataset.scroll).scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}));
-$('signout').onclick = () => { clearTimeout(saveT); setMode(null); if (googleUser) { googleUser = null; userName = ''; try { localStorage.removeItem('moneytrail-google-user'); } catch(e) {} } db = null; S = EMPTY(); undoStack = []; undoState(); $('drawer').classList.remove('open'); location.hash = 'signin'; route(); toast('Workspace closed.'); };
+$('signout').onclick = async () => { clearTimeout(saveT); const cloud = mode === 'account' && supabaseClient; if (cloud) await supabaseClient.auth.signOut(); setMode(null); if (googleUser) { googleUser = null; userName = ''; try { localStorage.removeItem('moneytrail-google-user'); } catch(e) {} } db = null; uid = null; S = EMPTY(); undoStack = []; undoState(); $('drawer').classList.remove('open'); location.hash = 'signin'; route(); toast('Workspace closed.'); };
 
 if (mode) S = loadLocal();
 route();
@@ -1865,13 +1876,6 @@ route();
 if (!mode && new URLSearchParams(location.search).has('demo')) enterDemo(location.hash.slice(1));
 initGoogleSignIn();
 getSample().then(s => { $('aiNote').textContent = s ? 'MoneyTrail can explain and organise; you review and submit. AI can make mistakes, so check official guidance for important decisions.' : 'General questions may use public web sources. For personal questions, only relevant MoneyTrail records are sent to our online AI service. Never enter passwords, OTPs, PAN or Aadhaar.'; });
-(async () => {
-  if (!window.claude?.use) return;
-  const [user, d] = await Promise.all([window.claude.use('user').catch(() => null), window.claude.use('db').catch(() => null)]);
-  if (!user || !d) return;
-  try { uid = await user.id(); const me = await user.me(); userName = me?.name || ''; acct = d; } catch (e) { return; }
-  if (mode === 'account') await enterAccount(); else route();
-})();
 }
 </script>
 </body>
