@@ -190,7 +190,10 @@ details ol{margin:8px 0;padding-left:22px}
 .rain i{position:absolute;top:-80px;font-style:normal;display:grid;place-items:center;font-weight:800;animation:fall linear infinite;will-change:transform}
 .rain .coin{width:var(--s);height:var(--s);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fde68a,#f59e0b 60%,#b45309);color:#7c2d12;font-size:calc(var(--s)*.5);box-shadow:inset 0 -3px 0 rgba(0,0,0,.15)}
 .rain .note{width:calc(var(--s)*1.9);height:var(--s);border-radius:5px;background:linear-gradient(135deg,#bbf7d0,#4ade80);color:#14532d;font-size:calc(var(--s)*.45);border:2px solid #86efac;box-shadow:0 4px 10px -4px rgba(20,83,45,.4)}
-.art img{display:block;width:100%;height:auto;max-width:720px;margin:auto;border-radius:26px;-webkit-mask:radial-gradient(farthest-side,#000 78%,transparent);mask:radial-gradient(farthest-side,#000 78%,transparent);animation:camin 1.9s cubic-bezier(.16,.84,.24,1) both,floaty 6s 2s ease-in-out infinite}
+.hero{position:relative}.hero>.art{position:absolute;inset:-90px calc(50% - 50vw) 0;z-index:0;overflow:hidden}#rain{z-index:1!important}
+@media(max-width:860px){main .scene::after{background:linear-gradient(180deg,rgba(11,10,36,.5),rgba(11,10,36,.78) 50%,rgba(11,10,36,.94))}.hero .art::after{background:linear-gradient(180deg,rgba(15,13,46,.82),rgba(15,13,46,.94) 45%,#0f0d2e)}.art img{object-position:65% 0;height:60%}}
+.art::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(15,13,46,.95) 0,rgba(15,13,46,.75) 38%,rgba(15,13,46,.1) 70%),linear-gradient(180deg,transparent 60%,#0f0d2e)}
+.art img{display:block;width:100%;height:100%;object-fit:cover;object-position:80% 50%;animation:camin 1.9s cubic-bezier(.16,.84,.24,1) both,floaty 6s 2s ease-in-out infinite}
 @keyframes floaty{50%{transform:translateY(-10px)}}
 .gbtn{margin-top:12px;min-height:52px;padding:0 20px;border-radius:12px;background:#fff;color:#1f1f1f;border:1px solid #dadce0;font-weight:600;gap:10px}
 .gbtn .soon{font-size:11.5px;font-weight:700;color:#8a5a00;background:#fbf5e6;border-radius:99px;padding:2px 8px}
@@ -268,26 +271,33 @@ main>section:not([hidden]) .card:nth-child(2){animation-delay:.06s}main>section:
 @keyframes mtreveal{from{clip-path:circle(0 at var(--ox,50%) var(--oy,50%))}to{clip-path:circle(150vmax at var(--ox,50%) var(--oy,50%))}}
 ::view-transition-old(root){animation:none}
 ::view-transition-new(root){animation:mtreveal .75s cubic-bezier(.7,0,.2,1)}
+html.sec::view-transition-old(root){animation:flyout .55s cubic-bezier(.55,0,.9,.4) both}
+html.sec::view-transition-new(root){animation:flyin 1s .42s cubic-bezier(.12,.8,.2,1) both}
+html.sec::view-transition{animation:flick .5s .18s steps(1) both;background:#0b0a24 center/cover}
+@keyframes flyout{to{transform:scale(2.2);filter:blur(16px) brightness(1.6);opacity:0}}
+@keyframes flyin{from{transform:scale(.45);filter:blur(14px) brightness(.3);opacity:0}60%{opacity:1}to{transform:none;filter:none}}
+@keyframes flick{0%{background-image:url(img/tax.webp);filter:brightness(1.4) saturate(1.3)}20%{background-image:url(img/accounts.webp);filter:brightness(.7)}40%{background-image:url(img/transactions.webp);filter:brightness(1.5)}60%{background-image:url(img/signin.webp);filter:brightness(.8)}80%,100%{background-image:none;filter:none}}
 ::view-transition-group(orb){animation-duration:.75s;animation-timing-function:cubic-bezier(.7,0,.2,1)}
 @media(max-width:860px){.homehead{flex-direction:column;align-items:stretch}.orbit{align-self:center}.orbdock{top:8px;right:12px;width:46px;height:46px;font-size:20px}}
 @media(prefers-reduced-motion:reduce){.orbit .ring{animation:none}}
 
 /* ===== Section scenes (camera fly-in like the reference video) ===== */
-.scene{position:relative;height:clamp(190px,26vw,300px);border-radius:24px;overflow:hidden;margin:0 0 26px;background:#0b0a24;border:1px solid var(--rule);isolation:isolate}
-.scene>img,.scene>canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:camin 1.9s cubic-bezier(.16,.84,.24,1) both;z-index:-2}
-.scene::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(11,10,36,.92) 0,rgba(11,10,36,.55) 38%,transparent 70%)}
-.scene .cap{position:absolute;left:clamp(18px,3vw,36px);bottom:clamp(18px,3vw,34px);max-width:min(420px,60%)}
-.scene .cap span{display:block;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#a5b4fc;animation:rise .7s .45s both}
-.scene .cap b{display:block;font-size:clamp(20px,2.4vw,30px);line-height:1.15;letter-spacing:-.01em;color:#fff;margin-top:6px;animation:rise .8s .65s both}
+/* full-screen background: the image stays behind the whole page; the hero area shows the big headline */
+.scene{position:relative;z-index:-1;height:min(62vh,560px);margin:0 0 10px;isolation:isolate;pointer-events:none}
+.scene>img,.scene>canvas{position:fixed;inset:0;width:100vw;height:100vh;object-fit:cover;animation:camin 1.9s cubic-bezier(.16,.84,.24,1) both;z-index:-2}
+.scene::after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(11,10,36,.9) 0,rgba(11,10,36,.55) 42%,rgba(11,10,36,.12) 75%),linear-gradient(180deg,rgba(11,10,36,.35),transparent 30%,transparent 55%,rgba(11,10,36,.8))}
+.scene .cap{position:absolute;left:0;bottom:10%;max-width:min(620px,86%)}
+.scene .cap span{display:block;font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#a5b4fc;animation:rise .7s .45s both}
+.scene .cap b{display:block;font-size:clamp(38px,6vw,76px);line-height:1.02;letter-spacing:-.03em;color:#fff;margin-top:10px;text-shadow:0 6px 30px rgba(0,0,0,.6);animation:linein 1s .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes linein{from{clip-path:inset(0 0 100% 0);transform:translateY(40px);opacity:0}to{clip-path:inset(0 0 -20% 0)}}
 @keyframes camin{from{transform:scale(1.5) translate(5%,4%);filter:blur(8px) brightness(.45)}to{transform:none;filter:none}}
-.scene.sq>img{left:auto;width:min(52%,440px);object-position:50% 35%;-webkit-mask:linear-gradient(90deg,transparent,#000 30%);mask:linear-gradient(90deg,transparent,#000 30%)}
-.scene.sq::after{background:none}
+.scene.sq>img{object-position:50% 22%}
 /* transactions: rupee notes fly out of the hand into the bars */
-.fly i{position:absolute;left:58%;top:70%;width:54px;height:28px;border-radius:4px;font:800 11px/28px system-ui;text-align:center;font-style:normal;color:#312e81;background:linear-gradient(135deg,#e0e7ff,#a5b4fc);border:1px solid #c7d2fe;box-shadow:0 6px 16px -6px rgba(79,70,229,.8);opacity:0;animation:flyup 4.2s ease-in-out infinite}
+.fly{position:fixed;inset:0}.fly i{position:absolute;left:58%;top:70%;width:54px;height:28px;border-radius:4px;font:800 11px/28px system-ui;text-align:center;font-style:normal;color:#312e81;background:linear-gradient(135deg,#e0e7ff,#a5b4fc);border:1px solid #c7d2fe;box-shadow:0 6px 16px -6px rgba(79,70,229,.8);opacity:0;animation:flyup 4.2s ease-in-out infinite}
 .fly i:nth-child(2){animation-delay:.6s;left:62%}.fly i:nth-child(3){animation-delay:1.2s;left:55%}.fly i:nth-child(4){animation-delay:1.8s;left:60%}.fly i:nth-child(5){animation-delay:2.4s;left:57%}.fly i:nth-child(6){animation-delay:3s;left:63%}.fly i:nth-child(7){animation-delay:3.6s;left:59%}
 @keyframes flyup{0%{opacity:0;transform:translate(0,0) rotate(0) scale(.7)}15%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translate(-14vw,-26vh) rotate(-28deg) scale(1)}}
 /* tax: the pen rolls into view and stops */
-.pen{position:absolute;right:16%;bottom:16%;width:min(46%,380px);height:auto;filter:drop-shadow(0 14px 12px rgba(0,0,0,.55));animation:penin 1.8s cubic-bezier(.2,.75,.25,1) .35s both}
+.pen{position:fixed;right:12%;bottom:20%;width:min(34vw,420px);height:auto;filter:drop-shadow(0 14px 12px rgba(0,0,0,.55));animation:penin 1.8s cubic-bezier(.2,.75,.25,1) .35s both}
 .pen .shine{animation:roll 1.8s cubic-bezier(.2,.75,.25,1) .35s both}
 @keyframes penin{from{transform:translateX(130%) rotate(-10deg)}to{transform:translateX(0) rotate(-10deg)}}
 @keyframes roll{0%{transform:translateY(-9px)}20%{transform:translateY(9px)}40%{transform:translateY(-9px)}60%{transform:translateY(9px)}80%{transform:translateY(-4px)}100%{transform:translateY(0)}}
@@ -317,7 +327,7 @@ main>section:not([hidden]) .card:nth-child(2){animation-delay:.06s}main>section:
 .orbit a,.orbit.big a{background:rgba(15,13,46,.82);color:#c7d2fe;border:1.5px solid #818cf8;box-shadow:0 0 18px rgba(99,102,241,.55),inset 0 0 14px rgba(99,102,241,.25)}
 .orbit a::before{content:"";position:absolute;left:50%;top:50%;height:1.5px;width:calc(var(--r,96px) - var(--hr) - var(--br) - 2px);transform-origin:0 50%;transform:rotate(calc(var(--i)*360deg/var(--n,5) + 90deg)) translateX(var(--br));background:linear-gradient(90deg,#818cf8,rgba(56,189,248,.2));box-shadow:0 0 8px #6366f1;pointer-events:none}
 .orbit a:hover,.orbit a:focus-visible,.orbit a[aria-current=page]{background:#4f46e5;color:#fff;border-color:#a5b4fc;box-shadow:0 0 30px rgba(129,140,248,.95)}
-@media(max-width:860px){.orbit.big{--hr:54px;--br:38px}.scene.sq>img{width:62%}.scene .cap{max-width:70%}}
+@media(max-width:860px){.orbit.big{--hr:54px;--br:38px}.scene .cap{max-width:70%}}
 @media(prefers-reduced-motion:reduce){.scene>img,.scene>canvas,.scene .cap span,.scene .cap b,.pen,.pen .shine,.fixby button i,.orbit .hub,#v-assistant:not(.intro)>.chat{animation:none}.fly,.rain.burst{display:none}}
 </style>
 </head>
@@ -1359,8 +1369,14 @@ function route() {
     if (v === 'assistant' && !chatBusy) $('v-assistant').classList.add('intro');
     if (v === 'home') { netStart(); moneyBurst(); }
   };
-  if (v !== shownView && shownView) scrollTo(0, 0);
-  shownView = v; show();
+  const prev = shownView; shownView = v;
+  const go = () => { if (prev && v !== prev) scrollTo(0, 0); show(); };
+  // changing section: the open page flies out towards the viewer, then the next one flies in (CSS: html.sec)
+  if (prev && v !== prev && document.startViewTransition && !calm() && !route.vt) {
+    const h = document.documentElement; h.classList.add('sec');
+    route.vt = document.startViewTransition(go);
+    route.vt.finished.finally(() => { h.classList.remove('sec'); route.vt = null; });
+  } else go();
 }
 let shownView = null;
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1703,7 +1719,7 @@ const orbVT = (el, fn) => {
 const orbClose = () => { $('orbPop').hidden = true; $('orbDock').hidden = false; $('orbDock').focus(); };
 document.addEventListener('click', e => {
   const a = e.target.closest('.orbit a');
-  if (a && !e.metaKey && !e.ctrlKey) { e.preventDefault(); return orbVT(a, () => { history.pushState(null, '', a.getAttribute('href')); route(); }); }
+  if (a && !e.metaKey && !e.ctrlKey) { e.preventDefault(); history.pushState(null, '', a.getAttribute('href')); return route(); }
   if (e.target.closest('#orbDock')) { e.preventDefault(); return Promise.resolve(orbVT($('orbDock'), () => { $('orbPop').hidden = false; $('orbDock').hidden = true; })).then(() => $('orbPop').querySelector('a[aria-current]')?.focus()); }
   if (e.target.id === 'orbPop') orbVT($('orbPop').firstChild, orbClose);
 });
