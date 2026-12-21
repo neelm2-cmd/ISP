@@ -45,6 +45,10 @@ def build():
                      (date(year, month, 26), "UPI INDIAN RAILWAYS TRAVEL", 2_625, 0),
                      (date(year, month, 28), "INTEREST CREDIT SAVINGS", 0, 1_200)]
     rows.append((date(2026, 10, 10), "AMAZON REFUND SMALL APPLIANCE", 0, 1_799))
+    # possible tax savings the guided replay points out (80C life insurance and PPF, 80D health insurance)
+    rows += [(date(2026, 7, 10), "LIC PREMIUM POLICY 88410", 24_000, 0),
+             (date(2026, 11, 5), "STAR HEALTH INSURANCE PREMIUM", 18_500, 0),
+             (date(2027, 1, 15), "PPF DEPOSIT SBI", 50_000, 0)]
     rows.sort(key=lambda r: (r[0], r[1]))
 
     statement = OUT / "simulated_year.csv"

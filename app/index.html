@@ -53,11 +53,15 @@ aside.side{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:
 .who{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 6px}
 .bell b{background:var(--acc);color:var(--onacc);font-size:12px;border-radius:99px;padding:0 7px;line-height:18px}
 .demo-tag{display:inline-block;background:var(--warnbg);color:var(--warn);font-size:11px;font-weight:700;padding:1px 8px;border-radius:99px;margin-left:6px;vertical-align:middle}
-.simbar{position:fixed;z-index:35;left:50%;bottom:14px;transform:translateX(-50%);width:min(1120px,calc(100% - 28px));display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;background:color-mix(in srgb,var(--panel) 94%,transparent);border:1px solid var(--rule);border-radius:16px;box-shadow:0 12px 42px #0005;backdrop-filter:blur(14px)}
+.simbar{position:fixed;z-index:35;left:50%;bottom:14px;transform:translateX(-50%);width:min(1120px,calc(100% - 28px));padding:10px 12px;background:color-mix(in srgb,var(--panel) 94%,transparent);border:1px solid var(--rule);border-radius:16px;box-shadow:0 12px 42px #0005;backdrop-filter:blur(14px)}
 .simbar .simdate{font-weight:700;white-space:nowrap}.simbar .simactions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}.simbar button{min-height:38px;padding:5px 10px;font-size:13px}.simbar .simtag{font-size:11px;letter-spacing:.5px;color:var(--warn);font-weight:800}
-.simulation .wrap{padding-bottom:100px}.simulation .chat{margin-bottom:76px}
-@media(max-width:700px){.simbar{bottom:8px;display:block}.simbar .simhead{display:flex;align-items:center;justify-content:space-between;margin:0 2px 7px}.simbar .simactions{justify-content:flex-start;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.simbar button{font-size:12px;padding:5px 6px;min-height:36px}.simbar .exit{grid-column:span 3}}
-@media(max-width:700px){.simulation .wrap{padding-bottom:156px}.simulation .chat{height:calc(100dvh - 286px);min-height:300px;margin-bottom:0}}
+.simbar .simhead{display:flex;align-items:center;justify-content:space-between;gap:8px}.simprog{height:4px;border-radius:9px;background:var(--rule);margin:7px 0}.simprog i{display:block;height:100%;width:0;border-radius:9px;background:var(--acc);transition:width .6s}
+.simstep{margin:0 0 8px;font-size:14px;line-height:1.4}.simstep b{color:var(--acc)}
+#moneyGrid,#kpi,#taxHead,#itemsBox,#budgets{scroll-margin-top:84px}
+.tx.fresh{background:color-mix(in srgb,var(--acc) 14%,transparent);border-radius:10px}
+.simulation .wrap{padding-bottom:190px}.simulation .chat{margin-bottom:76px}
+@media(max-width:700px){.simbar{bottom:8px;display:block}.simbar .simhead{margin:0 2px}.simstep{font-size:13px}.simbar .simactions{justify-content:flex-start;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.simbar button{font-size:12px;padding:5px 6px;min-height:36px}.simbar .exit{grid-column:span 3}}
+@media(max-width:700px){.simulation .wrap{padding-bottom:300px}.simulation .chat{height:calc(100dvh - 286px);min-height:300px;margin-bottom:0}}
 .wrap{max-width:1160px;margin:0 auto;padding:clamp(20px,3vw,40px) clamp(16px,3.4vw,44px) 60px}
 .card,.panel{background:var(--panel);border:1px solid var(--rule);border-radius:16px;padding:clamp(16px,2vw,22px)}
 .card.tint{background:var(--soft)}
@@ -497,8 +501,10 @@ main .scene:has(.acc3d)::after{background:linear-gradient(90deg,rgba(11,10,36,.8
 </section>
 
 <aside id="simBar" class="simbar" hidden aria-label="Demo year simulation controls">
-  <div class="simhead"><div><span id="simDate" class="simdate"></span> <span class="simtag">SIMULATED DATA</span></div></div>
-  <div class="simactions"><button id="simDay">Advance 1 day</button><button id="simWeek">Advance 1 week</button><button id="simMonth">Advance 1 month</button><button id="simPlay" class="pri">▶ Play</button><button id="simSkip">Skip to full year</button><button id="simExit" class="exit">Exit simulation</button></div>
+  <div class="simhead"><div><span id="simDate" class="simdate"></span> <span class="small mute" id="simWhen"></span> <span class="simtag">SIMULATED DATA</span></div><span class="small mute" id="simCount"></span></div>
+  <div class="simprog" aria-hidden="true"><i id="simProg"></i></div>
+  <p class="simstep" id="simStep" aria-live="polite"></p>
+  <div class="simactions"><button id="simPrev">◀ Back</button><button id="simNext">Next step ▶</button><button id="simPlay" class="pri">▶ Play tour</button><button id="simSkip">Jump to year end</button><button id="simExit" class="exit">Exit simulation</button></div>
 </aside>
 
 <!-- AGENTS -->
@@ -623,6 +629,7 @@ if (mode === 'google') { mode = null; try { localStorage.removeItem('moneytrail-
 if (mode === 'demo') { try { const replay = JSON.parse(localStorage.getItem('moneytrail-demo-sim') || 'null'); if (replay?.cursor && replay?.state) simState = {cursor: replay.cursor}; } catch(e) {} }
 const localKey = () => mode === 'demo' ? (simState ? 'moneytrail-demo-sim' : 'moneytrail-demo-3') : mode === 'google' && googleUser?.id ? `moneytrail-google-${googleUser.id}-2` : 'moneytrail-v2';
 function saveLocal() { if (!mode) return; try { localStorage.setItem(localKey(), JSON.stringify(simState ? {cursor:simState.cursor, state:S} : S)); } catch(e) {} }
+function loadLocal() { try { const data = JSON.parse(localStorage.getItem(localKey()) || 'null'); return simState && data?.state ? {...EMPTY(), ...data.state} : {...EMPTY(), ...(data || {})}; } catch(e) { return EMPTY(); } }
 function save() {
   saveLocal();
   if (mode !== 'account' || !supabaseClient || !uid) return;
@@ -765,21 +772,43 @@ async function rebuildSimulation(cursor) {
   simState = {cursor};
   await loadDemoLedger(cursor, carry);
 }
-function stopSimulationPlayback() { clearTimeout(simTimer); simTimer = null; if ($('simPlay')) $('simPlay').textContent = '▶ Play'; }
+function stopSimulationPlayback() { clearTimeout(simTimer); simTimer = null; if ($('simPlay')) $('simPlay').textContent = '▶ Play tour'; }
+// Guided replay: each stop moves the clock, opens the page that shows the change, and says in plain words what happened.
+// [date, page, title, what happened, element to bring into view]
+const SIM_STORY = [
+  ['2026-04-01','money','Day 1 · Salary arrives','₹1,35,000 salary lands in the bank. The Intake agent records it and the Categorise agent tags it Salary. New lines are highlighted.'],
+  ['2026-04-03','money','Day 3 · Rent paid','₹30,000 rent to the landlord. Tagged Rent and marked as a possible HRA tax saving.'],
+  ['2026-04-07','money','Week 1 · Food limit','This demo has a Food limit of ₹1,200 a month. A Swiggy order of ₹766 uses 64% of it.','budgets'],
+  ['2026-04-23','money','Week 4 · Limit crossed','A Zomato order takes Food to ₹1,328, over the ₹1,200 limit. MoneyTrail warns you and adds an alert to the bell.','budgets'],
+  ['2026-04-30','home','Month 1 done','April in one view: money in, spending and savings. The chart has its first month.'],
+  ['2026-06-30','home','Quarter 1 done','Three months in: salary, rent, bills and food every month, plus ₹1,200 savings interest.'],
+  ['2026-07-10','money','July · Insurance premium','₹24,000 LIC premium. Flagged as a possible 80C tax saving.'],
+  ['2026-11-05','money','November · Health insurance','₹18,500 Star Health premium. Flagged as a possible 80D tax saving.'],
+  ['2026-12-31','home','Nine months done','The chart now runs from April to December.'],
+  ['2027-01-15','money','January · PPF deposit','₹50,000 into PPF. Another possible 80C tax saving.'],
+  ['2027-03-18','money','March · Electrician','₹1,800 to the electrician. Tagged Home services: everyday spending, no tax effect.'],
+  ['2027-03-31','tax','Year end · Your tax','The full year is in. Tax is worked out by fixed rules, step by step. Tax-saving suggestions lists rent, LIC, health insurance and PPF: they may lower tax only in the old regime. Food, bills and shopping never count. This is an estimate, not advice.','itemsBox']];
+const simStop = c => SIM_STORY.reduce((k, s, i) => s[0] <= c ? i : k, -1);
 let simBusy = false;
-function advanceSimulation(unit) {
+function goSimulation(to) {
   if (!simState || simBusy) return Promise.resolve();  // one rebuild at a time, so two steps never mix their ledgers
-  let n = dayN(simState.cursor), end = dayN('2027-03-31');
-  if (unit === 'day') n += 1;
-  else if (unit === 'week') n += 7;
-  else { const d = new Date(n * 864e5), y = d.getUTCFullYear(), m = d.getUTCMonth(); const next = new Date(Date.UTC(y, m + 1, 1)); const last = new Date(Date.UTC(next.getUTCFullYear(), next.getUTCMonth() + 1, 0)).getUTCDate(); next.setUTCDate(Math.min(d.getUTCDate(), last)); n = next.getTime() / 864e5; }
-  simBusy = true;
-  return rebuildSimulation(fromDay(Math.min(n, end))).then(route).catch(e => toast(e.message)).finally(() => { simBusy = false; });
+  simBusy = true; const prev = simState.cursor;
+  return rebuildSimulation(to).then(() => {
+    simState.prev = prev < to ? prev : null;  // lines after the previous stop are shown as new
+    const s = SIM_STORY.find(x => x[0] === to);
+    if (s && location.hash !== '#' + s[1]) location.hash = s[1]; else route();
+    const focus = s?.[4] || {money:'moneyGrid', home:'kpi', tax:'taxHead'}[s?.[1]];  // skip the page's hero picture and show what changed
+    if (focus) setTimeout(() => { const el = $(focus); if (el.tagName === 'DETAILS') el.open = true;
+      el.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'}); if (focus === 'budgets') budgetPopup(true); }, 900);
+  }).catch(e => toast(e.message)).finally(() => { simBusy = false; });
 }
+const simStep = d => { const i = simStop(simState?.cursor || ''), at = SIM_STORY[i]?.[0] === simState?.cursor;
+  return SIM_STORY[Math.max(0, Math.min(SIM_STORY.length - 1, d > 0 ? i + 1 : at ? i - 1 : i))][0]; };
 async function startSimulation() {
   stopSimulationPlayback(); setMode('demo'); db = null; undoStack = []; undoState();
-  try { await rebuildSimulation('2026-04-07'); location.hash = 'home'; route(); toast('Year replay started. All transactions are fictional.'); }
-  catch (e) { simState = null; toast(e.message); }
+  S.budgets = {Food: 1200}; simState = {cursor: '2026-03-31'};
+  await goSimulation(SIM_STORY[0][0]);
+  if (S.txns.length) toast('Year replay started. All transactions are fictional.'); else { simState = null; route(); }
 }
 async function exitSimulation() {
   stopSimulationPlayback(); simState = null;
@@ -1535,7 +1564,10 @@ function render(v) {
   $('noteList').innerHTML = N.length ? N.map(noteItem).join('') : '<li class="mute">Nothing needs you right now.</li>';
   $('who').innerHTML = mode === 'demo' ? 'Demo account<span class="demo-tag">DEMO</span>' : mode ? esc(userName ? 'Signed in as ' + userName : (db ? 'Signed in' : 'Saved in this browser')) : '';
     $('simBar').hidden = !simState; $('simLaunch').hidden = mode !== 'demo' || !!simState; document.body.classList.toggle('simulation', !!simState);
-    if (simState) $('simDate').textContent = fmtD(simState.cursor);
+    if (simState) { const c = simState.cursor, i = simStop(c), st = SIM_STORY[i], d = Math.max(0, dayN(c) - dayN('2026-04-01'));
+      $('simDate').textContent = fmtD(c); $('simWhen').textContent = `· Week ${Math.min(52, Math.floor(d / 7) + 1)} of 52 · Month ${(+c.slice(5,7) + 8) % 12 + 1} of 12`;
+      $('simCount').textContent = `Step ${i + 1} of ${SIM_STORY.length}`; $('simProg').style.width = Math.round(d / 364 * 100) + '%';
+      $('simStep').innerHTML = st ? `<b>${esc(st[2])}.</b> ${esc(st[3])}` : ''; }
     if (v === 'signin') { $('signNote').textContent = supabaseClient ? 'Sign in with Google to save your private workspace across devices, or try the demo.' : 'Google sign-in is being connected. The demo remains available.'; return; }
   const learnedN = Object.values(S.learned).filter(x => x.by === 'you').length, aiN = S.txns.filter(t => t.by === 'ai').length;
 
@@ -1610,8 +1642,9 @@ function render(v) {
     $('txNote').textContent = `Showing ${Math.min(rows.length, txLimit)} of ${S.txns.length} transactions` + (sugN ? ` · ${sugN} categor${sugN > 1 ? 'ies' : 'y'} to check or confirm` : '');
     $('txMore').hidden = rows.length <= txLimit;
     $('txBody').innerHTML = rows.slice(0, txLimit).map(t => { const dd = `${+t.date.slice(8)} ${mon3(t.date)}`;
-      return `<div class="tx" role="listitem"><span class="d">${dd}</span><div class="desc">${esc(t.desc)}<div class="tag">${esc(t.account)}${t.tag ? ' · tax: ' + esc(t.tag.split(':')[1].replace(/_/g,' ')) : ''} · ${esc(t.why || (t.by === 'rule' ? 'Matched a merchant rule' : t.by === 'you' ? 'Your choice for this payee' : 'Suggested'))}</div></div>`
-        + `<div class="cat" data-date="${dd} ·"><select data-id="${t.id}" aria-label="Category">${CATS.map(c => `<option${c === t.cat ? ' selected' : ''}>${c}</option>`).join('')}</select>${t.by === 'ai' ? `<span class="pill warn">Suggested</span><button type="button" data-confirm="${t.id}">Confirm</button>` : t.by === 'check' ? '<span class="pill chk">Check</span>' : t.by === 'you' ? '<span class="pill ok">Confirmed</span>' : ''}</div>`
+      const fresh = simState?.prev && t.date > simState.prev && t.date <= simState.cursor;
+      return `<div class="tx${fresh ? ' fresh' : ''}" role="listitem"><span class="d">${dd}</span><div class="desc">${esc(t.desc)}<div class="tag">${esc(t.account)}${t.tag ? ' · tax: ' + esc(t.tag.split(':')[1].replace(/_/g,' ')) : ''} · ${esc(t.why || (t.by === 'rule' ? 'Matched a merchant rule' : t.by === 'you' ? 'Your choice for this payee' : 'Suggested'))}</div></div>`
+        + `<div class="cat" data-date="${dd} ·"><select data-id="${t.id}" aria-label="Category">${CATS.map(c => `<option${c === t.cat ? ' selected' : ''}>${c}</option>`).join('')}</select>${t.by === 'ai' ? `<span class="pill warn">Suggested</span><button type="button" data-confirm="${t.id}">Confirm</button>` : t.by === 'check' ? '<span class="pill chk">Check</span>' : t.by === 'you' ? '<span class="pill ok">Confirmed</span>' : ''}${fresh ? '<span class="pill ok">New</span>' : ''}</div>`
         + `<span class="amt ${t.amount > 0 ? 'pos' : ''}">${t.amount > 0 ? '+' : '−'}₹${inr(Math.abs(t.amount), 2)}</span></div>`; }).join('') || '<p class="mute" style="padding:12px 4px">No transactions match.</p>';
     const rec = recurring();
     $('recur').innerHTML = rec.length ? '<ul class="note">' + rec.map(r => `<li><b>${esc(r.payee)}</b> · ₹${inr(r.amount)} every ${Math.round(r.every)} days<div class="tag">${esc(r.cat)} · next around ${r.next}</div></li>`).join('') + '</ul>' : '<p class="mute">Needs three months of statements.</p>';
@@ -1931,11 +1964,11 @@ $('agents').addEventListener('click', async e => { const b = e.target.closest('[
 });
 $('goDemo').onclick = enterDemo; $('goDemoTop').onclick = enterDemo;
 $('runSimulation').onclick = startSimulation;
-$('simDay').onclick = () => advanceSimulation('day'); $('simWeek').onclick = () => advanceSimulation('week'); $('simMonth').onclick = () => advanceSimulation('month');
-$('simSkip').onclick = () => { stopSimulationPlayback(); if (simState) rebuildSimulation('2027-03-31').then(route).catch(e => toast(e.message)); };
+$('simNext').onclick = () => { stopSimulationPlayback(); goSimulation(simStep(1)); }; $('simPrev').onclick = () => { stopSimulationPlayback(); goSimulation(simStep(-1)); };
+$('simSkip').onclick = () => { stopSimulationPlayback(); goSimulation('2027-03-31'); };
 $('simExit').onclick = exitSimulation;
 $('simPlay').onclick = () => { if (simTimer) { stopSimulationPlayback(); return; } $('simPlay').textContent = '⏸ Pause';
-  const tick = () => { if (!simState || simState.cursor >= '2027-03-31') { stopSimulationPlayback(); return; } advanceSimulation('week').then(() => { if (simTimer) simTimer = setTimeout(tick, 1500); }); };
+  const tick = () => { if (!simState || simState.cursor >= '2027-03-31') { stopSimulationPlayback(); return; } goSimulation(simStep(1)).then(() => { if (simTimer) simTimer = setTimeout(tick, 5000); }); };
   simTimer = setTimeout(tick, 0); };
 document.querySelectorAll('[data-scroll]').forEach(b => b.onclick = () => $(b.dataset.scroll).scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}));
 $('signout').onclick = async () => { clearTimeout(saveT); const cloud = mode === 'account' && supabaseClient; if (cloud) await supabaseClient.auth.signOut(); setMode(null); if (googleUser) { googleUser = null; userName = ''; try { localStorage.removeItem('moneytrail-google-user'); } catch(e) {} } db = null; uid = null; S = EMPTY(); undoStack = []; undoState(); $('drawer').classList.remove('open'); location.hash = 'signin'; route(); toast('Workspace closed.'); };
