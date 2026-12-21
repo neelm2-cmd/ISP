@@ -784,7 +784,7 @@ const SIM_STORY = [
   ['2026-03-31','connect','Step 1 · Link a sample account','The demo account is connected with fictional data only. A real connection would need an available Account Aggregator and your consent, or you can upload a CSV statement. No real bank or AIS connection is active.'],
   ['2026-04-01','money','Day 1 · Salary arrives','₹1,35,000 salary lands in the bank. The Intake agent records it and the Categorise agent tags it Salary. New lines are highlighted.'],
   ['2026-04-03','money','Day 3 · Rent paid','₹30,000 rent to the landlord. Tagged Rent and marked as a possible HRA tax saving.'],
-  ['2026-04-07','money','Week 1 · Set a monthly limit','Food has a ₹1,200 sample limit. Set another limit by choosing Shopping, entering ₹5,000 and pressing Set limit. The demo reveals April and May purchases so you can see the monthly reset.','budgets'],
+  ['2026-04-07','money','Week 1 · Monthly limits','This demo sets two monthly limits: Food ₹1,200 and Shopping ₹5,000. You can change them or add another under Limits with Set limit. The demo reveals April and May purchases so you can see the monthly reset.','budgets'],
   ['2026-04-23','money','Week 4 · April limits crossed','April shopping totals ₹5,800, above the ₹5,000 limit. Food also crosses its ₹1,200 limit. MoneyTrail warns you and adds an alert.','budgets'],
   ['2026-04-30','home','Month 1 done','April in one view: money in, spending and savings. The chart has its first month.'],
   ['2026-05-20','money','May · Fresh shopping limit','The monthly limit starts over: May shopping reaches ₹5,700 against the same ₹5,000 limit. April remains visible for comparison, and MoneyTrail alerts again.','budgets'],
@@ -839,9 +839,10 @@ function advanceSimulation(unit) {
 }
 async function startSimulation() {
   stopSimulationPlayback(); setMode('demo'); db = null; undoStack = []; undoState();
-  S.budgets = {Food: 1200}; simState = {cursor: '2026-03-31', view:'day'};
+  S.budgets = {Food: 1200, Shopping: 5000}; simState = {cursor: '2026-03-31', view:'day'};
   await goSimulation(SIM_STORY[0][0]);
-  if (S.txns.length) toast('Year replay started. All transactions are fictional.'); else { simState = null; route(); }
+  // step 1 is before Day 1 and has no transactions, so check that the sample loaded, not the count
+  if (demoDataset) toast('Year replay started. All transactions are fictional.'); else { simState = null; route(); }
 }
 async function exitSimulation() {
   stopSimulationPlayback(); simState = null;
@@ -1450,7 +1451,8 @@ function offlineFiling() {
 }
 function offlineAnswer(q) {
   const l = q.toLowerCase(), g = Object.entries({form124:/124|12bb|hra proof/, form121:/121|15g|15h/, advance:/advance/, ais:/\bais\b/, everify:/verify/, itr:/itr|file|return|filing/}).find(([, re]) => re.test(l));
-  if (/\b(?:otp|one[- ]time password|password|upi pin|cvv|pan|aadhaar)\b/i.test(q)) return 'Never share an OTP, password, UPI PIN, CVV, PAN or Aadhaar here. MoneyTrail cannot log in to your bank or check a live balance. Open your bank app directly, and contact your bank if you shared a code.';
+  // warn only when a secret is being shared or a login is asked for, so 'how do I link PAN with Aadhaar?' still gets an answer
+  if (/\b(?:otp|one[- ]time password|password|upi pin|cvv|pan|aadhaar)\b/i.test(q) && /\d{4,}|\b[a-z]{5}\d{4}[a-z]\b|\blog ?in\b|\bcheck (?:my )?balance\b|\b(?:otp|password|pin|cvv|pan|aadhaar)(?: number)? is\b/i.test(q)) return 'Never share an OTP, password, UPI PIN, CVV, PAN or Aadhaar here. MoneyTrail cannot log in to your bank or check a live balance. Open your bank app directly, and contact your bank if you shared a code.';
   if (/which (itr|form|return)|itr-?[12]\b|how (do|can|to) i file|file my (itr|return|tax)/.test(l)) return offlineFiling();
   if (g) { const G = GUIDES[g[0]]; const R = records(fyOf(today())); return `**${G.title}**\n` + G.steps.map(s => '- ' + s).join('\n') + '\n' + [G.link, ...(G.extra || [])].filter(Boolean).map(k => LINKS[k].url).join('\n')
       + (g[0] === 'form124' && R.status === 'estimate' ? `\n\n${R.demo ? DEMO_LABEL : 'Estimate'}: new regime about ₹${inr(R.nw.total)}, old regime about ₹${inr(R.od.total)} (HRA and EPF not counted). Ask your payroll team which claims they can consider.` : ''); }
@@ -1706,7 +1708,7 @@ function render(v) {
     const previousMonth = bs.month && bs.month > '2026-04' ? new Date(Date.UTC(+bs.month.slice(0,4), +bs.month.slice(5,7)-2, 1)).toISOString().slice(0,7) : null;
     $('budgets').innerHTML = `<p class="small">${bs.month ? `Checked for <b>${esc(bs.label)}</b>, the latest month in your statements.` : 'Add a statement to start.'}</p>`
       + bs.list.map(b => { const prior = previousMonth ? -S.txns.filter(t => t.cat === b.cat && t.amount < 0 && t.date.startsWith(previousMonth)).reduce((s,t)=>s+t.amount,0) : 0; const priorLabel = previousMonth ? MONTHS[+previousMonth.slice(5,7)-1][0].toUpperCase()+MONTHS[+previousMonth.slice(5,7)-1].slice(1) : ''; return `<div style="margin:8px 0"><div class="row" style="justify-content:space-between"><b>${esc(b.cat)}</b><span style="${b.pct >= 100 ? 'color:#c0392b;font-weight:700' : ''}">₹${inr(b.spent)} of ₹${inr(b.limit)}${b.pct >= 100 ? ` · over by ₹${inr(b.spent - b.limit)}` : ` · ${b.pct}%`}</span></div><div style="height:9px;border-radius:4px;background:var(--soft)" role="progressbar" aria-label="${esc(b.cat)} limit used" aria-valuenow="${Math.min(b.pct, 100)}" aria-valuemin="0" aria-valuemax="100"><i style="display:block;height:9px;border-radius:4px;width:${Math.min(b.pct, 100)}%;background:${b.pct >= 100 ? '#c0392b' : b.pct >= 80 ? '#d97706' : '#15803d'}"></i></div>${simState && previousMonth ? `<div class="small mute">${priorLabel} total: ₹${inr(prior)} of ₹${inr(b.limit)}${prior > b.limit ? ` · exceeded by ₹${inr(prior-b.limit)}` : ''}. This month started a fresh limit.</div>` : ''}</div>`; }).join('')
-      + (simState ? `<p class="small mute" style="margin-top:10px"><b>Limit walkthrough:</b> set <b>Shopping</b> to <b>₹5,000 per month</b>. The limit resets when the next month begins; an alert appears if it goes over.</p>` : '')
+      + (simState ? `<p class="small mute" style="margin-top:10px"><b>Limit walkthrough:</b> <b>Shopping</b> has a <b>₹5,000</b> monthly limit in this demo. The limit resets when the next month begins; an alert appears if it goes over.</p>` : '')
       + `<div class="row" style="margin-top:10px"><select id="budCat" aria-label="Category">${spendCats.map(c => `<option${c === (simState && !BB.Shopping ? 'Shopping' : 'Food') ? ' selected' : ''}>${c}</option>`).join('')}</select><input id="budAmt" type="number" min="0" step="100" inputmode="numeric" value="${simState && !BB.Shopping ? '5000' : ''}" placeholder="Limit ₹ a month" aria-label="Monthly limit in rupees" style="max-width:170px"><button type="button" id="budSet">Set limit</button></div>`
       + (Object.keys(BB).length ? `<p class="small mute">Set a limit to 0 to remove it.</p>` : '');
     $('unclearBox').hidden = !S.unclear.length;
