@@ -1823,18 +1823,33 @@ async function enterDemo(to) {
 }
 async function initGoogleSignIn() {
   const host = $('googleButton');
+  const button = host.querySelector('button');
+  const signNote = $('signNote');
+  const oauthParams = new URLSearchParams(location.search);
+  const oauthError = oauthParams.get('error_description') || oauthParams.get('error');
   try {
     const config = await fetch('/api/supabase-config', {cache:'no-store'});
-    if (!config.ok) return;
+    if (!config.ok) throw new Error('MoneyTrail could not load its sign-in settings. Please reload the page.');
     const {url, anonKey} = await config.json();
-    if (!url || !anonKey) { $('signNote').textContent = 'Google sign-in is not configured yet. You can still try the demo.'; return; }
+    if (!url || !anonKey) throw new Error('Google sign-in is not configured yet. You can still try the demo.');
     const {createClient} = await import('https://esm.sh/@supabase/supabase-js@2');
     supabaseClient = createClient(url, anonKey);
-    host.querySelector('button').disabled = false;
-    host.querySelector('button').onclick = async () => {
-      host.querySelector('button').disabled = true;
-      const {error} = await supabaseClient.auth.signInWithOAuth({provider:'google', options:{redirectTo:location.origin + location.pathname}});
-      if (error) { host.querySelector('button').disabled = false; toast(error.message); }
+    button.disabled = false;
+    signNote.textContent = oauthError || 'Continue with Google to save your private workspace across devices, or try the demo.';
+    $('goAccount').textContent = 'Continue with Google';
+    button.onclick = async () => {
+      button.disabled = true;
+      button.textContent = 'Connecting to Google…';
+      try {
+        const {error} = await supabaseClient.auth.signInWithOAuth({provider:'google', options:{redirectTo:location.origin + location.pathname}});
+        if (error) throw error;
+      } catch (e) {
+        button.disabled = false;
+        button.textContent = 'Continue with Google';
+        const message = e?.message || 'Google sign-in could not be started. Please try again.';
+        signNote.textContent = message;
+        toast(message);
+      }
     };
     supabaseClient.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT') { uid = null; googleUser = null; return; }
@@ -1856,7 +1871,11 @@ async function initGoogleSignIn() {
       }, 0);
     });
     if (mode === 'google') setMode('account');
-  } catch (e) { $('signNote').textContent = 'Google sign-in could not load. You can still try the demo.'; }
+  } catch (e) {
+    button.disabled = true;
+    button.textContent = 'Google sign-in unavailable';
+    signNote.textContent = e?.message || 'Google sign-in could not load. You can still try the demo.';
+  }
 }
 $('agents').addEventListener('click', async e => { const b = e.target.closest('[data-run]'); if (!b) return; const n = b.dataset.run;
   if (n === '4') return $('bell').click();
@@ -1865,7 +1884,7 @@ $('agents').addEventListener('click', async e => { const b = e.target.closest('[
   else toast('Records & Tax agent: figures recalculated from your ledger.');
   setTimeout(() => { setBusy(n, false); render('agents'); }, 600);
 });
-$('goAccount').onclick = () => { const b = $('googleButton').querySelector('button'); if (b && !b.disabled) b.click(); else toast('Google sign-in is still loading. Try the demo meanwhile.'); };
+$('goAccount').onclick = () => { const b = $('googleButton').querySelector('button'); if (b && !b.disabled) b.click(); else toast($('signNote').textContent || 'Google sign-in is still loading. Try the demo meanwhile.'); };
 $('goDemo').onclick = enterDemo; $('goDemoTop').onclick = enterDemo;
 document.querySelectorAll('[data-scroll]').forEach(b => b.onclick = () => $(b.dataset.scroll).scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}));
 $('signout').onclick = async () => { clearTimeout(saveT); const cloud = mode === 'account' && supabaseClient; if (cloud) await supabaseClient.auth.signOut(); setMode(null); if (googleUser) { googleUser = null; userName = ''; try { localStorage.removeItem('moneytrail-google-user'); } catch(e) {} } db = null; uid = null; S = EMPTY(); undoStack = []; undoState(); $('drawer').classList.remove('open'); location.hash = 'signin'; route(); toast('Workspace closed.'); };
