@@ -1353,9 +1353,9 @@ function offlineAnswer(q) {
     return sg.length ? 'Suggested monthly limits from your average spending (about 15% room). Click one to set it:\n' + sg.map(s => `- ${s.category}: average ₹${inr(s.average_per_month)} a month → limit ₹${inr(s.suggested_limit)}`).join('\n') : 'Add a statement first, then I can suggest limits.';
   }
   if (/bill|subscri/.test(l)) return 'Your repeating payments:\n' + recurring().map(r => `- ${r.payee}: ₹${inr(r.amount)}, next around ${r.next}`).join('\n');
-  const lib = kbSearch(q, 1)[0];
-  if (lib && /^(what|how|why|explain|define|meaning|is it|should)|kya|matlab|samjha/.test(l)) { pendingSources.push({url: lib.url, title: 'MoneyTrail library: ' + lib.title, lib: true}); return `**${lib.title}**\n${lib.text}`; }
-  const f = ruleQuery(q), r = search(f);
+  const lib = kbSearch(q, 1)[0], f = ruleQuery(q), r = search(f);
+  // a question about the user's own payments ("how much did I spend on Swiggy") answers from their records, not the library
+  if (lib && !(r.length && /\b(i|my|me|spend|spent|pay|paid)\b/.test(l)) && /^(what|how|why|explain|define|meaning|is it|should)|kya|matlab|samjha/.test(l)) { pendingSources.push({url: lib.url, title: 'MoneyTrail library: ' + lib.title, lib: true}); return `**${lib.title}**\n${lib.text}`; }
   if (!r.length) return lib ? `**${lib.title}**\n${lib.text}` + (pendingSources.push({url: lib.url, title: 'MoneyTrail library: ' + lib.title, lib: true}), '') : "I couldn't find matching payments. Try a payee name as it appears on your statement, like \"swiggy\" or \"rent\".";
   return `I found **${r.length} payment${r.length > 1 ? 's' : ''}**, total **₹${inr(r.reduce((s,t)=>s+t.amount,0),2)}**:\n` + r.slice(0,10).map(t => `- ${t.date} · ${t.desc} · ₹${inr(t.amount,2)}`).join('\n') + (r.length > 10 ? `\n…and ${r.length - 10} more.` : '');
 }
