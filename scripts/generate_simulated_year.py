@@ -41,7 +41,8 @@ def build():
             (date(year, month, 23), "UPI ZOMATO FOOD", 510 + month * 13, 0),
         ])
         if month == 3:
-            rows += [(date(year, month, 26), "UPI INDIAN RAILWAYS TRAVEL", 2_625, 0),
+            rows += [(date(year, month, 18), "UPI RAMESH ELECTRICIAN HOME REPAIR", 1_800, 0),
+                     (date(year, month, 26), "UPI INDIAN RAILWAYS TRAVEL", 2_625, 0),
                      (date(year, month, 28), "INTEREST CREDIT SAVINGS", 0, 1_200)]
     rows.append((date(2026, 10, 10), "AMAZON REFUND SMALL APPLIANCE", 0, 1_799))
     rows.sort(key=lambda r: (r[0], r[1]))
