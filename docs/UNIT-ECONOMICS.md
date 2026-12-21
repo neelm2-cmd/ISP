@@ -1,5 +1,7 @@
 # MoneyTrail unit economics
 
+Spreadsheet version with live formulas: [MoneyTrail-unit-economics.xlsx](MoneyTrail-unit-economics.xlsx) (change the blue inputs on the Assumptions sheet).
+
 What it costs to serve one user and what one user earns us, from A to Z, for MoneyTrail as a real business rather than a class project. Every number comes from `scripts/unit_economics.py`. Change an assumption there, run it again, and update this page.
 
 Prices were checked on 21 December 2026 and change often, so re-check them before quoting. ₹88 = US$1. All figures exclude income tax on profit.
