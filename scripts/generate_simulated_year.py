@@ -50,7 +50,7 @@ def build():
     statement = OUT / "simulated_year.csv"
     with statement.open("w", encoding="utf-8", newline="") as f:
         f.write("# MoneyTrail fictional bank demonstration data; INR; FY 2026-27\n")
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator="\n")
         w.writerow(["Date", "Narration", "Withdrawal", "Deposit", "Closing Balance"])
         for d, desc, debit, credit in rows:
             balance = round(balance - debit + credit, 2)
@@ -68,7 +68,7 @@ def build():
         ais_rows.append((date(2026, month, 28), "Interest from savings bank", "Sampurna Cooperative Bank", 1_200))
     ais_rows.append((date(2027, 3, 28), "Interest from savings bank", "Sampurna Cooperative Bank", 1_200))
     with (OUT / "simulated_ais.csv").open("w", encoding="utf-8", newline="") as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator="\n")
         w.writerow(["Date", "Information Category", "Source", "Amount"])
         for d, typ, src, amount in ais_rows:
             w.writerow([d.isoformat(), typ, src, amount])
