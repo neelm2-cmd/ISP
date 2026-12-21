@@ -53,6 +53,11 @@ aside.side{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:
 .who{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 6px}
 .bell b{background:var(--acc);color:var(--onacc);font-size:12px;border-radius:99px;padding:0 7px;line-height:18px}
 .demo-tag{display:inline-block;background:var(--warnbg);color:var(--warn);font-size:11px;font-weight:700;padding:1px 8px;border-radius:99px;margin-left:6px;vertical-align:middle}
+.simbar{position:fixed;z-index:35;left:50%;bottom:14px;transform:translateX(-50%);width:min(1120px,calc(100% - 28px));display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;background:color-mix(in srgb,var(--panel) 94%,transparent);border:1px solid var(--rule);border-radius:16px;box-shadow:0 12px 42px #0005;backdrop-filter:blur(14px)}
+.simbar .simdate{font-weight:700;white-space:nowrap}.simbar .simactions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}.simbar button{min-height:38px;padding:5px 10px;font-size:13px}.simbar .simtag{font-size:11px;letter-spacing:.5px;color:var(--warn);font-weight:800}
+.simulation .wrap{padding-bottom:100px}.simulation .chat{margin-bottom:76px}
+@media(max-width:700px){.simbar{bottom:8px;display:block}.simbar .simhead{display:flex;align-items:center;justify-content:space-between;margin:0 2px 7px}.simbar .simactions{justify-content:flex-start;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.simbar button{font-size:12px;padding:5px 6px;min-height:36px}.simbar .exit{grid-column:span 3}}
+@media(max-width:700px){.simulation .wrap{padding-bottom:156px}.simulation .chat{height:calc(100dvh - 286px);min-height:300px;margin-bottom:0}}
 .wrap{max-width:1160px;margin:0 auto;padding:clamp(20px,3vw,40px) clamp(16px,3.4vw,44px) 60px}
 .card,.panel{background:var(--panel);border:1px solid var(--rule);border-radius:16px;padding:clamp(16px,2vw,22px)}
 .card.tint{background:var(--soft)}
@@ -382,8 +387,8 @@ main .scene:has(.acc3d)::after{background:linear-gradient(90deg,rgba(11,10,36,.8
         <span class="pillx"><i></i>Made for salaried people in India · Tax year 2026-27</span>
         <h1>Know where every <em>rupee</em> goes.</h1>
         <p class="lede">Bring your bank accounts, UPI payments and year-end income tax into one calm place. MoneyTrail organizes, checks and explains. You stay in charge of every decision.</p>
-        <div class="cta"><button class="pri" id="goAccount">Open my workspace</button><button id="goDemo">Try the demo (sample data)</button></div>
-        <div id="googleButton"><button type="button" class="gbtn" disabled>Continue with Google</button></div>
+        <div class="cta"><button id="goDemo">Try the demo (sample data)</button></div>
+        <div id="googleButton"><button type="button" class="gbtn pri" disabled>Continue with Google</button></div>
         <p class="small mute" id="signNote" style="margin:10px 0 0">Sign in with Google to keep your workspace private to your account, or try the demo.</p>
         <p class="trust"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>You control what you connect. MoneyTrail never asks for your net-banking password, OTP, UPI PIN, or card details.</span></p>
       </div>
@@ -476,6 +481,7 @@ main .scene:has(.acc3d)::after{background:linear-gradient(90deg,rgba(11,10,36,.8
   <h1 id="homeTitle">Your money, at a glance.</h1>
   <p class="mute" id="homeSub">A simple view of what came in, went out, and needs your attention.</p>
   </div></div>
+  <div id="simLaunch" class="card tint" hidden style="margin:14px 0"><div class="row" style="justify-content:space-between"><div><b>Explore a simulated financial year</b><div class="small mute">Replay fictional transactions from 1 Apr 2026 through 31 Mar 2027.</div></div><button class="pri" id="runSimulation">▶ Run the year simulation</button></div></div>
   <div class="kpi" id="kpi"></div>
   <div class="g2" style="margin-top:14px">
     <div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Money in &amp; out</h3><span class="small mute" id="chartLbl"></span></div>
@@ -489,6 +495,11 @@ main .scene:has(.acc3d)::after{background:linear-gradient(90deg,rgba(11,10,36,.8
       <form class="mini" id="miniAsk"><input id="miniQ" placeholder="How much did I spend on food in October?" aria-label="Ask MoneyTrail"><button class="pri">Ask</button></form></div>
   </div>
 </section>
+
+<aside id="simBar" class="simbar" hidden aria-label="Demo year simulation controls">
+  <div class="simhead"><div><span id="simDate" class="simdate"></span> <span class="simtag">SIMULATED DATA</span></div></div>
+  <div class="simactions"><button id="simDay">Advance 1 day</button><button id="simWeek">Advance 1 week</button><button id="simMonth">Advance 1 month</button><button id="simPlay" class="pri">▶ Play</button><button id="simSkip">Skip to full year</button><button id="simExit" class="exit">Exit simulation</button></div>
+</aside>
 
 <!-- AGENTS -->
 <section id="v-agents" class="wrap" hidden>
@@ -594,7 +605,8 @@ const fyOf = d => { const y=+d.slice(0,4), m=+d.slice(5,7), s = m>=4 ? y : y-1; 
 const fyBounds = fy => [`${fy.slice(0,4)}-04-01`, `${+fy.slice(0,4)+1}-03-31`];
 const median = a => { const s=[...a].sort((x,y)=>x-y), m=s.length>>1; return s.length%2 ? s[m] : (s[m-1]+s[m])/2; };
 const MONTHS = ['january','february','march','april','may','june','july','august','september','october','november','december'];
-const today = () => localToday();
+let simState = null, simTimer = null, demoDataset = null;
+const today = () => simState?.cursor || localToday();
 const fmtD = s => `${+s.slice(8)} ${MONTHS[+s.slice(5,7)-1].slice(0,3).replace(/^./, c => c.toUpperCase())} ${s.slice(0,4)}`;
 const BANKS = ['HDFC Bank','State Bank of India','ICICI Bank','Axis Bank','Kotak Mahindra','Other bank'];
 let toastT;
@@ -607,8 +619,10 @@ try { googleUser = JSON.parse(localStorage.getItem('moneytrail-google-user') || 
 const legacyGoogleId = googleUser?.id || null;
 let mode = (() => { try { return localStorage.getItem('moneytrail-mode'); } catch(e) { return null; } })();
 if (mode === 'google') { mode = null; try { localStorage.removeItem('moneytrail-mode'); } catch(e) {} }
-const localKey = () => mode === 'demo' ? 'moneytrail-demo-2' : mode === 'google' && googleUser?.id ? `moneytrail-google-${googleUser.id}-2` : 'moneytrail-v2';
-function saveLocal() { if (!mode) return; try { localStorage.setItem(localKey(), JSON.stringify(S)); } catch(e) {} }
+if (mode === 'demo') { try { const replay = JSON.parse(localStorage.getItem('moneytrail-demo-sim') || 'null'); if (replay?.cursor && replay?.state) simState = {cursor: replay.cursor}; } catch(e) {} }
+const localKey = () => mode === 'demo' ? (simState ? 'moneytrail-demo-sim' : 'moneytrail-demo-3') : mode === 'google' && googleUser?.id ? `moneytrail-google-${googleUser.id}-2` : 'moneytrail-v2';
+function saveLocal() { if (!mode) return; try { localStorage.setItem(localKey(), JSON.stringify(simState ? {cursor:simState.cursor, state:S} : S)); } catch(e) {} }
+function loadLocal() { try { const data = JSON.parse(localStorage.getItem(localKey()) || 'null'); return simState && data?.state ? {...EMPTY(), ...data.state} : {...EMPTY(), ...(data || {})}; } catch(e) { return EMPTY(); } }
 function save() {
   saveLocal();
   if (mode !== 'account' || !supabaseClient || !uid) return;
@@ -713,6 +727,64 @@ function importAis(text, file) {
   });
   if (!S.files.includes(file)) S.files.push(file);
   return {added, bad};
+}
+
+/* ===== fixed synthetic year, shared by the full demo and its date replay ===== */
+async function getDemoDataset() {
+  if (demoDataset) return demoDataset;
+  const [statement, ais] = await Promise.all([
+    fetch('../sample_data/simulated_year.csv', {cache:'no-store'}),
+    fetch('../sample_data/simulated_ais.csv', {cache:'no-store'})
+  ]);
+  if (!statement.ok || !ais.ok) throw new Error('The fictional year sample could not be loaded. Please reload the demo.');
+  demoDataset = {statement: await statement.text(), ais: await ais.text()};
+  return demoDataset;
+}
+const csvLine = row => row.map(v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(',');
+function throughDate(text, cutoff) {
+  const rows = parseCSV(text), header = rows.findIndex(r => pick(r, COLS.date) !== null);
+  if (header < 0) return text;
+  const dateCol = pick(rows[header], COLS.date);
+  return rows.slice(0, header + 1).map(csvLine).concat(rows.slice(header + 1).filter(r => {
+    if (!r.some(x => x.trim())) return false;
+    const d = parseDate(r[dateCol]); return d ? d <= cutoff : cutoff >= '2027-03-31';
+  }).map(csvLine)).join('\n');
+}
+async function loadDemoLedger(cutoff = null, carry = null) {
+  const dataset = await getDemoDataset();
+  S = EMPTY();
+  if (carry) { S.budgets = {...(carry.budgets || {})}; S.learned = {...(carry.learned || {})}; }
+  importStatement(cutoff ? throughDate(dataset.statement, cutoff) : dataset.statement, 'simulated_year.csv', 'Sampurna Cooperative Bank');
+  importAis(cutoff ? throughDate(dataset.ais, cutoff) : dataset.ais, 'simulated_ais.csv');
+  S.links = {'Sampurna Cooperative Bank': {demo:true, since:'2026-04-01', synced:cutoff || '2027-03-31'}};
+  await categorise();
+  save();
+}
+async function rebuildSimulation(cursor) {
+  const carry = {budgets:S.budgets, learned:S.learned};
+  simState = {cursor};
+  await loadDemoLedger(cursor, carry);
+}
+function stopSimulationPlayback() { clearInterval(simTimer); simTimer = null; if ($('simPlay')) $('simPlay').textContent = '▶ Play'; }
+function advanceSimulation(unit) {
+  if (!simState) return;
+  let n = dayN(simState.cursor), end = dayN('2027-03-31');
+  if (unit === 'day') n += 1;
+  else if (unit === 'week') n += 7;
+  else { const d = new Date(n * 864e5), y = d.getUTCFullYear(), m = d.getUTCMonth(); const next = new Date(Date.UTC(y, m + 1, 1)); const last = new Date(Date.UTC(next.getUTCFullYear(), next.getUTCMonth() + 1, 0)).getUTCDate(); next.setUTCDate(Math.min(d.getUTCDate(), last)); n = next.getTime() / 864e5; }
+  simState.cursor = fromDay(Math.min(n, end));
+  rebuildSimulation(simState.cursor).then(route).catch(e => toast(e.message));
+}
+async function startSimulation() {
+  stopSimulationPlayback(); setMode('demo'); db = null; undoStack = []; undoState();
+  try { await rebuildSimulation('2026-04-07'); location.hash = 'home'; route(); toast('Year replay started. All transactions are fictional.'); }
+  catch (e) { simState = null; toast(e.message); }
+}
+async function exitSimulation() {
+  stopSimulationPlayback(); simState = null;
+  try { localStorage.removeItem('moneytrail-demo-sim'); } catch(e) {}
+  try { await loadDemoLedger(); location.hash = 'home'; route(); toast('Back to the full-year demo.'); }
+  catch (e) { toast(e.message); }
 }
 
 /* ===== Agent 2: Categorise (automatic, learns) ===== */
@@ -1053,6 +1125,7 @@ function monthly(fy) {
 /* ===== official links and guides (used by agent 4 and the Income and tax page) ===== */
 const LINKS = {
   portal: {label:'Income-tax e-filing portal', url:'https://www.incometax.gov.in/iec/foportal/'},
+  aisGuide: {label:'Official AIS guide', url:'https://www.incometax.gov.in/iec/foportal/help/all-topics/e-filing-services/ais-annual-information-statement'},
   login: {label:'Log in to the e-filing portal', url:'https://eportal.incometax.gov.in/iec/foservices/#/login'},
   epay: {label:'e-Pay Tax (pay advance or self-assessment tax)', url:'https://eportal.incometax.gov.in/iec/foservices/#/e-pay-tax-prelogin/user-details'},
   form124: {label:'Form 124 FAQ (Income Tax Department)', url:'https://www.incometaxindia.gov.in/documents/d/guest/form-124-faqs'},
@@ -1491,13 +1564,16 @@ function render(v) {
   $('bellN').hidden = !N.length; $('bellN').textContent = N.length;
   $('noteList').innerHTML = N.length ? N.map(noteItem).join('') : '<li class="mute">Nothing needs you right now.</li>';
   $('who').innerHTML = mode === 'demo' ? 'Demo account<span class="demo-tag">DEMO</span>' : mode ? esc(userName ? 'Signed in as ' + userName : (db ? 'Signed in' : 'Saved in this browser')) : '';
-  if (v === 'signin') { $('goAccount').textContent = userName ? `Continue as ${userName}` : supabaseClient ? 'Continue to my workspace' : 'Open my workspace'; $('signNote').textContent = supabaseClient ? 'Sign in with Google to save your private workspace across devices, or try the demo.' : 'Google sign-in is being connected. The demo remains available.'; return; }
+    $('simBar').hidden = !simState; $('simLaunch').hidden = mode !== 'demo' || !!simState; document.body.classList.toggle('simulation', !!simState);
+    if (simState) $('simDate').textContent = fmtD(simState.cursor);
+    if (v === 'signin') { $('signNote').textContent = supabaseClient ? 'Sign in with Google to save your private workspace across devices, or try the demo.' : 'Google sign-in is being connected. The demo remains available.'; return; }
   const learnedN = Object.values(S.learned).filter(x => x.by === 'you').length, aiN = S.txns.filter(t => t.by === 'ai').length;
 
   if (v === 'connect') {
     $('hiTitle').textContent = mode === 'demo' ? 'Connect your accounts (demo)' : userName ? `Welcome, ${userName.split(' ')[0]}. Connect your accounts` : 'Connect your accounts';
     $('hiText').textContent = (mode === 'demo' ? 'This demo uses made-up data, so you can try linking, uploading and undoing safely. ' : db ? 'Your data is saved privately to your account. ' : 'Your data stays in this browser on this device. ') + 'Choose what you want to bring in. You can change this later.';
     $('setupSteps').innerHTML = [[S.txns.length, 'Bring in transactions'], [S.ais.length, 'Add tax information (optional)'], [0, 'Review your overview']].map(([d, l], i) => `<li class="${d ? 'done' : ''}"><i>${d ? '✓' : i + 1}</i>${l}</li>`).join('');
+    $('reset').textContent = simState ? 'Reset demo to full year' : 'Delete all my data';
     $('toHome').hidden = !S.txns.length;
     if (!$('stmtBank').options.length) $('stmtBank').innerHTML = BANKS.map(b => `<option>${esc(b)}</option>`).join('');
     if (pickedBank) $('stmtBank').value = pickedBank;
@@ -1540,9 +1616,9 @@ function render(v) {
     const inc = Object.values(R.income).reduce((s,x) => s + x.total, 0), out = Object.values(R.spend).reduce((s,x) => s + x.total, 0);
     const last = S.txns.reduce((m, t) => t.date > m ? t.date : m, ''), hr = new Date().getHours();
     $('homeCrumb').textContent = `Overview · Tax year ${fy}`;
-    $('homeFresh').textContent = last ? `Data up to ${fmtD(last)}` : 'No data yet';
+    $('homeFresh').textContent = last ? `${simState ? 'Simulated data up to' : 'Data up to'} ${fmtD(last)}` : 'No data yet';
     $('homeHi').textContent = (hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening') + (userName ? ', ' + userName.split(' ')[0] : '');
-    $('homeSub').textContent = S.txns.length ? 'A simple view of what came in, went out, and needs your attention.' : 'Add a bank statement on the Accounts page to begin.';
+    $('homeSub').textContent = simState ? `Fictional sample transactions revealed through ${fmtD(simState.cursor)}. Use the simulation bar to advance time.` : S.txns.length ? 'A simple view of what came in, went out, and needs your attention.' : 'Add a bank statement on the Accounts page to begin.';
     $('kpi').innerHTML = [['Money in', inc, R.demo ? 'This tax year · demo data' : 'This tax year'], ['Spent', out, `${S.txns.filter(t => t.amount < 0).length} payments`], ['Saved', inc - out, 'Money in minus spending']]
       .map(([l,x,s]) => `<div><span class="small mute">${l}</span><b>₹${inr(x)}</b><span class="small mute">${s}</span></div>`).join('');
     const mm = monthly(fy), top = Math.max(1, ...mm.map(([,x]) => Math.max(x.in, x.out)));
@@ -1584,9 +1660,9 @@ function render(v) {
     const T = R.nw;
     $('fyLbl').textContent = 'tax year ' + fy;
     const H = taxHeadline(R), est = R.status === 'estimate', rng = est && R.nwHigh.total !== T.total;
-    $('taxDemo').innerHTML = R.demo ? `<span class="pill warn">${DEMO_LABEL}</span>` : '';
+    $('taxDemo').innerHTML = R.demo ? `<span class="pill warn">${DEMO_LABEL}</span>${simState ? ` <a class="small" href="${LINKS.aisGuide.url}" target="_blank" rel="noopener">Official AIS guide</a>` : ''}` : '';
     $('taxHead').innerHTML = '<p class="eyebrow">Estimated tax balance</p>' + (est
-      ? `<p class="big">${esc(H.short)}</p><p class="small mute">${rng ? 'The range reflects an AIS income difference under review. ' : ''}${R.demo ? 'Made-up sample data, not your tax. ' : ''}An estimate until Form 16, AIS/TIS and tax credits are checked.</p><p class="small">${esc(R.advNote)}</p>`
+      ? `<p class="big">${esc(H.short)}</p><p class="small mute">${rng ? 'The range reflects an AIS income difference under review. ' : ''}${simState ? simState.cursor === '2027-03-31' ? 'Estimate — review against your actual Form 16 and AIS. ' : `Annualized projection from simulated data visible through ${fmtD(simState.cursor)}; this is not a final year estimate. ` : R.demo ? 'Made-up sample data, not your tax. ' : ''}An estimate until Form 16, AIS/TIS and tax credits are checked.</p><p class="small">${esc(R.advNote)}</p>`
       : `<p class="big">Calculation needs review</p><p class="small mute">${esc(R.needs[0] || '')} No balance is shown until this is fixed.</p>`);
     $('taxKpi').innerHTML = est ? `<div class="row" style="gap:24px;margin-top:12px;padding-top:12px;border-top:1px solid var(--rule)">${[['Income counted', R.salary + R.otherLow], ['Taxable income', T.taxable], ['Total tax', T.total], ['Tax withheld (TDS)', R.tds]].map(([l,x]) => `<div><span class="small mute">${l}</span><br><b>₹${inr(x)}</b></div>`).join('')}</div>` : '';
     $('taxInputs').innerHTML = R.inputs.map(i => `<tr><td>${esc(i.k)}</td><td class="n">${inr(i.v)}${i.v2 != null ? `<br><span class="small mute">or ${inr(i.v2)}</span>` : ''}</td><td class="small">${esc(i.src)}</td></tr>`).join('') || '<tr><td colspan="3" class="mute">No inputs yet. Upload your AIS and a bank statement.</td></tr>';
@@ -1706,7 +1782,7 @@ $('fAis').onchange = async e => {
   e.target.value = ''; save(); route();
 };
 $('sample').onclick = async () => { snapshot(); const a = importStatement(SAMPLE_STMT, 'hdfc_savings_sample.csv', 'HDFC Bank'); importAis(SAMPLE_AIS, 'ais_sample.csv'); await afterImport([`Sample data loaded (made up): ${a.added} transactions`]); };
-$('reset').onclick = () => { snapshot(); S = EMPTY(); save(); toast('All your data was deleted. Press Undo if that was a mistake.'); route(); };
+$('reset').onclick = () => { if (simState) { exitSimulation(); return; } snapshot(); S = EMPTY(); save(); toast('All your data was deleted. Press Undo if that was a mistake.'); route(); };
 document.addEventListener('click', e => { if (!e.target.closest('[data-undo]')) return; const s = undoStack.pop(); if (s) { S = JSON.parse(s); save(); toast('Undone.'); route(); } undoState(); });
 $('txBody').addEventListener('change', e => { const id = +e.target.dataset.id; if (!id) return; snapshot(); const t = S.txns.find(x => x.id === id); const n = learn(t, e.target.value); save(); render('money'); toast(`Learned: "${merchantKey(t.desc)}" is ${e.target.value}. Updated ${n} payment${n > 1 ? 's' : ''}, and future ones too.`); });
 $('txBody').addEventListener('click', e => { const b = e.target.closest('[data-confirm]'); if (!b) return; const t = S.txns.find(x => x.id === +b.dataset.confirm); if (!t) return;
@@ -1816,9 +1892,10 @@ async function enterAccount(firstSignInState = null) {
   location.hash = S.txns.length ? 'start' : 'connect'; route();
 }
 async function enterDemo(to) {
+  stopSimulationPlayback(); simState = null; try { localStorage.removeItem('moneytrail-demo-sim'); } catch(e) {}
   setMode('demo'); db = null; undoStack = []; undoState();
   S = loadLocal();
-  if (!S.txns.length) { importStatement(SAMPLE_STMT, 'hdfc_savings_sample.csv', 'HDFC Bank'); importAis(SAMPLE_AIS, 'ais_sample.csv'); S.links = {'HDFC Bank': {demo: true, since: today(), synced: today()}}; await categorise(); save(); }
+  if (!S.txns.length || !S.files?.includes('simulated_year.csv')) await loadDemoLedger();
   location.hash = typeof to === 'string' && to ? to : 'start'; route(); toast('Welcome to the demo account. All data here is made up.');
 }
 async function initGoogleSignIn() {
@@ -1836,7 +1913,6 @@ async function initGoogleSignIn() {
     supabaseClient = createClient(url, anonKey);
     button.disabled = false;
     signNote.textContent = oauthError || 'Continue with Google to save your private workspace across devices, or try the demo.';
-    $('goAccount').textContent = 'Continue with Google';
     button.onclick = async () => {
       button.disabled = true;
       button.textContent = 'Connecting to Google…';
@@ -1884,8 +1960,12 @@ $('agents').addEventListener('click', async e => { const b = e.target.closest('[
   else toast('Records & Tax agent: figures recalculated from your ledger.');
   setTimeout(() => { setBusy(n, false); render('agents'); }, 600);
 });
-$('goAccount').onclick = () => { const b = $('googleButton').querySelector('button'); if (b && !b.disabled) b.click(); else toast($('signNote').textContent || 'Google sign-in is still loading. Try the demo meanwhile.'); };
 $('goDemo').onclick = enterDemo; $('goDemoTop').onclick = enterDemo;
+$('runSimulation').onclick = startSimulation;
+$('simDay').onclick = () => advanceSimulation('day'); $('simWeek').onclick = () => advanceSimulation('week'); $('simMonth').onclick = () => advanceSimulation('month');
+$('simSkip').onclick = () => { stopSimulationPlayback(); if (simState) rebuildSimulation('2027-03-31').then(route).catch(e => toast(e.message)); };
+$('simExit').onclick = exitSimulation;
+$('simPlay').onclick = () => { if (simTimer) { stopSimulationPlayback(); return; } $('simPlay').textContent = '⏸ Pause'; simTimer = setInterval(() => { if (simState?.cursor >= '2027-03-31') { stopSimulationPlayback(); return; } advanceSimulation('week'); }, 2000); };
 document.querySelectorAll('[data-scroll]').forEach(b => b.onclick = () => $(b.dataset.scroll).scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}));
 $('signout').onclick = async () => { clearTimeout(saveT); const cloud = mode === 'account' && supabaseClient; if (cloud) await supabaseClient.auth.signOut(); setMode(null); if (googleUser) { googleUser = null; userName = ''; try { localStorage.removeItem('moneytrail-google-user'); } catch(e) {} } db = null; uid = null; S = EMPTY(); undoStack = []; undoState(); $('drawer').classList.remove('open'); location.hash = 'signin'; route(); toast('Workspace closed.'); };
 
