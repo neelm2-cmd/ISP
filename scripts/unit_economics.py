@@ -1,57 +1,45 @@
-"""MoneyTrail unit economics: run `python scripts/unit_economics.py`.
+"""MoneyTrail unit economics for the ₹999-a-year subscription (MoneyTrail PPT): run `python scripts/unit_economics.py`.
 
-Every number is an assumption explained in docs/UNIT-ECONOMICS.md. Change one, run again, update the doc."""
-FX = 88.0                      # ₹ per US$
-# AI (gpt-4o-mini through Vercel AI Gateway, no markup): $ per token
-IN, OUT = 0.15e-6, 0.60e-6
-q_plain = 4000*IN + 600*OUT                       # one question, no web search
-q_search = 8000*IN + 900*OUT                      # one question with a search step
-S_FAST, S_ADV = 1/1000, 5/1000                    # Parallel search $ per request
-free_ai_m = (3*q_plain + 1*(q_search+S_FAST))*FX  # free MAU: 4 questions a month, 1 searched
-cat_ai_m = 10*(300*IN+30*OUT)*FX                  # ~10 new payees a month categorised
-paid_ai_season = (20*q_plain + 10*(q_search+S_ADV))*FX  # paid user in filing season
-supa_mau = 0.00325*FX                             # Supabase per MAU above 100k
-email_m = 4*0.90/1000*FX                          # 4 emails a month at Resend overage
-print(f"q_plain ₹{q_plain*FX:.3f}  q_search ₹{q_search*FX:.3f}")
-print(f"free AI/MAU/month ₹{free_ai_m:.2f}  categorise ₹{cat_ai_m:.3f}  paid season AI ₹{paid_ai_season:.2f}")
-print(f"supabase/MAU over 100k ₹{supa_mau:.3f}/month   email ₹{email_m:.3f}/month")
-free_year = 12*(free_ai_m+cat_ai_m+supa_mau+email_m)
-print(f"free active user, full year, worst case ₹{free_year:.1f}")
+Every input is explained in docs/UNIT-ECONOMICS.md; docs/MoneyTrail-unit-economics.xlsx has the same model with live formulas.
+"""
+FX, FGST, GST = 88, 0.18, 0.18           # ₹ per US$; GST on imported services; GST on our sales
+usd = lambda d: d * FX * (1 + FGST)       # a US$ cost, in ₹, with GST
+MINI_IN, MINI_OUT = 0.15e-6, 0.60e-6      # gpt-4o-mini $ per token (Categorise, Communicate)
+HK_IN, HK_OUT = 0.10e-6, 0.50e-6          # Claude Haiku 5.5 $ per token (Intake reads PDF pages)
 
-# paid tax pack
-P = 999; net = P/1.18; pg = P*0.02*1.18
-support = 35; refund_res = 0.03*net; infra = 5
-contrib_pack = net - pg - paid_ai_season - support - refund_res - infra
-print(f"\nTax pack ₹{P}: net of GST ₹{net:.0f}, gateway ₹{pg:.1f}, AI ₹{paid_ai_season:.1f}, support ₹{support}, refund reserve ₹{refund_res:.0f}, infra ₹{infra} -> contribution ₹{contrib_pack:.0f} ({contrib_pack/net:.0%} of net)")
-P2 = 1999; net2 = P2/1.18; pg2 = P2*0.02*1.18; ca = 600
-contrib_ca = net2 - pg2 - ca - paid_ai_season - 60 - 0.03*net2 - infra
-print(f"CA-assisted ₹{P2}: net ₹{net2:.0f}, gateway ₹{pg2:.1f}, CA ₹{ca}, support ₹60 -> contribution ₹{contrib_ca:.0f} ({contrib_ca/net2:.0%})")
-b2b_net = 30*12/1.18; b2b_cost = 12*(free_ai_m*2+cat_ai_m+supa_mau+email_m)
-print(f"B2B seat ₹30/month: net ₹{b2b_net:.0f}/yr, cost ₹{b2b_cost:.0f}/yr -> contribution ₹{b2b_net-b2b_cost:.0f}")
+# 1 Intake: reads statements, Form 16 and AIS; links banks through Account Aggregator
+intake_ai = usd((12*3 + 4 + 5) * (1600*HK_IN + 1000*HK_OUT))
+intake_aa = 0.5 * 2 * (12*10 + 10)        # half link 2 accounts: 12 fetches + 1 consent at ₹10
+intake_store = usd(0.02 * 0.021 * 12)      # 20 MB of documents
+intake = intake_ai + intake_aa + intake_store
+# 2 Categorise: rules first, AI only for ~120 new payees a year
+categorise = usd(120 * (300*MINI_IN + 30*MINI_OUT))
+# 3 Records & Tax: fixed code, no AI; a CA reviews 10% of cases (the bigger ones) at ₹300
+records_tax = usd(0.001) + 0.10 * 300
+# 4 Communicate (Fixby, alerts, reminders)
+comm_ai = usd(120 * (4000*MINI_IN + 600*MINI_OUT) + 24 * (8000*MINI_IN + 900*MINI_OUT + 5/1000))
+comm = comm_ai + usd(48 * 0.90/1000) + 6 * 0.20 * (1 + GST)
+agents = intake + categorise + records_tax + comm
 
-# blended per 100 sign-ups
-conv, ca_share, renew = 0.08, 0.25, 0.60
-paid_contrib = (1-ca_share)*contrib_pack + ca_share*contrib_ca
-active = 0.40
-free_cost = 100*active*free_year
-per100 = 100*conv*paid_contrib - free_cost
-ltv = paid_contrib*(1+renew+renew**2)
-print(f"\nblended paid contribution ₹{paid_contrib:.0f}; per 100 sign-ups: paid ₹{100*conv*paid_contrib:.0f} - free cost ₹{free_cost:.0f} = ₹{per100:.0f} (₹{per100/100:.0f} per sign-up, year 1)")
-print(f"3-year LTV per paying user ₹{ltv:.0f}; max paid CAC at LTV:CAC 3 = ₹{ltv/3:.0f}; max CAC per sign-up = ₹{ltv/3*conv:.0f}")
+PRICE = 999
+net = PRICE / (1 + GST)
+gateway = PRICE * 0.02 * (1 + GST)
+support, reserve = 50, 0.03 * net
+database, hosting = usd(0.00325 * 12), usd(0.02)
+trials = (1/0.25 - 1) * (intake_ai + intake_aa + categorise + comm) / 12   # 3 trials that do not convert, one month each
+cogs = agents + gateway + support + reserve + database + hosting + trials
+gross = net - cogs
+ltv = gross * (1 + 0.7 + 0.7**2)          # 70% renew each year
 
-# stages: name, registered users, fixed ₹/month (people, base tools, compliance), B2B seats, marketing ₹ per sign-up
-stages = [("Launch", 1_000, 14_700, 0, 0), ("Early", 10_000, 38_000, 0, 10),
-          ("Growth", 100_000, 3_80_000, 5_000, 30), ("Scale", 1_000_000, 12_50_000, 50_000, 40)]
-print()
-for n, U, fixed, seats, cac in stages:
-    mau = U*active
-    infra_var = 12*(mau*(free_ai_m+cat_ai_m+email_m) + max(0, mau-100_000)*supa_mau)
-    paid = U*conv
-    rev = paid*((1-ca_share)*net + ca_share*net2) + seats*b2b_net
-    var = paid*((1-ca_share)*(net-contrib_pack) + ca_share*(net2-contrib_ca)) + infra_var + seats*b2b_cost
-    mkt, yr_fixed = U*cac, 12*fixed
-    print(f"{n:7} users {U:>9,} paid {paid:>7,.0f} revenue ₹{rev/1e5:6.1f}L variable ₹{var/1e5:6.1f}L "
-          f"fixed ₹{yr_fixed/1e5:6.1f}L marketing ₹{mkt/1e5:6.1f}L operating profit ₹{(rev-var-yr_fixed-mkt)/1e5:6.1f}L")
+print(f"Per subscriber per year: Intake ₹{intake:.0f}, Categorise ₹{categorise:.2f}, Records & Tax ₹{records_tax:.0f}, Communicate ₹{comm:.0f}")
+print(f"₹{PRICE} plan: kept after GST ₹{net:.0f}, cost to serve ₹{cogs:.0f}, gross profit ₹{gross:.0f}, gross margin {gross/net:.0%}")
+print(f"3-year LTV ₹{ltv:.0f}; most we can pay to win a subscriber (LTV:CAC 3) ₹{ltv/3:.0f}\n")
+# stage, subscribers, new subscribers this year, fixed ₹/month, marketing ₹ per new subscriber
+for n, S, new, fixed, cac in [("Launch", 1_000, 1_000, 14_700, 150), ("Early", 10_000, 9_300, 60_000, 250),
+                              ("Growth", 1_00_000, 93_000, 5_00_000, 350), ("Scale", 5_90_000, 5_20_000, 15_00_000, 400)]:
+    ebitda = S*gross - 12*fixed - new*cac
+    print(f"{n:7} subscribers {S:>8,} revenue ₹{S*net/1e7:6.2f} Cr gross ₹{S*gross/1e7:6.2f} Cr fixed ₹{12*fixed/1e7:5.2f} Cr "
+          f"marketing ₹{new*cac/1e7:5.2f} Cr EBITDA ₹{ebitda/1e7:6.2f} Cr")
 
-# self-check: the figures quoted in docs/UNIT-ECONOMICS.md
-assert round(free_year) == 14 and round(contrib_pack) == 750 and round(contrib_ca) == 923 and round(ltv) == 1555
+# self-check: figures quoted in docs/UNIT-ECONOMICS.md
+assert (round(intake), round(records_tax), round(comm), round(cogs), round(gross)) == (134, 30, 35, 346, 500)
