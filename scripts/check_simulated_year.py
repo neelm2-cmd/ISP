@@ -29,7 +29,7 @@ def validate():
         balance = round(float(row["Closing Balance"]), 2)
         parsed.append((d, amount, balance, row["Narration"]))
     parsed.sort(key=lambda x: x[0])
-    assert len(parsed) == 121, f"expected 121 readable transactions, got {len(parsed)}"
+    assert len(parsed) == 125, f"expected 125 readable transactions, got {len(parsed)}"
     assert len(tx) - len(parsed) == 1, "keep exactly one deliberately unreadable statement line"
     assert parsed[0][0] == date(2026, 4, 1) and parsed[-1][0] <= date(2027, 3, 31)
     prior = 100_000.00

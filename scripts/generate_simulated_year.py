@@ -49,6 +49,11 @@ def build():
     rows += [(date(2026, 7, 10), "LIC PREMIUM POLICY 88410", 24_000, 0),
              (date(2026, 11, 5), "STAR HEALTH INSURANCE PREMIUM", 18_500, 0),
              (date(2027, 1, 15), "PPF DEPOSIT SBI", 50_000, 0)]
+    # Shopping budget walkthrough: both April and May exceed a ₹5,000 monthly limit.
+    rows += [(date(2026, 4, 10), "AMAZON SHOPPING HOME STORAGE", 3_200, 0),
+             (date(2026, 4, 20), "FLIPKART SHOPPING HEADPHONES", 2_600, 0),
+             (date(2026, 5, 10), "AMAZON SHOPPING KITCHENWARE", 2_900, 0),
+             (date(2026, 5, 20), "MYNTRA SHOPPING CLOTHING", 2_800, 0)]
     rows.sort(key=lambda r: (r[0], r[1]))
 
     statement = OUT / "simulated_year.csv"
