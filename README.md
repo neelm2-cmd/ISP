@@ -15,6 +15,7 @@ An agentic AI project built with **Claude** in the **finance domain**. This repo
 | [Architecture](docs/ARCHITECTURE.md) | Four agents, ledger, data flow, trust boundaries, main files |
 | [Engineering](docs/ENGINEERING.md) | Run, test, coding rules, changing tax rules, known limits |
 | [Planning](docs/PLANNING.md) | Done, next steps with dates, backlog, risks |
+| [Unit economics](docs/UNIT-ECONOMICS.md) | Every cost from A to Z, what one user costs and earns, and the numbers as we scale |
 | [Decisions (ADRs)](docs/adr/README.md) | Ten decisions: why, what, and what they cost |
 | [Spec](docs/SPEC.md) · [Grilling](docs/GRILLING.md) · [Roast Room](docs/roast-room/verdict.md) | Earlier work |
 
