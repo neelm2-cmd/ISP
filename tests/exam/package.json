@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "description": "Fixby's exam: runs the offline assistant on the demo account in a headless browser",
+  "scripts": { "exam": "node fixby-exam.cjs" },
+  "devDependencies": { "playwright": "^1.50.0" }
+}
