@@ -780,7 +780,8 @@ async function rebuildSimulation(cursor) {
   simState = {...(simState || {}), previous, cursor};
   await loadDemoLedger(cursor, carry);
 }
-function stopSimulationPlayback() { clearTimeout(simTimer); simTimer = null; if ($('simPlay')) $('simPlay').textContent = '▶ Play tour'; }
+const simDone = () => simState?.cursor >= '2027-03-31';
+function stopSimulationPlayback() { clearTimeout(simTimer); simTimer = null; if ($('simPlay')) $('simPlay').textContent = simDone() ? '↺ Replay' : '▶ Play tour'; }
 // Guided replay: each stop moves the clock, opens the page that shows the change, and says in plain words what happened.
 // [date, page, title, what happened, element to bring into view]
 const SIM_STORY = [
@@ -845,10 +846,11 @@ function advanceSimulation(unit) {
 }
 function playSimulation(delay = 0) {
   if (simTimer) { stopSimulationPlayback(); return; }
+  if (simDone()) { startSimulation(true); return; }  // at year end, Play starts the year again
   $('simPlay').textContent = '⏸ Pause';
   const tick = () => { if (!simState) return stopSimulationPlayback();
     const c = simState.cursor;
-    if (c >= '2027-03-31') { stopSimulationPlayback(); toast('Simulation finished. Your year and tax summary is on this page.'); return; }
+    if (c >= '2027-03-31') { stopSimulationPlayback(); toast('Simulation finished. Your year and tax summary is on this page. Press Replay to watch again.'); return; }
     const story = simStep(1), week = c < '2026-04-01' ? story : fromDay(dayN(c) + 7), to = week < story ? week : story;
     goSimulation(to).then(() => { if (simTimer) simTimer = setTimeout(tick, to !== story ? 1800 : to === '2026-04-07' ? 9000 : 7000); }); };
   simTimer = setTimeout(tick, delay);
@@ -1622,7 +1624,7 @@ function render(v) {
     $('simBar').hidden = !simState; document.body.classList.toggle('simulation', !!simState);
     if (simState) { const c = simState.cursor, i = simStop(c), st = SIM_STORY[i], d = Math.max(0, dayN(c) - dayN('2026-04-01'));
       $('simDate').textContent = fmtD(c); $('simPeriod').textContent = simulationPeriod(c); $('simWhen').textContent = `· ${simState.view === 'day' ? 'daily' : simState.view === 'week' ? 'weekly' : 'monthly'} view`;
-      $('simCount').textContent = `Step ${i + 1} of ${SIM_STORY.length}`; $('simProg').style.width = Math.round(d / 364 * 100) + '%';
+      $('simCount').textContent = `Step ${i + 1} of ${SIM_STORY.length}`; if (!simTimer) $('simPlay').textContent = simDone() ? '↺ Replay' : '▶ Play tour'; $('simProg').style.width = Math.round(d / 364 * 100) + '%';
       const fresh = simState.prev ? S.txns.filter(t => t.date > simState.prev) : [], sum = f => inr(Math.round(fresh.filter(f).reduce((a, t) => a + Math.abs(t.amount), 0)));
       $('simStep').innerHTML = st && st[0] === c ? `<b>${esc(st[2])}.</b> ${esc(st[3])}`
         : `<b>Week ${Math.min(52, Math.ceil((d + 1) / 7))} · ${fresh.length} new transaction${fresh.length === 1 ? '' : 's'} recorded.</b> ₹${sum(t => t.amount > 0)} came in (credit) and ₹${sum(t => t.amount < 0)} went out (debit). The Intake agent reads each line and the Categorise agent tags it.`; }
@@ -2054,7 +2056,7 @@ $('simSkip').onclick = () => { stopSimulationPlayback(); goSimulation('2027-03-3
 $('simExit').onclick = exitSimulation;
 $('simPlay').onclick = () => playSimulation();
 document.querySelectorAll('[data-scroll]').forEach(b => b.onclick = () => $(b.dataset.scroll).scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}));
-$('signout').onclick = async () => { clearTimeout(saveT); const cloud = mode === 'account' && supabaseClient; if (cloud) await supabaseClient.auth.signOut(); setMode(null); if (googleUser) { googleUser = null; userName = ''; try { localStorage.removeItem('moneytrail-google-user'); } catch(e) {} } db = null; uid = null; S = EMPTY(); undoStack = []; undoState(); $('drawer').classList.remove('open'); location.hash = 'signin'; route(); toast('Workspace closed.'); };
+$('signout').onclick = async () => { clearTimeout(saveT); stopSimulationPlayback(); simState = null; const cloud = mode === 'account' && supabaseClient; if (cloud) await supabaseClient.auth.signOut(); setMode(null); if (googleUser) { googleUser = null; userName = ''; try { localStorage.removeItem('moneytrail-google-user'); } catch(e) {} } db = null; uid = null; S = EMPTY(); undoStack = []; undoState(); $('drawer').classList.remove('open'); location.hash = 'signin'; route(); toast('Workspace closed.'); };
 
 if (mode) S = loadLocal();
 route();
