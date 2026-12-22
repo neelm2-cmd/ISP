@@ -358,6 +358,17 @@ main .scene:has(.acc3d)::after{background:linear-gradient(90deg,rgba(11,10,36,.8
 .orbit a::before{content:"";position:absolute;left:50%;top:50%;height:1.5px;width:calc(var(--r,96px) - var(--hr) - var(--br) - 2px);transform-origin:0 50%;transform:rotate(calc(var(--i)*360deg/var(--n,5) + 90deg)) translateX(var(--br));background:linear-gradient(90deg,#818cf8,rgba(56,189,248,.2));box-shadow:0 0 8px #6366f1;pointer-events:none}
 .orbit a:hover,.orbit a:focus-visible,.orbit a[aria-current=page]{background:#4f46e5;color:#fff;border-color:#a5b4fc;box-shadow:0 0 30px rgba(129,140,248,.95)}
 @media(max-width:860px){.orbit.big{--hr:54px;--br:38px}.scene .cap{max-width:70%}}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.plan-btn,#signout{gap:0}.plan-btn{border-color:var(--acc)!important;color:var(--acc2)}.plan-btn b{font-weight:700}@media(max-width:480px){.side .pl{display:none}}
+#planDlg{width:min(720px,calc(100vw - 24px));max-height:calc(100dvh - 24px);border:1px solid var(--rule);border-radius:16px;background:var(--panel);color:var(--ink);padding:20px}
+#planDlg::backdrop{background:rgba(8,6,32,.6)}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin:14px 0}
+.plans>div{border:1px solid var(--rule);border-radius:14px;padding:16px;display:flex;flex-direction:column}
+.plans>div.cur{border-color:var(--acc);background:var(--soft2)}
+.plans .price{font-size:30px;font-weight:700;margin:4px 0 0}.plans ul{padding-left:18px;margin:10px 0 14px;flex:1}.plans li{margin:4px 0}
+.pay label{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--rule);border-radius:12px;padding:12px;margin:8px 0;cursor:pointer}
+.pay label:has(input:checked){border-color:var(--acc);background:var(--soft)}.pay input{min-height:0;width:18px;height:18px;margin:3px 0 0;accent-color:var(--acc)}
+.bill{display:grid;grid-template-columns:1fr auto;gap:4px 16px;padding:12px;border-radius:12px;background:var(--soft2);font-size:15px}.bill b:nth-child(odd){font-weight:400}
 @media(prefers-reduced-motion:reduce){.scene>img,.scene>canvas,.scene .cap span,.scene .cap b,.pen,.pen .shine,.fixby button i,.orbit .hub,#v-assistant:not(.intro)>.chat{animation:none}.fly,.rain.burst{display:none}}
 </style>
 </head>
@@ -368,9 +379,14 @@ main .scene:has(.acc3d)::after{background:linear-gradient(90deg,rgba(11,10,36,.8
   <div class="foot">
     <span class="who" id="who"></span>
     <button class="bell ghost" id="bell" aria-label="Alerts">Alerts <b id="bellN" hidden></b></button>
+    <button class="ghost plan-btn" id="planBtn" data-plan hidden aria-haspopup="dialog">Free plan</button>
     <button class="ghost" id="signout" hidden>Sign out</button>
   </div>
 </aside>
+<dialog id="planDlg" aria-labelledby="planH">
+  <div class="row" style="justify-content:space-between"><h2 id="planH" style="margin:0">Your plan</h2><button class="ghost" id="planX">Close</button></div>
+  <div id="planBody"></div>
+</dialog>
 
 <a class="orbdock" id="orbDock" href="#start" aria-label="Open section menu" aria-haspopup="true" hidden>₹</a>
 <div class="orbpop" id="orbPop" hidden><nav class="orbit" style="--n:6" aria-label="Sections"><i class="ring" aria-hidden="true"></i><a class="hub" href="#start" aria-label="Start page">₹</a><a href="#home" style="--i:0"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Overview</span></a><a href="#money" style="--i:1"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Transactions</span></a><a href="#tax" style="--i:2"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><span>Income &amp; tax</span></a><a href="#assistant" style="--i:3"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Assistant</span></a><a href="#agents" style="--i:4"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><circle cx="8" cy="16" r="3"/><circle cx="16" cy="16" r="3"/></svg><span>Agents</span></a><a href="#connect" style="--i:5"><svg viewBox="0 0 24 24"><path d="M4 10l8-5 8 5M5 10v8M19 10v8M9.5 10v8M14.5 10v8M3 20h18"/></svg><span>Accounts</span></a></nav></div>
@@ -465,6 +481,7 @@ main .scene:has(.acc3d)::after{background:linear-gradient(90deg,rgba(11,10,36,.8
       </div>
       <div class="card"><h3>Your accounts</h3><div id="acctList"></div>
         <div class="row" style="margin-top:10px"><button class="ghost" id="sample">Load sample data</button><button class="ghost" id="reset">Delete all my data</button></div></div>
+      <div class="card"><h3>Your plan</h3><p class="small mute" id="planLine"></p><button data-plan>See plans</button></div>
     </div>
   </div>
 </section>
@@ -1512,7 +1529,7 @@ function route() {
   let v = location.hash.slice(1);
   if (!mode) v = 'signin';
   else if (!VIEWS.includes(v) || v === 'signin') v = S.txns.length ? 'start' : 'connect';
-  $('side').hidden = !mode; $('signout').hidden = !mode; $('signout').textContent = mode === 'account' ? 'Sign out' : 'Close workspace'; $('app').classList.toggle('signed-out', !mode);
+  $('side').hidden = !mode; $('signout').hidden = !mode; $('planBtn').hidden = !mode; planLabels(); $('signout').innerHTML = mode === 'account' ? 'Sign out' : 'Close<span class="pl">&nbsp;workspace</span>'; $('signout').setAttribute('aria-label', mode === 'account' ? 'Sign out' : 'Close workspace'); $('app').classList.toggle('signed-out', !mode);
   const show = () => {
     VIEWS.forEach(x => $('v-' + x).hidden = x !== v);
     document.documentElement.dataset.theme = 'dark';
@@ -2057,6 +2074,50 @@ $('simExit').onclick = exitSimulation;
 $('simPlay').onclick = () => playSimulation();
 document.querySelectorAll('[data-scroll]').forEach(b => b.onclick = () => $(b.dataset.scroll).scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}));
 $('signout').onclick = async () => { clearTimeout(saveT); stopSimulationPlayback(); simState = null; const cloud = mode === 'account' && supabaseClient; if (cloud) await supabaseClient.auth.signOut(); setMode(null); if (googleUser) { googleUser = null; userName = ''; try { localStorage.removeItem('moneytrail-google-user'); } catch(e) {} } db = null; uid = null; S = EMPTY(); undoStack = []; undoState(); $('drawer').classList.remove('open'); location.hash = 'signin'; route(); toast('Workspace closed.'); };
+
+/* ===== Plan and subscription (demo checkout) ===== */
+// shortcut: the plan lives in the user's own saved state and payment is only demonstrated. A real launch needs a server
+// that creates the Razorpay order with a private key and marks the plan paid only after verifying Razorpay's signature.
+const PLANS = {
+  free: {name:'Free', price:'₹0', per:'forever', has:['Upload bank statements (CSV)','Auto-sorted spending and monthly limits','Month-by-month view and alerts','Basic tax estimate in both regimes','Fixby: 20 questions a month']},
+  pro: {name:'Pro', price:'₹999', per:'a year, GST included', has:['Everything in Free','Full tax review pack: AIS check, deductions found, filing checklist','Bank linking through an Account Aggregator, when available','Fixby: unlimited questions, with web search','Priority help at filing time']}};
+const PAY = {upi:['UPI','Google Pay, PhonePe, Paytm, BHIM or any UPI app'], card:['Debit or credit card','Visa, Mastercard, RuPay'], netbanking:['Net banking','All major Indian banks']};
+const planOf = () => S.plan?.id === 'pro' ? 'pro' : 'free';
+const dateIN = ms => new Date(ms).toLocaleDateString('en-IN', {day:'numeric', month:'short', year:'numeric'});
+function planLabels() {
+  const pro = planOf() === 'pro';
+  $('planBtn').innerHTML = (pro ? '<b>Pro</b>' : 'Free') + '<span class="pl">&nbsp;plan</span>';
+  $('planLine').textContent = pro ? `You are on Pro (demo) until ${dateIN(S.plan.since + 365*864e5)}.` : 'You are on the Free plan. Upgrade to Pro for ₹999 a year.';
+}
+function planView(step = 'plans', method = 'upi') {
+  const cur = planOf(), b = $('planBody'), net = 999 / 1.18;
+  const demoNote = '<p class="small mute" style="margin:12px 0 0">Demo only: no real payment is made and no money is taken. Features are not locked in this demo.</p>';
+  if (step === 'plans') b.innerHTML = `<p class="mute" style="margin:8px 0 0">${cur === 'pro' ? `You are on <b>Pro</b> (demo) since ${dateIN(S.plan.since)}, paid by ${esc(PAY[S.plan.method]?.[0] || 'UPI')}. It renews on ${dateIN(S.plan.since + 365*864e5)}.` : 'You are on the <b>Free</b> plan.'}</p>
+    <div class="plans">${Object.entries(PLANS).map(([id, p]) => `<div class="${id === cur ? 'cur' : ''}"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${p.name}</h3>${id === cur ? '<span class="pill ok">Current plan</span>' : ''}</div>
+      <p class="price">${p.price}</p><p class="small mute" style="margin:0">${p.per}</p><ul class="small">${p.has.map(h => `<li>${h}</li>`).join('')}</ul>
+      ${id === cur ? '' : id === 'pro' ? '<button class="pri" data-pa="pay">Upgrade to Pro · ₹999/year</button>' : '<button data-pa="free">Switch to Free</button>'}</div>`).join('')}</div>${demoNote}`;
+  if (step === 'pay') b.innerHTML = `<p class="mute" style="margin:8px 0 0">Choose how you want to pay for <b>Pro, 1 year</b>.</p>
+    <fieldset class="pay" style="border:0;padding:0;margin:8px 0"><legend class="sr-only">Payment method</legend>${Object.entries(PAY).map(([k, [t, d]]) => `<label><input type="radio" name="payM" value="${k}"${k === method ? ' checked' : ''}><span><b>${t}</b><br><span class="small mute">${d}</span></span></label>`).join('')}</fieldset>
+    <div class="bill"><b>Pro plan, 1 year</b><b>₹${net.toFixed(2)}</b><b>GST (18%)</b><b>₹${(999 - net).toFixed(2)}</b><b>Total</b><b>₹999.00</b></div>
+    <p class="small mute">You never type your card number, UPI PIN or bank password into MoneyTrail. Payment is finished on the payment partner's secure page.</p>
+    <div class="row"><button data-pa="plans">Back</button><button class="pri" data-pa="checkout">Continue to secure checkout</button></div>`;
+  if (step === 'checkout') b.innerHTML = `<div class="card tint" style="margin-top:12px"><p class="eyebrow">Demo checkout</p><h3 style="margin:0 0 6px">Pay ₹999 by ${PAY[method][0]}</h3>
+    <p class="small">In the real app, the secure page of a licensed payment partner (such as Razorpay) opens here, and you pay in your own UPI app or bank page. MoneyTrail never sees your card details, UPI PIN or bank password.</p>
+    <p class="small"><b>This is a demo. No money will be taken.</b></p></div>
+    <div class="row" style="margin-top:12px"><button data-pa="pay" data-m="${method}">Back</button><button class="pri" data-pa="paid" data-m="${method}">Mark as paid (demo)</button></div>`;
+  if (step === 'free') b.innerHTML = `<p style="margin:12px 0">Switch back to the Free plan? Your data stays as it is. In the real app, Pro would stay active until the end of the year you paid for.</p>
+    <div class="row"><button data-pa="plans">Keep Pro</button><button class="pri" data-pa="downgrade">Switch to Free</button></div>`;
+  (b.querySelector('button.pri') || b.querySelector('button'))?.focus();
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-plan]')) { planView(); $('planDlg').showModal(); } });
+$('planX').onclick = () => $('planDlg').close();
+$('planBody').addEventListener('click', e => {
+  const btn = e.target.closest('[data-pa]'); if (!btn) return;
+  const a = btn.dataset.pa, m = btn.dataset.m || $('planBody').querySelector('input[name=payM]:checked')?.value || 'upi';
+  if (a === 'paid') { S.plan = {id:'pro', since: Date.now(), method: m, demo: true}; save(); planLabels(); planView(); toast('Pro plan active (demo). No money was taken.'); return; }
+  if (a === 'downgrade') { S.plan = {id:'free'}; save(); planLabels(); planView(); toast('You are back on the Free plan.'); return; }
+  planView(a, m);
+});
 
 if (mode) S = loadLocal();
 route();
