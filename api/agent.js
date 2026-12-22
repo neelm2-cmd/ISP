@@ -20,6 +20,15 @@ function sourcesFrom(value, out = [], seen = new Set()) {
   return out;
 }
 
+// Only a short reason goes to the browser; the full message stays in Vercel's function logs.
+function failureReason(err) {
+  const text = `${err?.name} ${err?.type} ${err?.message} ${err?.responseBody}`;
+  if (/credit|card|payment|billing|insufficient|quota|tier/i.test(text) || err?.statusCode === 402) return 'credit_or_tier';
+  if (err?.name === 'GatewayAuthenticationError' || err?.statusCode === 401) return 'not_configured';
+  if (/abort|timeout/i.test(`${err?.name} ${err?.message}`)) return 'timeout';
+  return 'error';
+}
+
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({error:'POST required'});
@@ -45,7 +54,10 @@ module.exports = async function handler(req, res) {
     });
     const sources = sourcesFrom((steps || []).flatMap(s => s.toolResults || [])).slice(0,5);
     return res.status(200).json({answer:text || 'I could not prepare an answer. Please try again.', sources});
-  } catch {
-    return res.status(502).json({error:'The MoneyTrail AI Agent is unavailable right now. Try again or use the local assistant.'});
+  } catch (err) {
+    const reason = failureReason(err);
+    console.error('MoneyTrail agent failed:', reason, err?.name, err?.statusCode, err?.message);
+    return res.status(reason === 'not_configured' ? 503 : 502).json({error:'The MoneyTrail AI Agent is unavailable right now. Try again or use the local assistant.', reason});
   }
 };
+module.exports.failureReason = failureReason;
