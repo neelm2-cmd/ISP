@@ -1910,8 +1910,8 @@ $('signout').onclick = async () => { clearTimeout(saveT); const cloud = mode ===
 // shortcut: the plan lives in the user's own saved state and payment is only demonstrated. A real launch needs a server
 // that creates the Razorpay order with a private key and marks the plan paid only after verifying Razorpay's signature.
 const PLANS = {
-  free: {name:'Free', price:'₹0', per:'forever', has:['Upload bank statements (CSV)','Auto-sorted spending and monthly limits','Month-by-month view and alerts','Basic tax estimate in both regimes','Fixby: 20 questions a month']},
-  pro: {name:'Pro', price:'₹999', per:'a year, GST included', has:['Everything in Free','Full tax review pack: AIS check, deductions found, filing checklist','Bank linking through an Account Aggregator, when available','Fixby: unlimited questions, with web search','Priority help at filing time']}};
+  free: {name:'Free', price:'₹0', per:'forever', has:['Upload bank statements (CSV)','Auto-sorted spending and monthly limits','Month-by-month view and alerts','Fixby: 20 questions a month']},
+  pro: {name:'Pro', price:'₹999', per:'a year, GST included', has:['Everything in Free','Income tax: both regimes compared, AIS check, deductions found, filing checklist','Bank linking through an Account Aggregator, when available','Fixby: unlimited questions, with web search','Priority help at filing time']}};
 const PAY = {upi:['UPI','Google Pay, PhonePe, Paytm, BHIM or any UPI app'], card:['Debit or credit card','Visa, Mastercard, RuPay'], netbanking:['Net banking','All major Indian banks']};
 const planOf = () => S.plan?.id === 'pro' ? 'pro' : 'free';
 const dateIN = ms => new Date(ms).toLocaleDateString('en-IN', {day:'numeric', month:'short', year:'numeric'});
