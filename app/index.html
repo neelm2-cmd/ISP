@@ -57,7 +57,10 @@ aside.side{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:
 .simbar .simdate{font-weight:700;white-space:nowrap}.simbar .simactions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}.simbar button{min-height:38px;padding:5px 10px;font-size:13px}.simbar .simtag{font-size:11px;letter-spacing:.5px;color:var(--warn);font-weight:800}
 .simbar .simhead{display:flex;align-items:center;justify-content:space-between;gap:8px}.simprog{height:4px;border-radius:9px;background:var(--rule);margin:7px 0}.simprog i{display:block;height:100%;width:0;border-radius:9px;background:var(--acc);transition:width .6s}
 .simstep{margin:0 0 8px;font-size:14px;line-height:1.4}.simstep b{color:var(--acc)}.simPeriod{font-weight:750}
-#moneyGrid,#kpi,#taxHead,#itemsBox,#budgets{scroll-margin-top:84px}
+#moneyGrid,#kpi,#taxHead,#itemsBox,#budgets,#simTaxGuide{scroll-margin-top:84px}
+.simulation :is(#moneyGrid,#kpi,#taxHead,#itemsBox,#budgets,#simTaxGuide){scroll-margin-top:300px}/* clear the simulation bar */
+@media(max-width:700px){.simulation :is(#moneyGrid,#kpi,#taxHead,#itemsBox,#budgets,#simTaxGuide){scroll-margin-top:380px}#simDay,#simWeek,#simMonth{display:none}}/* auto-play already moves week by week */
+.pulse{animation:pulse 1s ease 2}@keyframes pulse{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--acc) 35%,transparent)}}
 .tx.fresh{background:color-mix(in srgb,var(--acc) 14%,transparent);border-radius:10px}
 .simulation .wrap{padding-top:180px;padding-bottom:42px}.simulation .chat{margin-bottom:30px}
 @media(max-width:700px){.simbar{top:62px;display:block}.simbar .simhead{margin:0 2px}.simstep{font-size:13px}.simbar .simactions{justify-content:flex-start;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.simbar button{font-size:12px;padding:5px 6px;min-height:36px}.simbar .exit{grid-column:span 3}.simulation .wrap{padding-top:250px;padding-bottom:35px}.simulation .chat{height:calc(100dvh - 380px);min-height:260px;margin-bottom:0}}
@@ -391,7 +394,8 @@ main .scene:has(.acc3d)::after{background:linear-gradient(90deg,rgba(11,10,36,.8
         <span class="pillx"><i></i>Made for salaried people in India · Tax year 2026-27</span>
         <h1>Know where every <em>rupee</em> goes.</h1>
         <p class="lede">Bring your bank accounts, UPI payments and year-end income tax into one calm place. MoneyTrail organizes, checks and explains. You stay in charge of every decision.</p>
-        <div class="cta"><button id="goDemo">Try the demo (sample data)</button></div>
+        <div class="cta"><button id="watchSim" class="pri">▶ Watch the simulation</button><button id="goDemo">Try the demo (sample data)</button></div>
+        <p class="small mute" style="margin:8px 0 0">The simulation plays a fictional year on its own: linking a sample bank, weekly transactions, a spending limit, and the year-end tax.</p>
         <div id="googleButton"><button type="button" class="gbtn pri" disabled>Continue with Google</button></div>
         <p class="small mute" id="signNote" style="margin:10px 0 0">Sign in with Google to keep your workspace private to your account, or try the demo.</p>
         <p class="trust"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>You control what you connect. MoneyTrail never asks for your net-banking password, OTP, UPI PIN, or card details.</span></p>
@@ -487,7 +491,6 @@ main .scene:has(.acc3d)::after{background:linear-gradient(90deg,rgba(11,10,36,.8
   <h1 id="homeTitle">Your money, at a glance.</h1>
   <p class="mute" id="homeSub">A simple view of what came in, went out, and needs your attention.</p>
   </div></div>
-  <div id="simLaunch" class="card tint" hidden style="margin:14px 0"><div class="row" style="justify-content:space-between"><div><b>Take a guided MoneyTrail walkthrough</b><div class="small mute">Start at account setup, reveal transactions and charts, set a ₹5,000 shopping limit, then review the full-year tax estimate.</div></div><button class="pri" id="runSimulation">▶ Start walkthrough</button></div></div>
   <div class="kpi" id="kpi"></div>
   <div class="g2" style="margin-top:14px">
     <div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Money in &amp; out</h3><span class="small mute" id="chartLbl"></span></div>
@@ -547,7 +550,7 @@ main .scene:has(.acc3d)::after{background:linear-gradient(90deg,rgba(11,10,36,.8
   <div class="scene" aria-hidden="true"><img src="img/tax.webp" alt=""><svg class="pen" viewBox="0 0 400 44"><defs><linearGradient id="pb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b3f74"/><stop offset=".45" stop-color="#1e1b4b"/><stop offset="1" stop-color="#0b0a24"/></linearGradient><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset=".5" stop-color="#d4a017"/><stop offset="1" stop-color="#8a5a00"/></linearGradient></defs><path d="M30 8h300a14 14 0 0 1 0 28H30z" fill="url(#pb)"/><path d="M30 8 2 22l28 14z" fill="#c7d2fe"/><path d="M2 22l10-5v10z" fill="#1e1b4b"/><rect x="240" y="8" width="14" height="28" fill="url(#pg)"/><rect x="120" y="2" width="150" height="7" rx="3.5" fill="url(#pg)"/><rect class="shine" x="34" y="15" width="290" height="4" rx="2" fill="rgba(199,210,254,.55)"/></svg><div class="cap"><span>Income &amp; tax</span><b>Tax, worked out step by step.</b></div></div>
   <h1>Your income and tax</h1>
   <p class="mute">First what came in and went out, then the tax on it. MoneyTrail explains and prepares; you review, file and pay on the official portal.</p>
-  <div id="simTaxGuide" class="card tint sim-intro" hidden><p class="eyebrow">Tax review · fictional full-year data</p><h2>See the estimate, regime comparison and possible savings</h2><p class="small mute" id="simTaxText"></p><div class="row"><a class="btn" href="#tax" data-scroll="regime">Compare regimes</a><a class="btn" href="#tax" data-scroll="itemsBox">Review possible deductions</a></div></div>
+  <div id="simTaxGuide" class="card tint sim-intro" hidden><p class="eyebrow">Tax review · fictional full-year data</p><h2>Your year in one look</h2><p class="small mute" id="simTaxText"></p><div class="row"><a class="btn" href="#tax" data-scroll="regime">Compare regimes</a><a class="btn" href="#tax" data-scroll="itemsBox">Review possible deductions</a></div></div>
   <h2 style="margin-top:22px">1. Income statement</h2>
   <div class="g2">
     <div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Month by month</h3><button class="ghost" id="stmtCsv">Download (CSV)</button></div>
@@ -784,7 +787,7 @@ const SIM_STORY = [
   ['2026-03-31','connect','Step 1 · Link a sample account','The demo account is connected with fictional data only. A real connection would need an available Account Aggregator and your consent, or you can upload a CSV statement. No real bank or AIS connection is active.'],
   ['2026-04-01','money','Day 1 · Salary arrives','₹1,35,000 salary lands in the bank. The Intake agent records it and the Categorise agent tags it Salary. New lines are highlighted.'],
   ['2026-04-03','money','Day 3 · Rent paid','₹30,000 rent to the landlord. Tagged Rent and marked as a possible HRA tax saving.'],
-  ['2026-04-07','money','Week 1 · Monthly limits','This demo sets two monthly limits: Food ₹1,200 and Shopping ₹5,000. You can change them or add another under Limits with Set limit. The demo reveals April and May purchases so you can see the monthly reset.','budgets'],
+  ['2026-04-07','money','Week 1 · Adding a limit','Food already has a ₹1,200 monthly limit. Watch MoneyTrail add a second one: Shopping, ₹5,000 a month. You can change or remove any limit the same way.','budgets'],
   ['2026-04-23','money','Week 4 · April limits crossed','April shopping totals ₹5,800, above the ₹5,000 limit. Food also crosses its ₹1,200 limit. MoneyTrail warns you and adds an alert.','budgets'],
   ['2026-04-30','home','Month 1 done','April in one view: money in, spending and savings. The chart has its first month.'],
   ['2026-05-20','money','May · Fresh shopping limit','The monthly limit starts over: May shopping reaches ₹5,700 against the same ₹5,000 limit. April remains visible for comparison, and MoneyTrail alerts again.','budgets'],
@@ -794,7 +797,7 @@ const SIM_STORY = [
   ['2026-12-31','home','Nine months done','The chart now runs from April to December.'],
   ['2027-01-15','money','January · PPF deposit','₹50,000 into PPF. Another possible 80C tax saving.'],
   ['2027-03-18','money','March · Electrician','₹1,800 to the electrician. Tagged Home services: everyday spending, no tax effect.'],
-  ['2027-03-31','tax','Year end · Your tax','The full fictional year is in. MoneyTrail shows its fixed-rule tax estimate, compares regimes, and lists rent, LIC, health insurance and PPF as possible claims that need proof. Food, bills and shopping do not count as tax deductions. This is an estimate, not advice.','itemsBox']];
+  ['2027-03-31','tax','Year end · Your tax','The full fictional year is in. MoneyTrail shows its fixed-rule tax estimate, compares regimes, and lists rent, LIC, health insurance and PPF as possible claims that need proof. Food, bills and shopping do not count as tax deductions. This is an estimate, not advice.','simTaxGuide']];
 const simStop = c => SIM_STORY.reduce((k, s, i) => s[0] <= c ? i : k, -1);
 let simBusy = false;
 function goSimulation(to) {
@@ -802,11 +805,14 @@ function goSimulation(to) {
   simBusy = true; const prev = simState.cursor;
   return rebuildSimulation(to).then(() => {
     simState.prev = prev < to ? prev : null;  // lines after the previous stop are shown as new
-    const s = SIM_STORY.find(x => x[0] === to);
+    const addLimit = to === '2026-04-07' && !S.budgets.Shopping;
+    if (to > '2026-04-07' && !S.budgets.Shopping) S.budgets = {...S.budgets, Shopping: 5000};  // the limit step was skipped
+    const s = SIM_STORY.find(x => x[0] === to) || [to, 'money'];  // weekly ticks between stops show the transactions
     if (s && location.hash !== '#' + s[1]) location.hash = s[1]; else route();
     const focus = s?.[4] || {money:'moneyGrid', home:'kpi', tax:'taxHead'}[s?.[1]];  // skip the page's hero picture and show what changed
     if (focus) setTimeout(() => { const el = $(focus); if (el.tagName === 'DETAILS') el.open = true;
-      el.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'}); if (focus === 'budgets') budgetPopup(true); }, 900);
+      el.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'}); if (focus === 'budgets') budgetPopup(true);
+      if (addLimit) setTimeout(() => { const b = $('budSet'); if (!b || !simState) return; b.classList.add('pulse'); setTimeout(() => { b.click(); toast('Limit added: Shopping ₹5,000 a month.'); }, 1400); }, 1200); }, 900);
   }).catch(e => toast(e.message)).finally(() => { simBusy = false; });
 }
 const simStep = d => { const i = simStop(simState?.cursor || ''), at = SIM_STORY[i]?.[0] === simState?.cursor;
@@ -814,7 +820,7 @@ const simStep = d => { const i = simStop(simState?.cursor || ''), at = SIM_STORY
 function simulationPeriod(cursor) {
   if (cursor < '2026-04-01') return 'Account setup · before Day 1';
   const elapsed = dayN(cursor) - dayN('2026-04-01') + 1, month = MONTHS[+cursor.slice(5,7)-1], year = cursor.slice(0,4);
-  return `Day ${elapsed} · Week ${Math.ceil(elapsed / 7)} · ${month[0].toUpperCase()+month.slice(1)} ${year}`;
+  return `Day ${elapsed} · Week ${Math.min(52, Math.ceil(elapsed / 7))} · ${month[0].toUpperCase()+month.slice(1)} ${year}`;
 }
 function simulationChart(fy) {
   if (!simState) return {label:'', rows:monthly(fy).map(([m,x]) => ({label:mon(m), ...x}))};
@@ -837,12 +843,22 @@ function advanceSimulation(unit) {
   else {const d=new Date(n*864e5),next=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1)),last=new Date(Date.UTC(next.getUTCFullYear(),next.getUTCMonth()+1,0)).getUTCDate();next.setUTCDate(Math.min(d.getUTCDate(),last));n=next.getTime()/864e5;simState.view='month';}
   return goSimulation(fromDay(Math.min(n,end)));
 }
-async function startSimulation() {
+function playSimulation(delay = 0) {
+  if (simTimer) { stopSimulationPlayback(); return; }
+  $('simPlay').textContent = '⏸ Pause';
+  const tick = () => { if (!simState) return stopSimulationPlayback();
+    const c = simState.cursor;
+    if (c >= '2027-03-31') { stopSimulationPlayback(); toast('Simulation finished. Your year and tax summary is on this page.'); return; }
+    const story = simStep(1), week = c < '2026-04-01' ? story : fromDay(dayN(c) + 7), to = week < story ? week : story;
+    goSimulation(to).then(() => { if (simTimer) simTimer = setTimeout(tick, to !== story ? 1800 : to === '2026-04-07' ? 9000 : 7000); }); };
+  simTimer = setTimeout(tick, delay);
+}
+async function startSimulation(auto = false) {
   stopSimulationPlayback(); setMode('demo'); db = null; undoStack = []; undoState();
-  S.budgets = {Food: 1200, Shopping: 5000}; simState = {cursor: '2026-03-31', view:'day'};
+  S.budgets = {Food: 1200}; simState = {cursor: '2026-03-31', view:'day'};
   await goSimulation(SIM_STORY[0][0]);
   // step 1 is before Day 1 and has no transactions, so check that the sample loaded, not the count
-  if (demoDataset) toast('Year replay started. All transactions are fictional.'); else { simState = null; route(); }
+  if (demoDataset) { toast('Simulation started. Everything here is fictional.'); if (auto === true) playSimulation(8000); } else { simState = null; route(); }
 }
 async function exitSimulation() {
   stopSimulationPlayback(); simState = null;
@@ -1603,11 +1619,13 @@ function render(v) {
   $('bellN').hidden = !N.length; $('bellN').textContent = N.length;
   $('noteList').innerHTML = N.length ? N.map(noteItem).join('') : '<li class="mute">Nothing needs you right now.</li>';
   $('who').innerHTML = mode === 'demo' ? 'Demo account<span class="demo-tag">DEMO</span>' : mode ? esc(userName ? 'Signed in as ' + userName : (db ? 'Signed in' : 'Saved in this browser')) : '';
-    $('simBar').hidden = !simState; $('simLaunch').hidden = mode !== 'demo' || !!simState; document.body.classList.toggle('simulation', !!simState);
+    $('simBar').hidden = !simState; document.body.classList.toggle('simulation', !!simState);
     if (simState) { const c = simState.cursor, i = simStop(c), st = SIM_STORY[i], d = Math.max(0, dayN(c) - dayN('2026-04-01'));
       $('simDate').textContent = fmtD(c); $('simPeriod').textContent = simulationPeriod(c); $('simWhen').textContent = `· ${simState.view === 'day' ? 'daily' : simState.view === 'week' ? 'weekly' : 'monthly'} view`;
       $('simCount').textContent = `Step ${i + 1} of ${SIM_STORY.length}`; $('simProg').style.width = Math.round(d / 364 * 100) + '%';
-      $('simStep').innerHTML = st ? `<b>${esc(st[2])}.</b> ${esc(st[3])}` : ''; }
+      const fresh = simState.prev ? S.txns.filter(t => t.date > simState.prev) : [], sum = f => inr(Math.round(fresh.filter(f).reduce((a, t) => a + Math.abs(t.amount), 0)));
+      $('simStep').innerHTML = st && st[0] === c ? `<b>${esc(st[2])}.</b> ${esc(st[3])}`
+        : `<b>Week ${Math.min(52, Math.ceil((d + 1) / 7))} · ${fresh.length} new transaction${fresh.length === 1 ? '' : 's'} recorded.</b> ₹${sum(t => t.amount > 0)} came in (credit) and ₹${sum(t => t.amount < 0)} went out (debit). The Intake agent reads each line and the Categorise agent tags it.`; }
     if (v === 'signin') { $('signNote').textContent = supabaseClient ? 'Sign in with Google to save your private workspace across devices, or try the demo.' : 'Google sign-in is being connected. The demo remains available.'; return; }
   const learnedN = Object.values(S.learned).filter(x => x.by === 'you').length, aiN = S.txns.filter(t => t.by === 'ai').length;
 
@@ -1721,7 +1739,11 @@ function render(v) {
     if (simState) {
       const lower=R.nw.total<=R.od.total?'new':'old', diff=Math.abs(R.nw.total-R.od.total);
       const evidence=`Possible old-regime amounts detected in this fictional sample: 80C ₹${inr(R.d80c)} and 80D ₹${inr(R.d80d)}. These are transaction hints, not confirmed claims; HRA and EPF need salary details and proof.`;
-      $('simTaxText').textContent=R.status==='estimate'?`Estimated total tax under the new regime is ₹${inr(R.nw.total)} with TDS of ₹${inr(R.tds)}. The ${lower} regime is currently lower by about ₹${inr(diff)} on these inputs. ${evidence} Check every calculation and source below; this is a demonstration estimate, not a filed return.`:`The calculation needs review: ${R.needs.join(' ')} ${evidence}`;
+      const flow = S.txns.filter(t => t.cat !== 'Card payment' && t.cat !== 'Transfers'), cr = flow.filter(t => t.amount > 0).reduce((a, t) => a + t.amount, 0), dr = flow.filter(t => t.amount < 0).reduce((a, t) => a - t.amount, 0);
+      if (R.status === 'estimate') $('simTaxText').innerHTML = `<b>Money in (credits):</b> ₹${inr(Math.round(cr))} · <b>Money out (debits):</b> ₹${inr(Math.round(dr))} · <b>Left over:</b> ₹${inr(Math.round(cr - dr))}<br>`
+        + `<b>Tax:</b> new regime ₹${inr(R.nw.total)}, old regime ₹${inr(R.od.total)}. Choosing the <b>${lower} regime saves about ₹${inr(diff)}</b>. TDS already cut from salary: ₹${inr(R.tds)}, so the result is <b>${esc(taxHeadline(R).short)}</b>.<br>`
+        + `<b>Possible deductions spotted:</b> 80C ₹${inr(R.d80c)} (LIC, PPF) and 80D ₹${inr(R.d80d)} (health insurance). They count only in the old regime and need proof.<br><span class="small mute">Fictional data. An estimate, not advice and not a filed return.</span>`;
+      else $('simTaxText').textContent=R.status==='estimate'?`Estimated total tax under the new regime is ₹${inr(R.nw.total)} with TDS of ₹${inr(R.tds)}. The ${lower} regime is currently lower by about ₹${inr(diff)} on these inputs. ${evidence} Check every calculation and source below; this is a demonstration estimate, not a filed return.`:`The calculation needs review: ${R.needs.join(' ')} ${evidence}`;
     }
     $('fyLbl').textContent = 'tax year ' + fy;
     const H = taxHeadline(R), est = R.status === 'estimate', rng = est && R.nwHigh.total !== T.total;
@@ -2025,14 +2047,12 @@ $('agents').addEventListener('click', async e => { const b = e.target.closest('[
   setTimeout(() => { setBusy(n, false); render('agents'); }, 600);
 });
 $('goDemo').onclick = enterDemo; $('goDemoTop').onclick = enterDemo;
-$('runSimulation').onclick = startSimulation;
+$('watchSim').onclick = () => startSimulation(true);
 $('simNext').onclick = () => { stopSimulationPlayback(); goSimulation(simStep(1)); }; $('simPrev').onclick = () => { stopSimulationPlayback(); goSimulation(simStep(-1)); };
 $('simDay').onclick = () => { stopSimulationPlayback(); advanceSimulation('day'); }; $('simWeek').onclick = () => { stopSimulationPlayback(); advanceSimulation('week'); }; $('simMonth').onclick = () => { stopSimulationPlayback(); advanceSimulation('month'); };
 $('simSkip').onclick = () => { stopSimulationPlayback(); goSimulation('2027-03-31'); };
 $('simExit').onclick = exitSimulation;
-$('simPlay').onclick = () => { if (simTimer) { stopSimulationPlayback(); return; } $('simPlay').textContent = '⏸ Pause';
-  const tick = () => { if (!simState || simState.cursor >= '2027-03-31') { stopSimulationPlayback(); return; } goSimulation(simStep(1)).then(() => { if (simTimer) simTimer = setTimeout(tick, 5000); }); };
-  simTimer = setTimeout(tick, 0); };
+$('simPlay').onclick = () => playSimulation();
 document.querySelectorAll('[data-scroll]').forEach(b => b.onclick = () => $(b.dataset.scroll).scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}));
 $('signout').onclick = async () => { clearTimeout(saveT); const cloud = mode === 'account' && supabaseClient; if (cloud) await supabaseClient.auth.signOut(); setMode(null); if (googleUser) { googleUser = null; userName = ''; try { localStorage.removeItem('moneytrail-google-user'); } catch(e) {} } db = null; uid = null; S = EMPTY(); undoStack = []; undoState(); $('drawer').classList.remove('open'); location.hash = 'signin'; route(); toast('Workspace closed.'); };
 
