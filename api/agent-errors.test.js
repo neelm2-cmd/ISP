@@ -13,6 +13,7 @@ const handler = require('./agent.js');
 const call = async (body, reply) => {
   const sent = [], res = {setHeader() {}, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; }};
   const realFetch = global.fetch, realKey = process.env.LITEROUTER_API_KEY;
+  delete process.env.GEMINI_API_KEY;
   process.env.LITEROUTER_API_KEY = 'test';
   global.fetch = async (url, o) => { sent.push(JSON.parse(o.body)); return {ok:true, status:200, json: async () => ({choices:[{message:{content:reply}}]})}; };
   try { await handler({method:'POST', body}, res); } finally { global.fetch = realFetch; if (realKey === undefined) delete process.env.LITEROUTER_API_KEY; else process.env.LITEROUTER_API_KEY = realKey; }
@@ -32,4 +33,41 @@ test('LiteRouter searches only when no personal data is in the request', async (
 test('a LiteRouter setup notice is an error, not an answer', async () => {
   const {res} = await call({question:'hello'}, '**Chat memory setup required for this model**\n\n[LiteRouter] Please log in.');
   assert.equal(res.code, 502);
+});
+
+const withKeys = async (keys, fetchStub, run) => {
+  const realFetch = global.fetch, old = {...process.env};
+  delete process.env.LITEROUTER_API_KEY; delete process.env.GEMINI_API_KEY; delete process.env.AI_GATEWAY_API_KEY;
+  Object.assign(process.env, keys); global.fetch = fetchStub;
+  try { return await run(); } finally { global.fetch = realFetch; process.env = old; }
+};
+const reply = () => ({setHeader() {}, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; }});
+const answer = content => ({ok:true, status:200, json: async () => ({choices:[{message:{content}}]})});
+
+test('Gemini answers when DeepSeek fails, but never gets real records', async () => {
+  const stub = async url => url.includes('literouter') ? {ok:false, status:429, json: async () => ({})} : answer('from gemini');
+  await withKeys({LITEROUTER_API_KEY:'a', GEMINI_API_KEY:'b'}, stub, async () => {
+    const general = reply(), real = reply();
+    await handler({method:'POST', body:{question:'What is PPF?'}}, general);
+    assert.equal(general.body.answer, 'from gemini');
+    await handler({method:'POST', body:{question:'What did I spend?', context:{demo_data:false}}}, real);
+    assert.equal(real.body.reason, 'busy');
+  });
+});
+
+test('passwords, OTPs and card numbers are refused; safety questions are not', async () => {
+  for (const q of ['my otp is 482913', 'password: Test@123', '4829 is my pin', 'card 4111 1111 1111 1111'])
+    assert.equal(handler.hasSecret(q), true, q);
+  for (const q of ['Should I share my OTP with you?', 'what is a UPI PIN', 'pin code 380009 bank', 'tax on 1250000'])
+    assert.equal(handler.hasSecret(q), false, q);
+});
+
+test('categories: Gemini takes over when Jev fails', async () => {
+  const jev = require('./jev.js');
+  const stub = async url => url.includes('ai-gateway') ? {ok:false, status:403} : answer('{"results":[{"category":"Food","confidence":0.9},{"category":"Nonsense","confidence":1}]}');
+  await withKeys({AI_GATEWAY_API_KEY:'a', GEMINI_API_KEY:'b'}, stub, async () => {
+    const res = reply();
+    await jev({method:'POST', body:{items:[{description:'x cafe', direction:'out'}, {description:'y', direction:'out'}], categories:['Food','Other']}}, res);
+    assert.deepEqual(res.body, {by:'Gemini', results:[{category:'Food', confidence:0.9}, null]});
+  });
 });
