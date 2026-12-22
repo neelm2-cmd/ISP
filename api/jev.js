@@ -1,5 +1,4 @@
-// Category suggestions for merchants the rules don't know: Jev first, then Gemini, then DeepSeek. The reply says which one answered.
-const GOOGLE = 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions';
+// Category suggestions for merchants the rules don't know: Jev first, then DeepSeek. The reply says which one answered.
 async function jev(item, categories) {
   const criteria = Object.fromEntries(categories.map(c=>[c,c]));
   const response = await fetch('https://ai-gateway.vercel.sh/v1/evaluate',{
@@ -35,10 +34,8 @@ async function chat({url, key, model, ms}, items, categories) {
 }
 
 function models() {
-  const list = [], {AI_GATEWAY_API_KEY: gateway, GEMINI_API_KEY: google, LITEROUTER_API_KEY: router} = process.env;
+  const list = [], {AI_GATEWAY_API_KEY: gateway, LITEROUTER_API_KEY: router} = process.env;
   if (gateway) list.push({by:'Jev', run:(items, categories) => Promise.all(items.map(i => jev(i, categories)))});
-  if (google) for (const model of [process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite', 'gemini-flash-lite-latest'])
-    list.push({by:'Gemini', run:(items, categories) => chat({url:GOOGLE, key:google, model, ms:10000}, items, categories)});
   if (router) list.push({by:'DeepSeek', run:(items, categories) => chat({url:'https://api.literouter.com/v1/chat/completions', key:router, model:process.env.LITEROUTER_MODEL || 'deepseek-v4.1-flash:free', ms:20000}, items, categories)});
   return list;
 }
