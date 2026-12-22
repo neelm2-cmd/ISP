@@ -444,7 +444,7 @@ main .scene:has(.acc3d)::after{background:linear-gradient(90deg,rgba(11,10,36,.8
       <div class="card">
         <h3>Upload a statement</h3>
         <p class="small"><label><input type="checkbox" id="jevOpt"> Use AI for unclear categories (Jev or a backup)</label></p>
-        <p class="small mute">When enabled, a shortened merchant description and payment direction are sent to Jev (through Vercel) or, if Jev is unavailable, to Google Gemini's free service or DeepSeek (through LiteRouter). Free services may use what they receive, so use demo data.</p>
+        <p class="small mute">When enabled, a shortened merchant description and payment direction are sent to Jev (through Vercel) or, if Jev is unavailable, to DeepSeek (through LiteRouter). Free services may use what they receive, so use demo data.</p>
         <p class="small mute">Add a CSV from your bank (HDFC, SBI, ICICI, Axis and most others). Entries already saved are skipped, so nothing is counted twice.</p>
         <div class="row"><label class="small">Bank <select id="stmtBank" aria-label="Which bank is this statement from?"></select></label>
           <label class="btn">Choose CSV file<input type="file" id="fStmt" accept=".csv,text/csv" multiple></label></div>
@@ -1297,7 +1297,7 @@ function fmt(text) { // escape first, then light formatting; only https links be
 }
 function chatExtras(m, i) {
   let h = '';
-  if (m.sources?.length) h += '<div class="src">' + m.sources.map(s => { let host = new URL(s.url).hostname.replace(/^www\./, ''); if (host === 'vertexaisearch.cloud.google.com') host = 'via Google Search'; return `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title || host)} ↗ <small>· ${esc(host)}${s.checked ? ' · checked ' + fmtD(s.checked) : ''}</small></a>`; }).join('') + `</div><div class="small mute" style="margin-top:4px">${m.sources.some(s => !s.lib) ? 'Some of this is from the web. ' : ''}${m.sources.some(s => s.lib) ? `Library notes were written ${KB_WRITTEN}; rates change. ` : ''}Check official guidance for important decisions.</div>`;
+  if (m.sources?.length) h += '<div class="src">' + m.sources.map(s => { const host = new URL(s.url).hostname.replace(/^www\./, ''); return `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title || host)} ↗ <small>· ${esc(host)}${s.checked ? ' · checked ' + fmtD(s.checked) : ''}</small></a>`; }).join('') + `</div><div class="small mute" style="margin-top:4px">${m.sources.some(s => !s.lib) ? 'Some of this is from the web. ' : ''}${m.sources.some(s => s.lib) ? `Library notes were written ${KB_WRITTEN}; rates change. ` : ''}Check official guidance for important decisions.</div>`;
   if (m.actions?.length) h += '<div class="row" style="margin-top:8px;gap:6px">' + m.actions.map((a, j) => a.done ? `<span class="pill ok">✓ ${esc(a.label)}</span>` : `<button type="button" data-act-i="${i}" data-act-j="${j}">${esc(a.label)}</button>`).join('') + '</div>';
   return h;
 }
@@ -1562,7 +1562,7 @@ function render(v) {
         [['income items', Object.keys(R.income).length], ['AIS mismatches', open], ['tax status', R.status === 'needs_review' ? 'Review' : 'Ready']],
         [`${esc(H.short)}${R.demo ? ' (demo data)' : ''}`, ...R.mism.filter(m => !m.res).slice(0, 2).map(m => `AIS mismatch: ${esc(m.k)} ₹${inr(m.th)} vs ₹${inr(m.mine)}`), ...(next ? [`Next deadline ${next.d}: ${esc(next.what)}`] : [])],
         '<button data-run="3">Recalculate</button> <a class="btn" href="#tax">Open Income &amp; tax</a>'),
-      card(4, 'Communicate agent', 'AI (Gemini or DeepSeek) + library + web', 'Answers questions, sends alerts and prepares your review summary. It reads the numbers; it cannot change them.',
+      card(4, 'Communicate agent', 'AI (DeepSeek) + library + web', 'Answers questions, sends alerts and prepares your review summary. It reads the numbers; it cannot change them.',
         [['alerts', N.length], ['chat messages', S.chat.length], ['data tools', 12]],
         N.slice(0, 3).map(n => `${esc(n.k)}: ${esc(n.b.slice(0, 70))}${n.b.length > 70 ? '…' : ''}`),
         '<a class="btn pri" href="#assistant">Ask the assistant</a> <button data-run="4">Show alerts</button>')].join('');
