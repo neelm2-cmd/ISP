@@ -443,8 +443,8 @@ main .scene:has(.acc3d)::after{background:linear-gradient(90deg,rgba(11,10,36,.8
       </div>
       <div class="card">
         <h3>Upload a statement</h3>
-        <p class="small"><label><input type="checkbox" id="jevOpt"> Use Jev for unclear categories</label></p>
-        <p class="small mute">When enabled, a shortened merchant description and payment direction are sent to Vercel AI Gateway and TypeSafe for category suggestions.</p>
+        <p class="small"><label><input type="checkbox" id="jevOpt"> Use AI for unclear categories (Jev or a backup)</label></p>
+        <p class="small mute">When enabled, a shortened merchant description and payment direction are sent to Jev (through Vercel) or, if Jev is unavailable, to Google Gemini's free service or DeepSeek (through LiteRouter). Free services may use what they receive, so use demo data.</p>
         <p class="small mute">Add a CSV from your bank (HDFC, SBI, ICICI, Axis and most others). Entries already saved are skipped, so nothing is counted twice.</p>
         <div class="row"><label class="small">Bank <select id="stmtBank" aria-label="Which bank is this statement from?"></select></label>
           <label class="btn">Choose CSV file<input type="file" id="fStmt" accept=".csv,text/csv" multiple></label></div>
@@ -781,7 +781,7 @@ async function categorise() {
     const ai = await askClaudeForCategories(keys.map(k => ({k, eg: unknown[k][0].desc, amt: unknown[k][0].amount, ch: parseNarration(unknown[k][0].desc).ch})));
     for (const k of keys) {
       const a = typeof ai?.[k] === 'string' ? {c: ai[k], p: .7} : ai?.[k], sure = a && CATS.includes(a.c) && a.c !== 'Other' && +a.p >= .6;
-      const cat = sure ? a.c : 'Other', by = sure ? 'ai' : 'check', why = sure ? `AI suggestion, ${Math.round(a.p * 100)}% sure` : a ? 'AI was not sure: pick a category' : 'No rule matched: pick a category';
+      const cat = sure ? a.c : 'Other', by = sure ? 'ai' : 'check', why = sure ? `${a.by || 'AI'} suggestion, ${Math.round(a.p * 100)}% sure` : a ? 'AI was not sure: pick a category' : 'No rule matched: pick a category';
       if (sure) { S.learned[k] = {cat, by:'ai', why}; byAI += unknown[k].length; }
       unknown[k].forEach(t => { t.cat = cat; t.by = by; t.why = why; t.tag = tagFor(cat, t.amount); });
     }
@@ -790,18 +790,16 @@ async function categorise() {
 }
 async function askClaudeForCategories(items) {
   if ($('jevOpt').checked) {
-    const out = {};
-    for (const i of items.slice(0,80)) {
-      try {
-        const description = merchantKey(i.eg).slice(0,80);
-        const r = await fetch('/api/jev.js',{method:'POST',headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({description,direction:i.amt>0?'in':'out',categories:CATS})});
-        if (!r.ok) { toast('Jev is unavailable. Please review unclear categories manually.'); break; }
-        const a = await r.json();
-        if (CATS.includes(a.category)) out[i.k] = {c:a.category,p:a.confidence};
-      } catch(e) { toast('Jev is unavailable. Please review unclear categories manually.'); break; }
-    }
-    return out;
+    const batch = items.slice(0,80);
+    try {
+      setBusy(2, true);
+      const r = await fetch('/api/jev.js',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({items: batch.map(i => ({description: merchantKey(i.eg).slice(0,80), direction: i.amt > 0 ? 'in' : 'out'})), categories: CATS})});
+      if (!r.ok) throw new Error('unavailable');
+      const {by, results} = await r.json();
+      return Object.fromEntries(batch.map((i, n) => [i.k, results[n] && {c: results[n].category, p: results[n].confidence, by}]));
+    } catch (e) { setTimeout(() => toast('AI is unavailable. Please review unclear categories yourself.'), 500); return {}; }
+    finally { setBusy(2, false); }
   }
   const sample = await getSample(); if (!sample) return null;
   try {
@@ -869,7 +867,8 @@ const KB = [
  ['Diversification and risk','diversification asset allocation risk return equity debt gold portfolio','Higher possible returns come with higher risk. Spreading money across asset types (equity, debt, gold, cash) and within them reduces the damage when one falls. Asset allocation should match how soon you need the money: money needed within 3 years is usually kept out of equity.','SEBI investor education','https://investor.sebi.gov.in/'],
  ['Who can give investment advice','investment advice adviser ria sebi registered stock tip finfluencer','In India, personalised investment advice for a fee must come from a SEBI-registered investment adviser (RIA); research analysts must also be registered. You can check registration on SEBI\'s website. Be careful with stock tips on social media and guaranteed-return offers.','SEBI','https://www.sebi.gov.in/'],
  ['Your data rights (DPDP Act)','privacy data protection dpdp consent delete personal data','The Digital Personal Data Protection Act, 2023 and its 2025 Rules give you the right to know how your personal data is used, to correct or erase it, and to withdraw consent. Apps must ask clear consent and protect your data. Never share bank passwords, OTPs or UPI PINs with any app.','MeitY','https://www.meity.gov.in/'],
- ['Opportunity cost and time value of money','opportunity cost time value money present future value','A rupee today is worth more than a rupee later because it can earn a return and prices rise. Opportunity cost is what you give up by choosing one use of money over another, such as paying 36% card interest instead of earning 7% in an FD.','RBI financial education','https://www.rbi.org.in/financialeducation/']
+ ['Opportunity cost and time value of money','opportunity cost time value money present future value','A rupee today is worth more than a rupee later because it can earn a return and prices rise. Opportunity cost is what you give up by choosing one use of money over another, such as paying 36% card interest instead of earning 7% in an FD.','RBI financial education','https://www.rbi.org.in/financialeducation/'],
+ ['What is MoneyTrail','moneytrail money trail app fixby agents project about','MoneyTrail is a personal-finance hub and Indian income-tax guide. Four agents do the work: Intake reads statements and AIS, Categorise sorts payments, Records & Tax works out the estimate with fixed rules, and the assistant (Fixby) answers questions. It never files, pays or asks for passwords or OTPs.','MoneyTrail','https://isp-lovat.vercel.app/'],
 ].map(([title, kw, text, src, url], i) => ({id: i, title, kw, text, src, url}));
 const KB_STOP = new Set('a an the is are was of to in on for and or by with at from as it its this that be do does how what why when which who my i me you your can will about tell explain kya hai ka ki ke mein'.split(' '));
 const kbTok = s => (s.toLowerCase().match(/[a-z0-9.]+/g) || []).map(w => w.replace(/\.$/, '')).map(w => w.length > 3 && /[^s]s$/.test(w) ? w.slice(0, -1) : w).filter(w => w && !KB_STOP.has(w));
@@ -1289,8 +1288,10 @@ Rules:
 - Where it fits, end with one or two next steps, such as reviewing a transaction, checking a source or opening the official portal.`;
 
 function fmt(text) { // escape first, then light formatting; only https links become links
-  let h = esc(text).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
-  h = h.replace(/(https:\/\/[^\s<)\]]+)/g, u => `<a href="${u}" target="_blank" rel="noopener">${u.length > 60 ? u.slice(0,57) + '…' : u}</a>`);
+  const plain = String(text).replace(/([^\n#])(#{1,6} )/g, '$1\n$2').replace(/^#{1,6} +(.*)$/gm, '**$1**')
+    .replace(/^\s*(\|[-:| ]+\||-{3,})\s*$\n?/gm, '').replace(/^\s*\|(.*)\|\s*$/gm, (m, row) => '- ' + row.split('|').map(c => c.trim()).join(' · '));
+  let h = esc(plain).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  h = h.replace(/\[([^\]]+)\]\((https:\/\/[^\s<)]+)\)|(https:\/\/[^\s<)\]]+)/g, (m, name, url, bare) => `<a href="${url || bare}" target="_blank" rel="noopener">${name || (bare.length > 60 ? bare.slice(0,57) + '…' : bare)}</a>`);
   return h.split('\n').map(l => /^\s*[-*•]\s+/.test(l) ? '<li>' + l.replace(/^\s*[-*•]\s+/, '') + '</li>' : l).join('\n')
     .replace(/(<li>.*?<\/li>\n?)+/gs, m => '<ul>' + m.replace(/\n/g,'') + '</ul>').replace(/\n/g, '<br>');
 }
@@ -1308,10 +1309,19 @@ function renderChat() {
   box.scrollTop = box.scrollHeight;
 }
 let chatBusy = false, ctrl = null;
+const SECRET_REPLY = 'I did not send or save that. Never share a password, PIN, OTP or card number with anyone, including me. If you shared it somewhere else, change it or call your bank.';
+const SECRET = /\b(otp|password|passwd|pwd|passcode|upi ?pin|atm ?pin|pin|cvv)\b\s*(is\b|:|=|-)?\s*(?=\S*[\d@#$!%^&*])\S{3,}|\b\d{4,8}\b is my (otp|pin|upi pin|cvv)\b|\b(?:\d[ -]?){15}\d\b/i;
 async function sendChat(q) {
   q = q.trim(); if (!q || chatBusy) return;
   $('v-assistant').classList.remove('intro');
   location.hash = 'assistant';
+  if (SECRET.test(q)) { // not sent, not saved
+    S.chat.push({role:'user', content:'(Hidden: that looked like a password, PIN, OTP or card number.)'},
+      {role:'assistant', content: SECRET_REPLY});
+    renderChat(); save(); return;
+  }
+  const followUp = /^(and|also|what about|how about|then)\b|\b(it|its|that|those|them|same)\b/i.test(q);
+  const previous = followUp ? [...S.chat].reverse().find(m => m.role === 'user')?.content || '' : '';
   chatBusy = true; $('send').textContent = 'Stop';
   S.chat.push({role:'user', content:q}); S.chat.push({role:'assistant', content:'Thinking…'}); renderChat();
   const last = S.chat[S.chat.length-1], el = () => document.querySelector(`#msgs [data-i="${S.chat.length-1}"]`);
@@ -1320,7 +1330,9 @@ async function sendChat(q) {
     if (!sample) {
       setBusy(4, true); ctrl = new AbortController();
       const response = await fetch('/api/agent.js', {method:'POST',headers:{'Content-Type':'application/json'}, signal:ctrl.signal,
-        body:JSON.stringify({question:q,context:agentContextFor(q)})});
+        body:JSON.stringify({question:q, previous,
+          context:agentContextFor(q) || (previous && agentContextFor(previous) && agentContextFor('my spending ' + q)) || null,
+          notes:kbSearch(`${previous} ${q}`, 2).map(n => ({title:n.title, text:n.text}))})});
       if (response.ok) {
         const data = await response.json();
         last.content = data.answer;
@@ -1328,7 +1340,7 @@ async function sendChat(q) {
         return;
       }
       const failure = await response.json().catch(() => ({}));
-      throw {code: failure.reason === 'credit_or_tier' ? 'gateway_credit' : 'agent_unavailable'};
+      throw {code: 'agent_unavailable', reason: failure.reason};
     }
     setBusy(4, true); ctrl = new AbortController();
     const msgs = S.chat.slice(0, -1).slice(-12).map(m => ({role:m.role, content:m.content}));
@@ -1341,7 +1353,7 @@ async function sendChat(q) {
     if (pendingSources.length) last.sources = [...new Map(pendingSources.map(s => [s.url, s])).values()];
   } catch (e) {
     if (e?.name === 'AbortError') last.content = last.content === 'Thinking…' ? 'Stopped.' : last.content;
-    else { pendingActions = []; pendingSources = []; last.content = offlineAnswer(q) + (e?.code === 'gateway_credit' ? '\n\n(Online AI needs available Vercel AI Gateway credits. This answer uses the local MoneyTrail library and your data.)' : e?.code === 'agent_unavailable' ? '\n\n(The online MoneyTrail AI Agent is unavailable. This is a local answer; try again later.)' : '') + (e?.code === 'rate_limited' ? '\n\n(The AI is busy right now; this is a quick answer from your data.)' : ''); if (pendingActions.length) last.actions = pendingActions; if (pendingSources.length) last.sources = pendingSources; }
+    else { pendingActions = []; pendingSources = []; last.content = offlineAnswer(q) + (e?.code === 'agent_unavailable' ? '\n\n(The online MoneyTrail AI Agent is unavailable. This is a local answer; try again later.)' : '') + (e?.code === 'rate_limited' ? '\n\n(The AI is busy right now; this is a quick answer from your data.)' : ''); if (pendingActions.length) last.actions = pendingActions; if (pendingSources.length) last.sources = pendingSources; }
   } finally {
     setBusy(4, false); chatBusy = false; ctrl = null; $('send').textContent = 'Send'; renderChat(); save();
   }
@@ -1358,6 +1370,7 @@ function offlineFiling() {
   return L.join('\n');
 }
 function offlineAnswer(q) {
+  if (SECRET.test(q)) return SECRET_REPLY;
   const l = q.toLowerCase(), g = Object.entries({form124:/124|12bb|hra proof/, form121:/121|15g|15h/, advance:/advance/, ais:/\bais\b/, everify:/verify/, itr:/itr|file|return|filing/}).find(([, re]) => re.test(l));
   if (/which (itr|form|return)|itr-?[12]\b|how (do|can|to) i file|file my (itr|return|tax)/.test(l)) return offlineFiling();
   if (g) { const G = GUIDES[g[0]]; const R = records(fyOf(today())); return `**${G.title}**\n` + G.steps.map(s => '- ' + s).join('\n') + '\n' + [G.link, ...(G.extra || [])].filter(Boolean).map(k => LINKS[k].url).join('\n')
@@ -1378,8 +1391,10 @@ function offlineAnswer(q) {
 }
 
 function agentContextFor(q) {
-  const l = q.toLowerCase();
+  const l = q.toLowerCase().replace(/\b(tell|show|give|let) me( know)?\b|union budget/g, ' ');
   if (!/\b(i|me|my|mine|our|ours|account|spend|spent|payment|transaction|bill|budget|limit|tax estimate|refund)\b/.test(l)) return null;
+  // "what is the 80C limit" or "latest budget" is a public question, not one about these records
+  if (/^(what|when|who)('s| is| are| was)\b|\b(latest|current|announced)\b/.test(l) && !/\b(i|me|my|mine|our|ours)\b/.test(l)) return null;
   const available = Object.fromEntries(TOOLS().map(t => [t.name, t])), context = {};
   const add = (name, input = {}) => { if (available[name]) context[name] = available[name].execute(input); };
   const result = records(fyOf(today()));
@@ -1535,11 +1550,11 @@ function render(v) {
       <div class="stats">${stats.map(([k, v]) => `<div><b>${v}</b><span class="small mute">${k}</span></div>`).join('')}</div>
       <p class="small" style="margin:0"><b>Latest work</b></p><ul>${items.length ? items.map(i => `<li>${i}</li>`).join('') : '<li class="mute">Nothing yet. Add a statement on Accounts.</li>'}</ul>${btn}</div>`;
     $('agents').innerHTML = [
-      card(1, 'Intake agent', 'AI for PDF statements · rules for CSV', 'Reads bank statements and your AIS into one ledger. Lines it cannot read are shown to you, never guessed.',
+      card(1, 'Intake agent', 'Rules for CSV statements and AIS', 'Reads bank statements and your AIS into one ledger. Lines it cannot read are shown to you, never guessed.',
         [['files read', S.files.length], ['transactions', S.txns.length], ['unreadable lines', S.unclear.length]],
         [...S.banks.map(b => `${esc(b)}: ${S.txns.filter(t => t.account === b).length} transactions${S.links?.[b]?.demo ? ' (demo link)' : ''}`), ...(S.ais.length ? [`AIS: ${S.ais.length} entries`] : []), ...S.unclear.slice(0, 2).map(u => `Could not read in ${esc(u.file)}: ${esc((u.raw || "").slice(0, 50))}`)].slice(0, 4),
         '<a class="btn" href="#connect">Add a statement</a>'),
-      card(2, 'Categorise agent', $('jevOpt')?.checked ? 'Rules + AI (Jev via Vercel)' : 'Rules + AI (Claude)', 'Sorts every payment with 100+ merchant rules and your own fixes. AI suggests only the leftovers, with how sure it is; unclear ones are marked Check for you.',
+      card(2, 'Categorise agent', $('jevOpt')?.checked ? 'Rules + AI (Jev or a backup)' : 'Rules · AI only if you turn it on', 'Sorts every payment with 100+ merchant rules and your own fixes. AI suggests only the leftovers, with how sure it is; unclear ones are marked Check for you.',
         [['by rules', by('rule')], ['by AI', by('ai')], ['need your check', by('check')]],
         [...top.map(([c, x]) => `${esc(c)}: ₹${inr(x.total)}`), ...S.txns.filter(t => t.by === 'check').slice(0, 2).map(t => `Check: ${esc(t.desc.slice(0, 40))} · ${esc(t.why || '')}`)],
         '<button data-run="2">Run again on unclear lines</button> <a class="btn" href="#money">Review</a>'),
@@ -1547,8 +1562,8 @@ function render(v) {
         [['income items', Object.keys(R.income).length], ['AIS mismatches', open], ['tax status', R.status === 'needs_review' ? 'Review' : 'Ready']],
         [`${esc(H.short)}${R.demo ? ' (demo data)' : ''}`, ...R.mism.filter(m => !m.res).slice(0, 2).map(m => `AIS mismatch: ${esc(m.k)} ₹${inr(m.th)} vs ₹${inr(m.mine)}`), ...(next ? [`Next deadline ${next.d}: ${esc(next.what)}`] : [])],
         '<button data-run="3">Recalculate</button> <a class="btn" href="#tax">Open Income &amp; tax</a>'),
-      card(4, 'Communicate agent', 'AI (Claude) with 12 tools, library and web search', 'Answers questions, sends alerts and prepares your review summary. It reads the numbers; it cannot change them.',
-        [['alerts', N.length], ['chat messages', S.chat.length], ['tools', 12]],
+      card(4, 'Communicate agent', 'AI (DeepSeek or Gemini) + library + web', 'Answers questions, sends alerts and prepares your review summary. It reads the numbers; it cannot change them.',
+        [['alerts', N.length], ['chat messages', S.chat.length], ['data tools', 12]],
         N.slice(0, 3).map(n => `${esc(n.k)}: ${esc(n.b.slice(0, 70))}${n.b.length > 70 ? '…' : ''}`),
         '<a class="btn pri" href="#assistant">Ask the assistant</a> <button data-run="4">Show alerts</button>')].join('');
   }
