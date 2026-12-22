@@ -7,6 +7,8 @@ Safety rules:
 - Use web search only for public, current information. Never send account numbers, personal names, transaction descriptions, or user amounts as a search query. Prefer official Indian government and regulator sources; explain uncertainty and include source links when available.
 - Suggest changes only. Never say you changed a category, limit, account, or tax record. The user must review and confirm changes in MoneyTrail.
 - Never file, pay, e-verify, move money, cancel a subscription, request a password, OTP, PAN, Aadhaar, or UPI PIN. For personal investment decisions, explain general risks and suggest a SEBI-registered adviser.
+- In search_transactions, "count" and "total" already cover every matching payment, while "lines" is only a sample of up to 25. Quote "count" and "total" exactly as given; never add up or count the lines.
+- For a personal question, lead with the user's own figures from the context, with ₹ signs.
 - If the context is missing or unclear, say what is missing. Keep demo figures clearly labelled as demo data.
 - "MoneyTrail" (also written "money trail") means this app: a personal-finance hub and Indian income-tax guide with four agents (Intake, Categorise, Records & Tax, Assistant). It never files or pays for the user. If asked what money trail is, describe this app first.
 - Write short paragraphs and "-" bullet points. No tables and no headings.`;
@@ -46,15 +48,49 @@ async function ask(url, key, model, system, user, extra, ms) {
   return {answer, sources: links.filter((l, i) => links.findIndex(x => x.url === l.url) === i).slice(0,5)};
 }
 
-// DeepSeek (with web search) first; Gemini if it fails.
+const GEMINI = () => process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite';
+const reject = message => { throw Object.assign(new Error(message), {name:'ProviderError'}); };
+
+// Google Search only exists in Gemini's own format, not the OpenAI one.
+async function askGoogleSearch(system, user, mustSearch, ms) {
+  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI()}:generateContent`, {
+    method: 'POST',
+    headers: {'x-goog-api-key': process.env.GEMINI_API_KEY, 'Content-Type': 'application/json'},
+    body: JSON.stringify({systemInstruction: {parts: [{text: system}]}, contents: [{role:'user', parts: [{text: user}]}],
+      tools: [{google_search: {}}], generationConfig: {maxOutputTokens: 1500}}),
+    signal: AbortSignal.timeout(ms)
+  });
+  const data = await response.json().catch(() => ({})), found = data.candidates?.[0];
+  const answer = (found?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
+  if (!response.ok || !answer) throw Object.assign(new Error(data.error?.message || 'No answer'), {name:'ProviderError', statusCode: response.status});
+  const sources = (found.groundingMetadata?.groundingChunks || []).filter(c => /^https:/.test(c.web?.uri || ''))
+    .map(c => ({url: c.web.uri, title: String(c.web.title || 'Source').slice(0,160)}));
+  if (mustSearch && !sources.length) reject('Gemini answered a current question without searching');
+  return {answer, sources: sources.filter((l, i) => sources.findIndex(x => x.title === l.title) === i).slice(0,5)};
+}
+
+// Small models sometimes copy a figure wrongly. Every amount in the answer must be in the text the model was given.
+function unknownAmounts(answer, given) {
+  const amounts = text => (text.match(/\d[\d,]*(\.\d+)?/g) || []).map(n => +n.replace(/,/g, '')).filter(n => n >= 1000 && !(n >= 1900 && n < 2100));
+  const known = new Set(amounts(given).flatMap(n => [Math.floor(n), Math.round(n)]));
+  return amounts(answer).filter(n => !known.has(Math.floor(n)) && !known.has(Math.round(n)));
+}
+
+// Gemini first, DeepSeek if it fails. Google may use free-tier data, so Gemini only ever gets demo records.
 function providers(question, context, previous, user, demo) {
-  const list = [];
-  if (process.env.LITEROUTER_API_KEY) list.push(() => ask('https://api.literouter.com/v1/chat/completions', process.env.LITEROUTER_API_KEY,
-    process.env.LITEROUTER_MODEL || 'deepseek-v4.1-flash:free', SYSTEM, user,
-    maySearch(`${previous} ${question}`, context) ? {tools: [{type:'web_search'}]} : {}, 35000));
-  // Google may use free-tier data, so it only ever gets demo records.
-  if (process.env.GEMINI_API_KEY && (!context || demo)) list.push(() => ask('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', process.env.GEMINI_API_KEY,
-    process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite', SYSTEM + '\n- You have no web search in this reply. Say that current rates and dates must be checked on the official site.', user, {}, 20000));
+  const list = [], search = maySearch(`${previous} ${question}`, context);
+  const mustSearch = /\b(latest|current|currently|today|now|news|recent|announced|this (year|month|quarter))\b/i.test(question);
+  const gemini = async () => {
+    const out = await ask('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', process.env.GEMINI_API_KEY, GEMINI(),
+      SYSTEM + '\n- You have no web search in this reply. Say that current rates and dates must be checked on the official site.', user, {}, 8000);
+    if (context && unknownAmounts(out.answer, user).length) reject('Gemini gave an amount that is not in the records');
+    return {...out, by: 'Gemini'};
+  };
+  const canGemini = process.env.GEMINI_API_KEY && (!context || demo);
+  if (canGemini) list.push(search ? async () => ({...await askGoogleSearch(SYSTEM, user, mustSearch, 18000), by: 'Gemini'}) : gemini);
+  if (process.env.LITEROUTER_API_KEY) list.push(async () => ({...await ask('https://api.literouter.com/v1/chat/completions', process.env.LITEROUTER_API_KEY,
+    process.env.LITEROUTER_MODEL || 'deepseek-v4.1-flash:free', SYSTEM, user, search ? {tools: [{type:'web_search'}]} : {}, canGemini ? 25000 : 50000), by: 'DeepSeek'}));
+  if (canGemini && search) list.push(gemini);
   return list;
 }
 
@@ -119,3 +155,4 @@ module.exports = async function handler(req, res) {
 module.exports.failureReason = failureReason;
 module.exports.maySearch = maySearch;
 module.exports.hasSecret = hasSecret;
+module.exports.unknownAmounts = unknownAmounts;

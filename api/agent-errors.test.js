@@ -44,15 +44,25 @@ const withKeys = async (keys, fetchStub, run) => {
 const reply = () => ({setHeader() {}, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; }});
 const answer = content => ({ok:true, status:200, json: async () => ({choices:[{message:{content}}]})});
 
-test('Gemini answers when DeepSeek fails, but never gets real records', async () => {
-  const stub = async url => url.includes('literouter') ? {ok:false, status:429, json: async () => ({})} : answer('from gemini');
-  await withKeys({LITEROUTER_API_KEY:'a', GEMINI_API_KEY:'b'}, stub, async () => {
-    const general = reply(), real = reply();
-    await handler({method:'POST', body:{question:'What is PPF?'}}, general);
-    assert.equal(general.body.answer, 'from gemini');
-    await handler({method:'POST', body:{question:'What did I spend?', context:{demo_data:false}}}, real);
-    assert.equal(real.body.reason, 'busy');
-  });
+const google = (text, uri) => ({ok:true, status:200, json: async () => ({candidates:[{content:{parts:[{text}]}, groundingMetadata: uri && {groundingChunks:[{web:{uri, title:'rbi.org.in'}}]}}]})});
+const askAgent = async (body, stub) => { const res = reply(); await withKeys({LITEROUTER_API_KEY:'a', GEMINI_API_KEY:'b'}, stub, () => handler({method:'POST', body}, res)); return res.body; };
+
+test('Gemini answers first and searches Google; DeepSeek takes over when it fails', async () => {
+  const latest = {question:'What is the latest repo rate?'};
+  const good = await askAgent(latest, async url => url.includes(':generateContent') ? google('6%', 'https://vertexaisearch.cloud.google.com/x') : answer('deepseek'));
+  assert.deepEqual(good, {answer:'6%', sources:[{url:'https://vertexaisearch.cloud.google.com/x', title:'rbi.org.in'}], by:'Gemini'});
+  const unsearched = await askAgent(latest, async url => url.includes(':generateContent') ? google('from memory') : answer('deepseek'));
+  assert.equal(unsearched.by, 'DeepSeek');
+});
+
+test('a wrong amount from Gemini is never shown, and real records never reach it', async () => {
+  const body = demo_data => ({question:'What is my tax?', context:{demo_data, tax:144578.4}}), called = [];
+  const stub = text => async url => { called.push(url); return answer(url.includes('literouter') ? 'deepseek' : text); };
+  assert.equal((await askAgent(body(true), stub('Tax is ₹1,44,578'))).by, 'Gemini');
+  assert.equal((await askAgent(body(true), stub('Tax is ₹1,44,780'))).by, 'DeepSeek');
+  called.length = 0;
+  assert.equal((await askAgent(body(false), stub('Tax is ₹1,44,578'))).by, 'DeepSeek');
+  assert.ok(called.every(u => !u.includes('googleapis')));
 });
 
 test('passwords, OTPs and card numbers are refused; safety questions are not', async () => {
