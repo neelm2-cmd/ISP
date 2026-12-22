@@ -53,6 +53,18 @@ aside.side{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:
 .who{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 6px}
 .bell b{background:var(--acc);color:var(--onacc);font-size:12px;border-radius:99px;padding:0 7px;line-height:18px}
 .demo-tag{display:inline-block;background:var(--warnbg);color:var(--warn);font-size:11px;font-weight:700;padding:1px 8px;border-radius:99px;margin-left:6px;vertical-align:middle}
+.simbar{position:fixed;z-index:35;left:50%;top:66px;transform:translateX(-50%);width:min(1180px,calc(100% - 28px));padding:10px 12px;background:color-mix(in srgb,var(--panel) 96%,transparent);border:1px solid var(--rule);border-radius:16px;box-shadow:0 12px 42px #0005;backdrop-filter:blur(14px)}
+.simbar .simdate{font-weight:700;white-space:nowrap}.simbar .simactions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}.simbar button{min-height:38px;padding:5px 10px;font-size:13px}.simbar .simtag{font-size:11px;letter-spacing:.5px;color:var(--warn);font-weight:800}
+.simbar .simhead{display:flex;align-items:center;justify-content:space-between;gap:8px}.simprog{height:4px;border-radius:9px;background:var(--rule);margin:7px 0}.simprog i{display:block;height:100%;width:0;border-radius:9px;background:var(--acc);transition:width .6s}
+.simstep{margin:0 0 8px;font-size:14px;line-height:1.4}.simstep b{color:var(--acc)}.simPeriod{font-weight:750}
+#moneyGrid,#kpi,#taxHead,#itemsBox,#budgets,#simTaxGuide{scroll-margin-top:84px}
+.simulation :is(#moneyGrid,#kpi,#taxHead,#itemsBox,#budgets,#simTaxGuide){scroll-margin-top:300px}/* clear the simulation bar */
+@media(max-width:700px){.simulation :is(#moneyGrid,#kpi,#taxHead,#itemsBox,#budgets,#simTaxGuide){scroll-margin-top:380px}#simDay,#simWeek,#simMonth{display:none}}/* auto-play already moves week by week */
+.pulse{animation:pulse 1s ease 2}@keyframes pulse{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--acc) 35%,transparent)}}
+.tx.fresh{background:color-mix(in srgb,var(--acc) 14%,transparent);border-radius:10px}
+.simulation .wrap{padding-top:180px;padding-bottom:42px}.simulation .chat{margin-bottom:30px}
+@media(max-width:700px){.simbar{top:62px;display:block}.simbar .simhead{margin:0 2px}.simstep{font-size:13px}.simbar .simactions{justify-content:flex-start;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.simbar button{font-size:12px;padding:5px 6px;min-height:36px}.simbar .exit{grid-column:span 3}.simulation .wrap{padding-top:250px;padding-bottom:35px}.simulation .chat{height:calc(100dvh - 380px);min-height:260px;margin-bottom:0}}
+.sim-intro{margin:0 0 18px}.sim-intro h2{margin-bottom:5px}.sim-intro .row{margin-top:12px}
 .wrap{max-width:1160px;margin:0 auto;padding:clamp(20px,3vw,40px) clamp(16px,3.4vw,44px) 60px}
 .card,.panel{background:var(--panel);border:1px solid var(--rule);border-radius:16px;padding:clamp(16px,2vw,22px)}
 .card.tint{background:var(--soft)}
@@ -346,6 +358,17 @@ main .scene:has(.acc3d)::after{background:linear-gradient(90deg,rgba(11,10,36,.8
 .orbit a::before{content:"";position:absolute;left:50%;top:50%;height:1.5px;width:calc(var(--r,96px) - var(--hr) - var(--br) - 2px);transform-origin:0 50%;transform:rotate(calc(var(--i)*360deg/var(--n,5) + 90deg)) translateX(var(--br));background:linear-gradient(90deg,#818cf8,rgba(56,189,248,.2));box-shadow:0 0 8px #6366f1;pointer-events:none}
 .orbit a:hover,.orbit a:focus-visible,.orbit a[aria-current=page]{background:#4f46e5;color:#fff;border-color:#a5b4fc;box-shadow:0 0 30px rgba(129,140,248,.95)}
 @media(max-width:860px){.orbit.big{--hr:54px;--br:38px}.scene .cap{max-width:70%}}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.plan-btn,#signout{gap:0}.plan-btn{border-color:var(--acc)!important;color:var(--acc2)}.plan-btn b{font-weight:700}@media(max-width:480px){.side .pl{display:none}}
+#planDlg{width:min(720px,calc(100vw - 24px));max-height:calc(100dvh - 24px);border:1px solid var(--rule);border-radius:16px;background:var(--panel);color:var(--ink);padding:20px}
+#planDlg::backdrop{background:rgba(8,6,32,.6)}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin:14px 0}
+.plans>div{border:1px solid var(--rule);border-radius:14px;padding:16px;display:flex;flex-direction:column}
+.plans>div.cur{border-color:var(--acc);background:var(--soft2)}
+.plans .price{font-size:30px;font-weight:700;margin:4px 0 0}.plans ul{padding-left:18px;margin:10px 0 14px;flex:1}.plans li{margin:4px 0}
+.pay label{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--rule);border-radius:12px;padding:12px;margin:8px 0;cursor:pointer}
+.pay label:has(input:checked){border-color:var(--acc);background:var(--soft)}.pay input{min-height:0;width:18px;height:18px;margin:3px 0 0;accent-color:var(--acc)}
+.bill{display:grid;grid-template-columns:1fr auto;gap:4px 16px;padding:12px;border-radius:12px;background:var(--soft2);font-size:15px}.bill b:nth-child(odd){font-weight:400}
 @media(prefers-reduced-motion:reduce){.scene>img,.scene>canvas,.scene .cap span,.scene .cap b,.pen,.pen .shine,.fixby button i,.orbit .hub,#v-assistant:not(.intro)>.chat{animation:none}.fly,.rain.burst{display:none}}
 </style>
 </head>
@@ -356,9 +379,14 @@ main .scene:has(.acc3d)::after{background:linear-gradient(90deg,rgba(11,10,36,.8
   <div class="foot">
     <span class="who" id="who"></span>
     <button class="bell ghost" id="bell" aria-label="Alerts">Alerts <b id="bellN" hidden></b></button>
+    <button class="ghost plan-btn" id="planBtn" data-plan hidden aria-haspopup="dialog">Free plan</button>
     <button class="ghost" id="signout" hidden>Sign out</button>
   </div>
 </aside>
+<dialog id="planDlg" aria-labelledby="planH">
+  <div class="row" style="justify-content:space-between"><h2 id="planH" style="margin:0">Your plan</h2><button class="ghost" id="planX">Close</button></div>
+  <div id="planBody"></div>
+</dialog>
 
 <a class="orbdock" id="orbDock" href="#start" aria-label="Open section menu" aria-haspopup="true" hidden>₹</a>
 <div class="orbpop" id="orbPop" hidden><nav class="orbit" style="--n:6" aria-label="Sections"><i class="ring" aria-hidden="true"></i><a class="hub" href="#start" aria-label="Start page">₹</a><a href="#home" style="--i:0"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Overview</span></a><a href="#money" style="--i:1"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Transactions</span></a><a href="#tax" style="--i:2"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><span>Income &amp; tax</span></a><a href="#assistant" style="--i:3"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Assistant</span></a><a href="#agents" style="--i:4"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><circle cx="8" cy="16" r="3"/><circle cx="16" cy="16" r="3"/></svg><span>Agents</span></a><a href="#connect" style="--i:5"><svg viewBox="0 0 24 24"><path d="M4 10l8-5 8 5M5 10v8M19 10v8M9.5 10v8M14.5 10v8M3 20h18"/></svg><span>Accounts</span></a></nav></div>
@@ -382,8 +410,9 @@ main .scene:has(.acc3d)::after{background:linear-gradient(90deg,rgba(11,10,36,.8
         <span class="pillx"><i></i>Made for salaried people in India · Tax year 2026-27</span>
         <h1>Know where every <em>rupee</em> goes.</h1>
         <p class="lede">Bring your bank accounts, UPI payments and year-end income tax into one calm place. MoneyTrail organizes, checks and explains. You stay in charge of every decision.</p>
-        <div class="cta"><button class="pri" id="goAccount">Open my workspace</button><button id="goDemo">Try the demo (sample data)</button></div>
-        <div id="googleButton"><button type="button" class="gbtn" disabled>Continue with Google</button></div>
+        <div class="cta"><button id="watchSim" class="pri">▶ Watch the simulation</button><button id="goDemo">Try the demo (sample data)</button></div>
+        <p class="small mute" style="margin:8px 0 0">The simulation plays a fictional year on its own: linking a sample bank, weekly transactions, a spending limit, and the year-end tax.</p>
+        <div id="googleButton"><button type="button" class="gbtn pri" disabled>Continue with Google</button></div>
         <p class="small mute" id="signNote" style="margin:10px 0 0">Sign in with Google to keep your workspace private to your account, or try the demo.</p>
         <p class="trust"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>You control what you connect. MoneyTrail never asks for your net-banking password, OTP, UPI PIN, or card details.</span></p>
       </div>
@@ -415,6 +444,7 @@ main .scene:has(.acc3d)::after{background:linear-gradient(90deg,rgba(11,10,36,.8
   <p class="eyebrow">Your money, in one place</p>
   <h1 id="hiTitle">Connect your accounts</h1>
   <p id="hiText" class="mute">Choose what you want to bring in. You can change this later.</p>
+  <div id="simSetup" class="card tint" hidden style="margin:14px 0"><p class="eyebrow">Step 1 · Account setup</p><h2>Your sample bank account is ready</h2><p class="small mute">This walkthrough uses fictional Sampurna Cooperative Bank data. No real bank or Account Aggregator is connected. In real use, choose an available Account Aggregator and approve its consent request, or upload a bank CSV statement. MoneyTrail never asks for your bank password or OTP.</p></div>
   <ol class="setup" id="setupSteps"></ol>
   <div class="g2">
     <div class="stack">
@@ -451,6 +481,7 @@ main .scene:has(.acc3d)::after{background:linear-gradient(90deg,rgba(11,10,36,.8
       </div>
       <div class="card"><h3>Your accounts</h3><div id="acctList"></div>
         <div class="row" style="margin-top:10px"><button class="ghost" id="sample">Load sample data</button><button class="ghost" id="reset">Delete all my data</button></div></div>
+      <div class="card"><h3>Your plan</h3><p class="small mute" id="planLine"></p><button data-plan>See plans</button></div>
     </div>
   </div>
 </section>
@@ -468,6 +499,7 @@ main .scene:has(.acc3d)::after{background:linear-gradient(90deg,rgba(11,10,36,.8
   </div>
 </section>
 <section id="v-home" class="wrap" hidden>
+  <div id="simHomeGuide" class="card tint sim-intro" hidden><p class="eyebrow">Guided demo · fictional account</p><h2 id="simHomeTitle">Watch money in and out build over time</h2><p class="small mute" id="simHomeText"></p><div class="row"><a class="btn" href="#money">Review transactions</a><a class="btn" href="#tax">See tax and possible savings</a></div></div>
   <div class="top"><p class="crumb" id="homeCrumb">Overview</p><span class="pill" id="homeFresh"></span></div>
   <div class="scene" aria-hidden="true"><canvas id="netCv"></canvas><div class="cap"><span>Overview</span><b>Your money, connected.</b></div></div>
   <div class="rain burst" id="homeRain" aria-hidden="true"></div>
@@ -480,7 +512,7 @@ main .scene:has(.acc3d)::after{background:linear-gradient(90deg,rgba(11,10,36,.8
   <div class="g2" style="margin-top:14px">
     <div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Money in &amp; out</h3><span class="small mute" id="chartLbl"></span></div>
       <div id="months" style="margin-top:12px"></div>
-      <div class="legend"><span><b></b>Income</span><span><b class="out"></b>Spending</span></div></div>
+      <div class="legend"><span><b></b>Money in</span><span><b class="out"></b>Money out</span></div></div>
     <div class="card" id="homeTax"></div>
   </div>
   <div class="g2 even" style="margin-top:14px">
@@ -489,6 +521,13 @@ main .scene:has(.acc3d)::after{background:linear-gradient(90deg,rgba(11,10,36,.8
       <form class="mini" id="miniAsk"><input id="miniQ" placeholder="How much did I spend on food in October?" aria-label="Ask MoneyTrail"><button class="pri">Ask</button></form></div>
   </div>
 </section>
+
+<aside id="simBar" class="simbar" hidden aria-label="Demo year simulation controls">
+  <div class="simhead"><div><b class="simPeriod" id="simPeriod"></b><div><span id="simDate" class="simdate"></span> <span class="small mute" id="simWhen"></span> <span class="simtag">FICTIONAL DEMO</span></div></div><span class="small mute" id="simCount"></span></div>
+  <div class="simprog" aria-hidden="true"><i id="simProg"></i></div>
+  <p class="simstep" id="simStep" aria-live="polite"></p>
+  <div class="simactions"><button id="simPrev">◀ Back</button><button id="simNext">Next step ▶</button><button id="simPlay" class="pri">▶ Play tour</button><button id="simSkip">Jump to year end</button><button id="simDay">+ 1 day</button><button id="simWeek">+ 1 week</button><button id="simMonth">+ 1 month</button><button id="simExit" class="exit">Exit simulation</button></div>
+</aside>
 
 <!-- AGENTS -->
 <section id="v-agents" class="wrap" hidden>
@@ -500,6 +539,7 @@ main .scene:has(.acc3d)::after{background:linear-gradient(90deg,rgba(11,10,36,.8
 
 <!-- TRANSACTIONS -->
 <section id="v-money" class="wrap" hidden>
+  <div id="simMoneyGuide" class="card tint sim-intro" hidden><p class="eyebrow">Transactions · fictional sample</p><h2 id="simMoneyTitle">New transactions appear as time advances</h2><p class="small mute" id="simMoneyText"></p><div id="simMoneyChanges" class="small"></div><h3 style="margin-top:16px">Money in and out at this step</h3><p id="simMoneyChartLabel" class="small mute"></p><div id="simMoneyChart"></div><div class="legend"><span><b></b>Money in</span><span><b class="out"></b>Money out</span></div></div>
   <div class="top"><p class="crumb">Transactions</p><button class="ghost" id="exportTx">Export (CSV)</button></div>
   <div class="scene" aria-hidden="true"><img src="img/transactions.webp" alt="" style="object-position:60% 45%"><div class="fly"><i>₹500</i><i>₹500</i><i>₹500</i><i>₹500</i><i>₹500</i><i>₹500</i><i>₹500</i></div><div class="cap"><span>Transactions</span><b>Every rupee, sorted.</b></div></div>
   <h1>Transactions</h1>
@@ -527,6 +567,7 @@ main .scene:has(.acc3d)::after{background:linear-gradient(90deg,rgba(11,10,36,.8
   <div class="scene" aria-hidden="true"><img src="img/tax.webp" alt=""><svg class="pen" viewBox="0 0 400 44"><defs><linearGradient id="pb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b3f74"/><stop offset=".45" stop-color="#1e1b4b"/><stop offset="1" stop-color="#0b0a24"/></linearGradient><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset=".5" stop-color="#d4a017"/><stop offset="1" stop-color="#8a5a00"/></linearGradient></defs><path d="M30 8h300a14 14 0 0 1 0 28H30z" fill="url(#pb)"/><path d="M30 8 2 22l28 14z" fill="#c7d2fe"/><path d="M2 22l10-5v10z" fill="#1e1b4b"/><rect x="240" y="8" width="14" height="28" fill="url(#pg)"/><rect x="120" y="2" width="150" height="7" rx="3.5" fill="url(#pg)"/><rect class="shine" x="34" y="15" width="290" height="4" rx="2" fill="rgba(199,210,254,.55)"/></svg><div class="cap"><span>Income &amp; tax</span><b>Tax, worked out step by step.</b></div></div>
   <h1>Your income and tax</h1>
   <p class="mute">First what came in and went out, then the tax on it. MoneyTrail explains and prepares; you review, file and pay on the official portal.</p>
+  <div id="simTaxGuide" class="card tint sim-intro" hidden><p class="eyebrow">Tax review · fictional full-year data</p><h2>Your year in one look</h2><p class="small mute" id="simTaxText"></p><div class="row"><a class="btn" href="#tax" data-scroll="regime">Compare regimes</a><a class="btn" href="#tax" data-scroll="itemsBox">Review possible deductions</a></div></div>
   <h2 style="margin-top:22px">1. Income statement</h2>
   <div class="g2">
     <div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Month by month</h3><button class="ghost" id="stmtCsv">Download (CSV)</button></div>
@@ -577,6 +618,7 @@ main .scene:has(.acc3d)::after{background:linear-gradient(90deg,rgba(11,10,36,.8
 </div>
 <div class="toast" id="toast" role="status" hidden></div>
 
+<script src="/app/knowledge-data.js"></script>
 <script>
 {
 const SAMPLE_STMT = "FAKE SAMPLE DATA - HDFC-style savings statement export\n\nDate,Narration,Chq./Ref.No.,Value Dt,Withdrawal Amt.,Deposit Amt.,Closing Balance\n18/03/26,UPI-RAMESH ELECTRICIAN-ramesh@okaxis,874289922637,18/03/26,1800.00,,48200.00\n01/04/26,SALARY CREDIT ACME TECHNOLOGIES PVT LTD SAL CR,848865219904,01/04/26,,105000.00,153200.00\n02/04/26,UPI-UBER INDIA,520409406981,02/04/26,194.00,,153006.00\n03/04/26,UPI-LANDLORD RAJESH SHAH-RENT-rajesh@oksbi,357516494685,03/04/26,25000.00,,128006.00\n03/04/26,UPI-SWIGGY-swiggy@icici,190842513597,03/04/26,728.00,,127278.00\n04/04/26,UPI-SWIGGY-swiggy@icici,263965606640,04/04/26,554.00,,126724.00\n05/04/26,ACH D- NETFLIX COM-SUB,822550752886,05/04/26,649.00,,126075.00\n05/04/26,UPI-SWIGGY-swiggy@icici,113887072746,05/04/26,584.00,,125491.00\n07/04/26,UPI-SPOTIFY INDIA-spotify@ybl,300098761823,07/04/26,119.00,,125372.00\n09/04/26,BILLDESK-TORRENT POWER ELECTRICITY,410366133445,09/04/26,1881.00,,123491.00\n10/04/26,AIRTEL BROADBAND BILL,258931371865,10/04/26,999.00,,122492.00\n12/04/26,NACH-LIC OF INDIA PREMIUM,685914913775,12/04/26,4200.00,,118292.00\n14/04/26,AMAZON PAY INDIA,771600830189,14/04/26,2212.00,,116080.00\n15/04/26,CULTFIT GYM MEMBERSHIP,450324768017,15/04/26,1499.00,,114581.00\n17/04/26,UPI-BLINKIT-blinkit@hdfc,241532477888,17/04/26,739.00,,113842.00\n19/04/26,UPI-BLINKIT-blinkit@hdfc,819912079092,19/04/26,418.00,,113424.00\n21/04/26,UPI-SWIGGY-swiggy@icici,914653076187,21/04/26,229.00,,113195.00\n01/05/26,SALARY CREDIT ACME TECHNOLOGIES PVT LTD SAL CR,598448104037,01/05/26,,105000.00,218195.00\n03/05/26,UPI-LANDLORD RAJESH SHAH-RENT-rajesh@oksbi,851080315027,03/05/26,25000.00,,193195.00\n03/05/26,UPI-SWIGGY-swiggy@icici,717607162275,03/05/26,744.00,,192451.00\n05/05/26,ACH D- NETFLIX COM-SUB,535476951459,05/05/26,649.00,,191802.00\n07/05/26,UPI-SPOTIFY INDIA-spotify@ybl,531210330628,07/05/26,119.00,,191683.00\n08/05/26,UPI-SWIGGY-swiggy@icici,628725665836,08/05/26,243.00,,191440.00\n08/05/26,UPI-UBER INDIA,540810917131,08/05/26,173.00,,191267.00\n09/05/26,BILLDESK-TORRENT POWER ELECTRICITY,306425782568,09/05/26,1817.00,,189450.00\n10/05/26,AIRTEL BROADBAND BILL,581932968202,10/05/26,999.00,,188451.00\n12/05/26,NACH-LIC OF INDIA PREMIUM,220956171173,12/05/26,4200.00,,184251.00\n13/05/26,UPI-BLINKIT-blinkit@hdfc,758590515605,13/05/26,401.00,,183850.00\n14/05/26,UPI-SWIGGY-swiggy@icici,211894960221,14/05/26,240.00,,183610.00\n15/05/26,CULTFIT GYM MEMBERSHIP,722771259848,15/05/26,1499.00,,182111.00\n18/05/26,AMAZON PAY INDIA,689060197503,18/05/26,1045.00,,181066.00\n19/05/26,UPI-BLINKIT-blinkit@hdfc,775871558191,19/05/26,1499.00,,179567.00\n27/05/26,UPI-SWIGGY-swiggy@icici,177418936826,27/05/26,306.00,,179261.00\n01/06/26,SALARY CREDIT ACME TECHNOLOGIES PVT LTD SAL CR,331388495671,01/06/26,,105000.00,284261.00\n03/06/26,UPI-LANDLORD RAJESH SHAH-RENT-rajesh@oksbi,514954266652,03/06/26,25000.00,,259261.00\n04/06/26,UPI-SWIGGY-swiggy@icici,796422721437,04/06/26,372.00,,258889.00\n04/06/26,UPI-SWIGGY-swiggy@icici,762916990321,04/06/26,495.00,,258394.00\n05/06/26,ACH D- NETFLIX COM-SUB,621255112872,05/06/26,649.00,,257745.00\n05/06/26,UPI-SWIGGY-swiggy@icici,225081654955,05/06/26,733.00,,257012.00\n07/06/26,UPI-SPOTIFY INDIA-spotify@ybl,636222101030,07/06/26,119.00,,256893.00\n09/06/26,BILLDESK-TORRENT POWER ELECTRICITY,625987419607,09/06/26,1872.00,,255021.00\n10/06/26,AIRTEL BROADBAND BILL,441380470411,10/06/26,999.00,,254022.00\n12/06/26,NACH-LIC OF INDIA PREMIUM,254987694494,12/06/26,4200.00,,249822.00\n12/06/26,UPI-BLINKIT-blinkit@hdfc,920777646003,12/06/26,499.00,,249323.00\n15/06/26,CULTFIT GYM MEMBERSHIP,913220428670,15/06/26,1499.00,,247824.00\n18/06/26,UPI-BLINKIT-blinkit@hdfc,625123132314,18/06/26,428.00,,247396.00\n18/06/26,UPI-SWIGGY-swiggy@icici,863769118139,18/06/26,365.00,,247031.00\n19/06/26,UPI-UBER INDIA,667629056622,19/06/26,180.00,,246851.00\n20/06/26,AMAZON PAY INDIA,323437494771,20/06/26,1343.00,,245508.00\n30/06/26,INT.PD SAVINGS A/C,497405839480,30/06/26,,2350.00,247858.00\n01/07/26,SALARY CREDIT ACME TECHNOLOGIES PVT LTD SAL CR,856543897195,01/07/26,,105000.00,352858.00\n03/07/26,UPI-LANDLORD RAJESH SHAH-RENT-rajesh@oksbi,933339802029,03/07/26,25000.00,,327858.00\n03/07/26,UPI-UBER INDIA,428685727269,03/07/26,444.00,,327414.00\n05/07/26,ACH D- NETFLIX COM-SUB,808577267371,05/07/26,649.00,,326765.00\n07/07/26,UPI-SPOTIFY INDIA-spotify@ybl,202492200594,07/07/26,119.00,,326646.00\n08/07/26,UPI-BLINKIT-blinkit@hdfc,668057164296,08/07/26,668.00,,325978.00\n09/07/26,BILLDESK-TORRENT POWER ELECTRICITY,491559464006,09/07/26,1924.00,,324054.00\n10/07/26,AIRTEL BROADBAND BILL,348128583958,10/07/26,999.00,,323055.00\n10/07/26,AMAZON PAY INDIA,694992953764,10/07/26,2651.00,,320404.00\n12/07/26,NACH-LIC OF INDIA PREMIUM,653101829152,12/07/26,4200.00,,316204.00\n12/07/26,UPI-SWIGGY-swiggy@icici,797200602306,12/07/26,486.00,,315718.00\n15/07/26,CULTFIT GYM MEMBERSHIP,770972854850,15/07/26,1499.00,,314219.00\n15/07/26,UPI-SWIGGY-swiggy@icici,966773840736,15/07/26,644.00,,313575.00\n18/07/26,UPI-SWIGGY-swiggy@icici,937453880587,18/07/26,617.00,,312958.00\n22/07/26,UPI-STAR HEALTH INSURANCE,314115410314,22/07/26,18500.00,,294458.00\n23/07/26,UPI-BLINKIT-blinkit@hdfc,365455086226,23/07/26,799.00,,293659.00\n25/07/26,UPI-SWIGGY-swiggy@icici,541601377431,25/07/26,501.00,,293158.00\n01/08/26,SALARY CREDIT ACME TECHNOLOGIES PVT LTD SAL CR,983646026087,01/08/26,,105000.00,398158.00\n03/08/26,UPI-LANDLORD RAJESH SHAH-RENT-rajesh@oksbi,320017170789,03/08/26,25000.00,,373158.00\n04/08/26,UPI-SUNRISE PHARMACY,643389120696,04/08/26,640.00,,372518.00\n04/08/26,UPI-SWIGGY-swiggy@icici,904686013838,04/08/26,704.00,,371814.00\n05/08/26,ACH D- NETFLIX COM-SUB,967703382620,05/08/26,649.00,,371165.00\n05/08/26,UPI-BLINKIT-blinkit@hdfc,616596169019,05/08/26,1301.00,,369864.00\n07/08/26,UPI-SPOTIFY INDIA-spotify@ybl,311566542930,07/08/26,119.00,,369745.00\n09/08/26,BILLDESK-TORRENT POWER ELECTRICITY,764399322660,09/08/26,1924.00,,367821.00\n10/08/26,AIRTEL BROADBAND BILL,482065323016,10/08/26,999.00,,366822.00\n10/08/26,UPI-SWIGGY-swiggy@icici,986684091209,10/08/26,254.00,,366568.00\n11/08/26,UPI-SWIGGY-swiggy@icici,898593425159,11/08/26,639.00,,365929.00\n12/08/26,NACH-LIC OF INDIA PREMIUM,486495680492,12/08/26,4200.00,,361729.00\n14/08/26,UPI-SWIGGY-swiggy@icici,187465445125,14/08/26,348.00,,361381.00\n14/08/26,UPI-UBER INDIA,212616028160,14/08/26,170.00,,361211.00\n15/08/26,CULTFIT GYM MEMBERSHIP,616370370940,15/08/26,1499.00,,359712.00\n20/08/26,DIV INFOSYS LTD,470212034013,20/08/26,,1200.00,360912.00\n22/08/26,AMAZON PAY INDIA,629158754323,22/08/26,817.00,,360095.00\n25/08/26,UPI-BLINKIT-blinkit@hdfc,773881693045,25/08/26,1000.00,,359095.00\n01/09/26,SALARY CREDIT ACME TECHNOLOGIES PVT LTD SAL CR,103609643115,01/09/26,,105000.00,464095.00\n03/09/26,AMAZON PAY INDIA,480761641401,03/09/26,748.00,,463347.00\n03/09/26,UPI-BLINKIT-blinkit@hdfc,807809080281,03/09/26,491.00,,462856.00\n03/09/26,UPI-LANDLORD RAJESH SHAH-RENT-rajesh@oksbi,231686212665,03/09/26,25000.00,,437856.00\n05/09/26,ACH D- NETFLIX COM-SUB,529109225353,05/09/26,649.00,,437207.00\n07/09/26,UPI-SPOTIFY INDIA-spotify@ybl,885044013168,07/09/26,119.00,,437088.00\n09/09/26,BILLDESK-TORRENT POWER ELECTRICITY,322265160850,09/09/26,1991.00,,435097.00\n09/09/26,UPI-BLINKIT-blinkit@hdfc,577508114815,09/09/26,1270.00,,433827.00\n10/09/26,AIRTEL BROADBAND BILL,799174012831,10/09/26,999.00,,432828.00\n11/09/26,UPI-SWIGGY-swiggy@icici,195917431033,11/09/26,538.00,,432290.00\n12/09/26,NACH-LIC OF INDIA PREMIUM,894447218737,12/09/26,4200.00,,428090.00\n15/09/26,CULTFIT GYM MEMBERSHIP,608506254334,15/09/26,1499.00,,426591.00\n19/09/26,UPI-SWIGGY-swiggy@icici,917767729486,19/09/26,501.00,,426090.00\n19/09/26,UPI-SWIGGY-swiggy@icici,194260775405,19/09/26,647.00,,425443.00\n20/09/26,UPI-SWIGGY-swiggy@icici,274911678402,20/09/26,688.00,,424755.00\n23/09/26,UPI-UBER INDIA,130610396724,23/09/26,490.00,,424265.00\n30/09/26,INT.PD SAVINGS A/C,749189249020,30/09/26,,2410.00,426675.00\n01/10/26,SALARY CREDIT ACME TECHNOLOGIES PVT LTD SAL CR,614987418377,01/10/26,,105000.00,531675.00\n01/10/26,UPI-SWIGGY-swiggy@icici,820723438068,01/10/26,652.00,,531023.00\n03/10/26,UPI-LANDLORD RAJESH SHAH-RENT-rajesh@oksbi,770642712057,03/10/26,25000.00,,506023.00\n05/10/26,ACH D- NETFLIX COM-SUB,756384864470,05/10/26,649.00,,505374.00\n07/10/26,AMAZON PAY INDIA,623901424790,07/10/26,3646.00,,501728.00\n07/10/26,UPI-SPOTIFY INDIA-spotify@ybl,269008713362,07/10/26,119.00,,501609.00\n09/10/26,BILLDESK-TORRENT POWER ELECTRICITY,703651898398,09/10/26,1983.00,,499626.00\n10/10/26,AIRTEL BROADBAND BILL,122037407870,10/10/26,999.00,,498627.00\n10/10/26,UPI-SWIGGY-swiggy@icici,976234501313,10/10/26,575.00,,498052.00\n10/10/26,UPI-SWIGGY-swiggy@icici,898738891307,10/10/26,636.00,,497416.00\n12/10/26,NACH-LIC OF INDIA PREMIUM,214459481157,12/10/26,4200.00,,493216.00\n12/10/26,UPI-BLINKIT-blinkit@hdfc,922600401913,12/10/26,644.00,,492572.00\n15/10/26,CULTFIT GYM MEMBERSHIP,254333743371,15/10/26,1499.00,,491073.00\n16/10/26,UPI-UBER INDIA,314197504889,16/10/26,180.00,,490893.00\n18/10/26,UPI-RAMESH ELECTRICIAN-ramesh@okaxis,130971191036,18/10/26,650.00,,490243.00\n20/10/26,UPI-BLINKIT-blinkit@hdfc,333009856266,20/10/26,539.00,,489704.00\n22/10/26,UPI-SWIGGY-swiggy@icici,651014096081,22/10/26,535.00,,489169.00\n01/11/26,SALARY CREDIT ACME TECHNOLOGIES PVT LTD SAL CR,938551731532,01/11/26,,105000.00,594169.00\n03/11/26,UPI-LANDLORD RAJESH SHAH-RENT-rajesh@oksbi,459001014029,03/11/26,25000.00,,569169.00\n03/11/26,UPI-SWIGGY-swiggy@icici,698114417457,03/11/26,350.00,,568819.00\n05/11/26,ACH D- NETFLIX COM-SUB,164987466619,05/11/26,649.00,,568170.00\n05/11/26,UPI-UBER INDIA,915657312445,05/11/26,569.00,,567601.00\n07/11/26,UPI-SPOTIFY INDIA-spotify@ybl,827817259469,07/11/26,119.00,,567482.00\n09/11/26,BILLDESK-TORRENT POWER ELECTRICITY,995858661470,09/11/26,1872.00,,565610.00\n10/11/26,AIRTEL BROADBAND BILL,670819608136,10/11/26,999.00,,564611.00\n12/11/26,NACH-LIC OF INDIA PREMIUM,243888486581,12/11/26,4200.00,,560411.00\n13/11/26,UPI-SWIGGY-swiggy@icici,265492928086,13/11/26,580.00,,559831.00\n14/11/26,AMAZON PAY INDIA,660594192153,14/11/26,2753.00,,557078.00\n15/11/26,CULTFIT GYM MEMBERSHIP,952293846700,15/11/26,1499.00,,555579.00\n15/11/26,UPI-BLINKIT-blinkit@hdfc,766506373277,15/11/26,1122.00,,554457.00\n18/11/26,UPI-BLINKIT-blinkit@hdfc,950420414481,18/11/26,869.00,,553588.00\n24/11/26,UPI-SWIGGY-swiggy@icici,266641168198,24/11/26,433.00,,553155.00\n28/11/26,UPI-SWIGGY-swiggy@icici,255359046175,28/11/26,688.00,,552467.00\n3?/11/26,SMUDGED LINE FROM SCAN,,,\"1,2O0.00\",,\n";
@@ -594,7 +636,8 @@ const fyOf = d => { const y=+d.slice(0,4), m=+d.slice(5,7), s = m>=4 ? y : y-1; 
 const fyBounds = fy => [`${fy.slice(0,4)}-04-01`, `${+fy.slice(0,4)+1}-03-31`];
 const median = a => { const s=[...a].sort((x,y)=>x-y), m=s.length>>1; return s.length%2 ? s[m] : (s[m-1]+s[m])/2; };
 const MONTHS = ['january','february','march','april','may','june','july','august','september','october','november','december'];
-const today = () => localToday();
+let simState = null, simTimer = null, demoDataset = null;
+const today = () => simState?.cursor || localToday();
 const fmtD = s => `${+s.slice(8)} ${MONTHS[+s.slice(5,7)-1].slice(0,3).replace(/^./, c => c.toUpperCase())} ${s.slice(0,4)}`;
 const BANKS = ['HDFC Bank','State Bank of India','ICICI Bank','Axis Bank','Kotak Mahindra','Other bank'];
 let toastT;
@@ -607,8 +650,10 @@ try { googleUser = JSON.parse(localStorage.getItem('moneytrail-google-user') || 
 const legacyGoogleId = googleUser?.id || null;
 let mode = (() => { try { return localStorage.getItem('moneytrail-mode'); } catch(e) { return null; } })();
 if (mode === 'google') { mode = null; try { localStorage.removeItem('moneytrail-mode'); } catch(e) {} }
-const localKey = () => mode === 'demo' ? 'moneytrail-demo-2' : mode === 'google' && googleUser?.id ? `moneytrail-google-${googleUser.id}-2` : 'moneytrail-v2';
-function saveLocal() { if (!mode) return; try { localStorage.setItem(localKey(), JSON.stringify(S)); } catch(e) {} }
+if (mode === 'demo') { try { const replay = JSON.parse(localStorage.getItem('moneytrail-demo-sim') || 'null'); if (replay?.cursor && replay?.state) simState = {cursor: replay.cursor}; } catch(e) {} }
+const localKey = () => mode === 'demo' ? (simState ? 'moneytrail-demo-sim' : 'moneytrail-demo-3') : mode === 'google' && googleUser?.id ? `moneytrail-google-${googleUser.id}-2` : 'moneytrail-v2';
+function saveLocal() { if (!mode) return; try { localStorage.setItem(localKey(), JSON.stringify(simState ? {cursor:simState.cursor, state:S} : S)); } catch(e) {} }
+function loadLocal() { try { const data = JSON.parse(localStorage.getItem(localKey()) || 'null'); return simState && data?.state ? {...EMPTY(), ...data.state} : {...EMPTY(), ...(data || {})}; } catch(e) { return EMPTY(); } }
 function save() {
   saveLocal();
   if (mode !== 'account' || !supabaseClient || !uid) return;
@@ -715,6 +760,132 @@ function importAis(text, file) {
   return {added, bad};
 }
 
+/* ===== fixed synthetic year, shared by the full demo and its date replay ===== */
+async function getDemoDataset() {
+  if (demoDataset) return demoDataset;
+  const [statement, ais] = await Promise.all([
+    fetch('../sample_data/simulated_year.csv', {cache:'no-store'}),
+    fetch('../sample_data/simulated_ais.csv', {cache:'no-store'})
+  ]);
+  if (!statement.ok || !ais.ok) throw new Error('The fictional year sample could not be loaded. Please reload the demo.');
+  demoDataset = {statement: await statement.text(), ais: await ais.text()};
+  return demoDataset;
+}
+const csvLine = row => row.map(v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(',');
+function throughDate(text, cutoff) {
+  const rows = parseCSV(text), header = rows.findIndex(r => pick(r, COLS.date) !== null);
+  if (header < 0) return text;
+  const dateCol = pick(rows[header], COLS.date);
+  return rows.slice(0, header + 1).map(csvLine).concat(rows.slice(header + 1).filter(r => {
+    if (!r.some(x => x.trim())) return false;
+    const d = parseDate(r[dateCol]); return d ? d <= cutoff : cutoff >= '2027-03-31';
+  }).map(csvLine)).join('\n');
+}
+async function loadDemoLedger(cutoff = null, carry = null) {
+  const dataset = await getDemoDataset();
+  S = EMPTY();
+  if (carry) { S.budgets = {...(carry.budgets || {})}; S.learned = {...(carry.learned || {})}; }
+  importStatement(cutoff ? throughDate(dataset.statement, cutoff) : dataset.statement, 'simulated_year.csv', 'Sampurna Cooperative Bank');
+  importAis(cutoff ? throughDate(dataset.ais, cutoff) : dataset.ais, 'simulated_ais.csv');
+  S.links = {'Sampurna Cooperative Bank': {demo:true, since:'2026-04-01', synced:cutoff || '2027-03-31'}};
+  await categorise();
+  save();
+}
+async function rebuildSimulation(cursor) {
+  const carry = {budgets:S.budgets, learned:S.learned};
+  const previous = simState?.cursor || null;
+  simState = {...(simState || {}), previous, cursor};
+  await loadDemoLedger(cursor, carry);
+}
+const simDone = () => simState?.cursor >= '2027-03-31';
+function stopSimulationPlayback() { clearTimeout(simTimer); simTimer = null; if ($('simPlay')) $('simPlay').textContent = simDone() ? '↺ Replay' : '▶ Play tour'; }
+// Guided replay: each stop moves the clock, opens the page that shows the change, and says in plain words what happened.
+// [date, page, title, what happened, element to bring into view]
+const SIM_STORY = [
+  ['2026-03-31','connect','Step 1 · Link a sample account','The demo account is connected with fictional data only. A real connection would need an available Account Aggregator and your consent, or you can upload a CSV statement. No real bank or AIS connection is active.'],
+  ['2026-04-01','money','Day 1 · Salary arrives','₹1,35,000 salary lands in the bank. The Intake agent records it and the Categorise agent tags it Salary. New lines are highlighted.'],
+  ['2026-04-03','money','Day 3 · Rent paid','₹30,000 rent to the landlord. Tagged Rent and marked as a possible HRA tax saving.'],
+  ['2026-04-07','money','Week 1 · Adding a limit','Food already has a ₹1,200 monthly limit. Watch MoneyTrail add a second one: Shopping, ₹5,000 a month. You can change or remove any limit the same way.','budgets'],
+  ['2026-04-23','money','Week 4 · April limits crossed','April shopping totals ₹5,800, above the ₹5,000 limit. Food also crosses its ₹1,200 limit. MoneyTrail warns you and adds an alert.','budgets'],
+  ['2026-04-30','home','Month 1 done','April in one view: money in, spending and savings. The chart has its first month.'],
+  ['2026-05-20','money','May · Fresh shopping limit','The monthly limit starts over: May shopping reaches ₹5,700 against the same ₹5,000 limit. April remains visible for comparison, and MoneyTrail alerts again.','budgets'],
+  ['2026-06-30','home','Quarter 1 done','Three months in: salary, rent, bills and food every month, plus ₹1,200 savings interest.'],
+  ['2026-07-10','money','July · Insurance premium','₹24,000 LIC premium. Flagged as a possible 80C tax saving.'],
+  ['2026-11-05','money','November · Health insurance','₹18,500 Star Health premium. Flagged as a possible 80D tax saving.'],
+  ['2026-12-31','home','Nine months done','The chart now runs from April to December.'],
+  ['2027-01-15','money','January · PPF deposit','₹50,000 into PPF. Another possible 80C tax saving.'],
+  ['2027-03-18','money','March · Electrician','₹1,800 to the electrician. Tagged Home services: everyday spending, no tax effect.'],
+  ['2027-03-31','tax','Year end · Your tax','The full fictional year is in. MoneyTrail shows its fixed-rule tax estimate, compares regimes, and lists rent, LIC, health insurance and PPF as possible claims that need proof. Food, bills and shopping do not count as tax deductions. This is an estimate, not advice.','simTaxGuide']];
+const simStop = c => SIM_STORY.reduce((k, s, i) => s[0] <= c ? i : k, -1);
+let simBusy = false;
+function goSimulation(to) {
+  if (!simState || simBusy) return Promise.resolve();  // one rebuild at a time, so two steps never mix their ledgers
+  simBusy = true; const prev = simState.cursor;
+  return rebuildSimulation(to).then(() => {
+    simState.prev = prev < to ? prev : null;  // lines after the previous stop are shown as new
+    const addLimit = to === '2026-04-07' && !S.budgets.Shopping;
+    if (to > '2026-04-07' && !S.budgets.Shopping) S.budgets = {...S.budgets, Shopping: 5000};  // the limit step was skipped
+    const s = SIM_STORY.find(x => x[0] === to) || [to, 'money'];  // weekly ticks between stops show the transactions
+    if (s && location.hash !== '#' + s[1]) location.hash = s[1]; else route();
+    const focus = s?.[4] || {money:'moneyGrid', home:'kpi', tax:'taxHead'}[s?.[1]];  // skip the page's hero picture and show what changed
+    if (focus) setTimeout(() => { const el = $(focus); if (el.tagName === 'DETAILS') el.open = true;
+      el.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'}); if (focus === 'budgets') budgetPopup(true);
+      if (addLimit) setTimeout(() => { const b = $('budSet'); if (!b || !simState) return; b.classList.add('pulse'); setTimeout(() => { b.click(); toast('Limit added: Shopping ₹5,000 a month.'); }, 1400); }, 1200); }, 900);
+  }).catch(e => toast(e.message)).finally(() => { simBusy = false; });
+}
+const simStep = d => { const i = simStop(simState?.cursor || ''), at = SIM_STORY[i]?.[0] === simState?.cursor;
+  return SIM_STORY[Math.max(0, Math.min(SIM_STORY.length - 1, d > 0 ? i + 1 : at ? i - 1 : i))][0]; };
+function simulationPeriod(cursor) {
+  if (cursor < '2026-04-01') return 'Account setup · before Day 1';
+  const elapsed = dayN(cursor) - dayN('2026-04-01') + 1, month = MONTHS[+cursor.slice(5,7)-1], year = cursor.slice(0,4);
+  return `Day ${elapsed} · Week ${Math.min(52, Math.ceil(elapsed / 7))} · ${month[0].toUpperCase()+month.slice(1)} ${year}`;
+}
+function simulationChart(fy) {
+  if (!simState) return {label:'', rows:monthly(fy).map(([m,x]) => ({label:mon(m), ...x}))};
+  const tx = S.txns.filter(t => t.cat !== 'Card payment' && t.cat !== 'Transfers' && t.date <= simState.cursor), groups = new Map(), start=dayN('2026-04-01');
+  const get = (k,label) => {if(!groups.has(k))groups.set(k,{label,in:0,out:0});return groups.get(k);};
+  if (simState.view === 'month') tx.forEach(t => {const k=t.date.slice(0,7),g=get(k,mon(k));t.amount>0?g.in+=t.amount:g.out-=t.amount;});
+  else if (simState.view === 'week') tx.forEach(t => {const k=Math.floor((dayN(t.date)-start)/7),g=get(k,`Week ${k+1}`);t.amount>0?g.in+=t.amount:g.out-=t.amount;});
+  else {
+    const last=dayN(simState.cursor), first=Math.floor((last-start)/7)*7;
+    for(let i=Math.max(0,first-6);i<=first;i++){const d=fromDay(start+i);get(i,`${+d.slice(8)} ${mon(d.slice(0,7))}`);}
+    tx.forEach(t => {const k=Math.floor((dayN(t.date)-start)/7),g=groups.get(k);if(g)t.amount>0?g.in+=t.amount:g.out-=t.amount;});
+  }
+  return {label:simState.view==='day'?'Daily · current week':simState.view==='week'?'Weekly · year to date':'Monthly · year to date', rows:[...groups.values()]};
+}
+function advanceSimulation(unit) {
+  if (!simState || simBusy) return Promise.resolve();
+  let n=dayN(simState.cursor), end=dayN('2027-03-31');
+  if(unit==='day'){n++;simState.view='day';}
+  else if(unit==='week'){n+=7;simState.view='week';}
+  else {const d=new Date(n*864e5),next=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1)),last=new Date(Date.UTC(next.getUTCFullYear(),next.getUTCMonth()+1,0)).getUTCDate();next.setUTCDate(Math.min(d.getUTCDate(),last));n=next.getTime()/864e5;simState.view='month';}
+  return goSimulation(fromDay(Math.min(n,end)));
+}
+function playSimulation(delay = 0) {
+  if (simTimer) { stopSimulationPlayback(); return; }
+  if (simDone()) { startSimulation(true); return; }  // at year end, Play starts the year again
+  $('simPlay').textContent = '⏸ Pause';
+  const tick = () => { if (!simState) return stopSimulationPlayback();
+    const c = simState.cursor;
+    if (c >= '2027-03-31') { stopSimulationPlayback(); toast('Simulation finished. Your year and tax summary is on this page. Press Replay to watch again.'); return; }
+    const story = simStep(1), week = c < '2026-04-01' ? story : fromDay(dayN(c) + 7), to = week < story ? week : story;
+    goSimulation(to).then(() => { if (simTimer) simTimer = setTimeout(tick, to !== story ? 1800 : to === '2026-04-07' ? 9000 : 7000); }); };
+  simTimer = setTimeout(tick, delay);
+}
+async function startSimulation(auto = false) {
+  stopSimulationPlayback(); setMode('demo'); db = null; undoStack = []; undoState();
+  S.budgets = {Food: 1200}; simState = {cursor: '2026-03-31', view:'day'};
+  await goSimulation(SIM_STORY[0][0]);
+  // step 1 is before Day 1 and has no transactions, so check that the sample loaded, not the count
+  if (demoDataset) { toast('Simulation started. Everything here is fictional.'); if (auto === true) playSimulation(8000); } else { simState = null; route(); }
+}
+async function exitSimulation() {
+  stopSimulationPlayback(); simState = null;
+  try { localStorage.removeItem('moneytrail-demo-sim'); } catch(e) {}
+  try { await loadDemoLedger(); location.hash = 'home'; route(); toast('Back to the full-year demo.'); }
+  catch (e) { toast(e.message); }
+}
+
 /* ===== Agent 2: Categorise (automatic, learns) ===== */
 const RULES = [["salary","Salary","income:salary"],["sal cr","Salary","income:salary"],["int.pd","Interest","income:interest"],["interest","Interest","income:interest"],
  ["dividend","Dividend","income:dividend"],["div","Dividend","income:dividend"],["rent","Rent","deduction:hra_rent"],["lic","Insurance","deduction:80c_life_insurance"],
@@ -819,41 +990,8 @@ function recurring() {
 
 /* ===== MoneyTrail library (RAG): short notes with an official source, searched in the browser ===== */
 // shortcut: hand-written notes, Dec 2026; rates and limits change, so every answer points to the source and web_search covers anything current.
-const KB_WRITTEN = 'Dec 2026';
-const KB = [
- ['Budgeting: the 50/30/20 idea','budget plan monthly kharch bachat save needs wants','A simple starting budget splits take-home pay into about 50% needs (rent, food, bills, EMIs), 30% wants and 20% savings and debt repayment. It is a rule of thumb, not a law: high rent or loans change the split. Tracking spending by category for 2-3 months shows what your real split is.','SEBI investor education','https://investor.sebi.gov.in/'],
- ['Emergency fund','emergency fund rainy day job loss buffer liquid','An emergency fund covers about 3 to 6 months of essential expenses, kept somewhere safe and easy to withdraw (a savings account, sweep FD or liquid fund). Build it before taking investment risk. Health insurance protects the fund from large hospital bills.','SEBI investor education','https://investor.sebi.gov.in/'],
- ['Compound interest and the rule of 72','compound interest compounding rule 72 doubling grow','Compounding means you earn returns on earlier returns. Rough check: 72 divided by the yearly return gives the years to double money (at 8% a year, about 9 years). Starting early matters more than the amount, and fees and inflation reduce the real return.','RBI financial education','https://www.rbi.org.in/financialeducation/'],
- ['Inflation and CPI','inflation cpi prices mehngai purchasing power real return','Inflation is the rise in general prices; in India it is measured mainly by the Consumer Price Index (CPI), published monthly by MoSPI. RBI targets CPI inflation of 4% with a band of 2% to 6%. A savings return below inflation loses buying power over time.','MoSPI / RBI','https://www.mospi.gov.in/'],
- ['Repo rate and the Monetary Policy Committee','repo rate rbi mpc monetary policy interest rates emi loan','The repo rate is the rate at which RBI lends short-term money to banks. A six-member Monetary Policy Committee reviews it, usually six times a year. Most new floating-rate home and personal loans are linked to an external benchmark such as the repo rate, so a change can move EMIs. Check the current rate on RBI\'s site.','RBI','https://www.rbi.org.in/'],
- ['Fixed deposits and deposit insurance','fd fixed deposit recurring rd dicgc insurance bank safe 5 lakh','Bank deposits (savings, FD, RD) are insured by DICGC up to ₹5 lakh per depositor per bank, principal and interest together. FD interest is taxable as income, and banks deduct TDS when interest crosses the yearly limit. Breaking an FD early usually has a small penalty.','DICGC','https://www.dicgc.org.in/'],
- ['Public Provident Fund (PPF)','ppf public provident fund 15 years small savings 80c','PPF is a government small-savings scheme with a 15-year term, deposits from ₹500 to ₹1.5 lakh a year, and tax-free interest and maturity. The rate is set by the government every quarter. Deposits count for the 80C deduction only in the old tax regime.','National Savings Institute','https://www.nsiindia.gov.in/'],
- ['Employees\' Provident Fund (EPF)','epf pf provident fund uan employer retirement','For most salaried staff, 12% of basic pay goes to EPF and the employer adds a matching share (part goes to the pension scheme). EPFO declares the interest rate each year. Use your UAN on the EPFO portal to see the passbook; withdrawals have rules and some are taxable.','EPFO','https://www.epfindia.gov.in/'],
- ['National Pension System (NPS)','nps pension retirement pfrda tier 80ccd','NPS is a market-linked retirement scheme regulated by PFRDA, with equity, corporate bond and government bond choices. In the new tax regime, an employer\'s NPS contribution (up to 14% of salary) can still be deducted; the extra ₹50,000 own-contribution deduction is old regime only. Most of the money is locked until 60.','PFRDA','https://www.pfrda.org.in/'],
- ['Mutual funds and SIPs','mutual fund sip nav expense ratio direct regular amfi riskometer','A mutual fund pools money and invests it as per its scheme; its price per unit is the NAV. A SIP invests a fixed amount every month. Direct plans have lower expense ratios than regular plans. Every scheme shows a SEBI riskometer; mutual fund investments are subject to market risks, and past returns do not guarantee future returns.','AMFI / SEBI','https://www.amfiindia.com/'],
- ['ELSS (tax-saving mutual funds)','elss tax saving fund lock in 80c','ELSS funds invest mainly in shares and have a 3-year lock-in for each instalment. They qualify for the 80C deduction only in the old tax regime. Being equity, their value can fall as well as rise.','AMFI','https://www.amfiindia.com/'],
- ['Tax on shares and equity funds','capital gains ltcg stcg shares stocks equity tax 12.5 20 112a 111a','For listed shares and equity funds sold after 23 July 2024: gains on holdings up to 12 months (short-term) are taxed at 20%; longer holdings (long-term) at 12.5% on gains above ₹1.25 lakh a year. F&O and intraday trading are treated as business income and usually need a CA.','Income Tax Department','https://www.incometax.gov.in/iec/foportal/'],
- ['New tax regime, tax year 2026-27','new regime slab rates standard deduction rebate 87a 12 lakh cess','The new regime is the default. Slabs: up to ₹4 lakh nil, 4-8 lakh 5%, 8-12 lakh 10%, 12-16 lakh 15%, 16-20 lakh 20%, 20-24 lakh 25%, above 24 lakh 30%. Salaried people get a ₹75,000 standard deduction, and a rebate makes tax nil up to ₹12 lakh of taxable income (with marginal relief just above). Add 4% health and education cess. From 1 April 2026 the Income-tax Act, 2025 applies; familiar section names are used here for clarity.','Income Tax Department','https://www.incometax.gov.in/iec/foportal/'],
- ['Old tax regime deductions','old regime 80c 80d hra deduction 1.5 lakh health insurance','The old regime allows deductions such as 80C (up to ₹1.5 lakh: EPF, PPF, ELSS, life insurance, home-loan principal), 80D (health insurance, ₹25,000 for self and family, more for senior citizens) and HRA for rent. Its slabs are higher, so it helps mainly people with large deductions. Compare both regimes each year; salaried people can choose at filing.','Income Tax Department','https://www.incometax.gov.in/iec/foportal/'],
- ['House rent allowance (HRA)','hra rent house rent allowance landlord pan','HRA can be claimed only in the old regime. The exempt part is the least of: HRA received; rent paid minus 10% of salary; 50% of salary in a metro or 40% elsewhere. Keep rent receipts, and the landlord\'s PAN if rent is above ₹1 lakh a year.','Income Tax Department','https://www.incometax.gov.in/iec/foportal/'],
- ['TDS, Form 16, AIS and Form 26AS','tds form 16 ais tis 26as tax deducted salary statement','TDS is tax deducted before you are paid. Your employer gives Form 16 with salary and TDS. The Annual Information Statement (AIS) on the income-tax portal lists income reported about you (salary, interest, dividends, share sales); Form 26AS shows tax credits. Check both before filing and give feedback on any wrong entry on the portal.','Income Tax Department','https://www.incometax.gov.in/iec/foportal/'],
- ['Advance tax','advance tax installment june september december march 234b 234c','If tax due after TDS is ₹10,000 or more in a year, pay advance tax in instalments: 15% by 15 June, 45% by 15 September, 75% by 15 December and 100% by 15 March. Late or short payment attracts interest. Salaried people with only salary are usually covered by TDS.','Income Tax Department','https://www.incometax.gov.in/iec/foportal/'],
- ['Filing the income tax return','itr file return due date july e-verify belated revised','For individuals without an audit, the return is usually due by 31 July after the tax year ends; a belated or revised return can be filed by 31 December. After filing, e-verify within the allowed time (Aadhaar OTP, net banking or bank account EVC), or the return is not valid. Check the dates for each year on the portal.','Income Tax Department','https://www.incometax.gov.in/iec/foportal/'],
- ['Interest on savings and FDs: tax','savings interest 80tta 80ttb fd interest tds 50000','Interest from savings accounts and FDs is taxable at your slab rate. In the old regime, 80TTA allows up to ₹10,000 of savings interest (80TTB up to ₹50,000 for senior citizens on deposits). Banks deduct TDS on FD interest above the yearly limit; you can submit Form 15G/15H (Form 121 under the new Act) if your total income is below the taxable limit.','Income Tax Department','https://www.incometax.gov.in/iec/foportal/'],
- ['Credit score','credit score cibil experian equifax crif report 750 loan','A credit score (300-900) summarises how you repay loans and cards; 750 and above is generally seen as good. India has four RBI-licensed credit bureaus (TransUnion CIBIL, Experian, Equifax, CRIF High Mark), and each gives one free full report a year. Paying on time and using a small part of your card limit help the score.','RBI','https://www.rbi.org.in/'],
- ['Credit cards: minimum due trap','credit card minimum due interest revolving late fee','Paying only the minimum due avoids a late fee, but interest (often 30-45% a year) is charged on the full unpaid balance and new spends lose the interest-free period. Paying the full statement amount by the due date avoids interest. Card EMIs and cash withdrawals carry extra charges.','RBI','https://www.rbi.org.in/'],
- ['Loans and EMIs','emi loan home personal prepay tenure floating fixed','An EMI repays a loan in equal monthly parts; early EMIs are mostly interest. Floating-rate loans to individuals have no prepayment penalty under RBI rules, so part-prepaying reduces total interest. When rates fall, compare a shorter tenure with a lower EMI. Check the annual percentage rate (APR) and fees in the key fact statement.','RBI','https://www.rbi.org.in/'],
- ['UPI basics and fraud safety','upi pin otp fraud scam collect request qr 1930 cyber','UPI moves money instantly between bank accounts using a UPI ID or QR code. You need your UPI PIN only to send money, never to receive it; anyone asking for your PIN, OTP or to scan a QR "to receive money" is a scam. Report fraud at once on the 1930 helpline or cybercrime.gov.in and inform your bank.','NPCI / National Cybercrime Portal','https://cybercrime.gov.in/'],
- ['Account Aggregator','account aggregator aa consent fip fiu sahamati bank link','Account Aggregators are RBI-licensed companies that move your financial data, with your consent, from a bank (FIP) to a regulated user such as a lender (FIU). The AA cannot read the data, and you can see and revoke consents. Only regulated entities can receive data, so student apps like MoneyTrail use statement uploads instead.','Sahamati / RBI','https://sahamati.org.in/'],
- ['GST basics','gst goods services tax rates 5 18 40 indirect','GST is the indirect tax on most goods and services, in place since 1 July 2017. From 22 September 2025 most items fall in two main rates, 5% and 18%, with a 40% rate for a few luxury and sin goods; some essentials are exempt. GST is included in the price you pay; check the current rates on the GST portal.','GST Council','https://gstcouncil.gov.in/'],
- ['GDP, fiscal deficit and the Union Budget','gdp growth economy fiscal deficit budget government borrowing','GDP is the value of all goods and services produced in a period; growth is its yearly change, published by MoSPI. The fiscal deficit is how much the government spends beyond its income, covered by borrowing. The Union Budget, usually presented on 1 February, sets taxes and spending for the next year.','Union Budget','https://www.indiabudget.gov.in/'],
- ['Interest rates and bond prices','bond yield price interest rate gsec debt fund duration','When interest rates rise, existing bond prices fall (and the other way round), because new bonds pay more. Debt funds holding long-duration bonds move more with rates. Individuals can buy government securities directly through RBI Retail Direct.','RBI Retail Direct','https://rbiretaildirect.org.in/'],
- ['Insurance basics','insurance term life health irdai cover premium endowment','Term insurance gives a large life cover for a low premium and has no maturity payout; mixing insurance with investment (endowment, ULIP) usually gives lower cover and returns. Health insurance pays hospital bills; check room-rent limits and waiting periods. Insurers are regulated by IRDAI.','IRDAI','https://irdai.gov.in/'],
- ['Diversification and risk','diversification asset allocation risk return equity debt gold portfolio','Higher possible returns come with higher risk. Spreading money across asset types (equity, debt, gold, cash) and within them reduces the damage when one falls. Asset allocation should match how soon you need the money: money needed within 3 years is usually kept out of equity.','SEBI investor education','https://investor.sebi.gov.in/'],
- ['Who can give investment advice','investment advice adviser ria sebi registered stock tip finfluencer','In India, personalised investment advice for a fee must come from a SEBI-registered investment adviser (RIA); research analysts must also be registered. You can check registration on SEBI\'s website. Be careful with stock tips on social media and guaranteed-return offers.','SEBI','https://www.sebi.gov.in/'],
- ['Your data rights (DPDP Act)','privacy data protection dpdp consent delete personal data','The Digital Personal Data Protection Act, 2023 and its 2025 Rules give you the right to know how your personal data is used, to correct or erase it, and to withdraw consent. Apps must ask clear consent and protect your data. Never share bank passwords, OTPs or UPI PINs with any app.','MeitY','https://www.meity.gov.in/'],
- ['Opportunity cost and time value of money','opportunity cost time value money present future value','A rupee today is worth more than a rupee later because it can earn a return and prices rise. Opportunity cost is what you give up by choosing one use of money over another, such as paying 36% card interest instead of earning 7% in an FD.','RBI financial education','https://www.rbi.org.in/financialeducation/']
-].map(([title, kw, text, src, url], i) => ({id: i, title, kw, text, src, url}));
+const KB_WRITTEN = MONEYTRAIL_KB.version;
+const KB = MONEYTRAIL_KB.documents;
 const KB_STOP = new Set('a an the is are was of to in on for and or by with at from as it its this that be do does how what why when which who my i me you your can will about tell explain kya hai ka ki ke mein'.split(' '));
 const kbTok = s => (s.toLowerCase().match(/[a-z0-9.]+/g) || []).map(w => w.replace(/\.$/, '')).map(w => w.length > 3 && /[^s]s$/.test(w) ? w.slice(0, -1) : w).filter(w => w && !KB_STOP.has(w));
 let KBI = null;
@@ -1053,6 +1191,7 @@ function monthly(fy) {
 /* ===== official links and guides (used by agent 4 and the Income and tax page) ===== */
 const LINKS = {
   portal: {label:'Income-tax e-filing portal', url:'https://www.incometax.gov.in/iec/foportal/'},
+  aisGuide: {label:'Official AIS guide', url:'https://www.incometax.gov.in/iec/foportal/help/all-topics/e-filing-services/ais-annual-information-statement'},
   login: {label:'Log in to the e-filing portal', url:'https://eportal.incometax.gov.in/iec/foservices/#/login'},
   epay: {label:'e-Pay Tax (pay advance or self-assessment tax)', url:'https://eportal.incometax.gov.in/iec/foservices/#/e-pay-tax-prelogin/user-details'},
   form124: {label:'Form 124 FAQ (Income Tax Department)', url:'https://www.incometaxindia.gov.in/documents/d/guest/form-124-faqs'},
@@ -1113,10 +1252,15 @@ function search({query = '', category = null, date_from = null, date_to = null} 
 }
 function ruleQuery(q) {  // used when the AI is not available
   const f = {query:'', category:null, date_from:null, date_to:null}, stop = new Set('what did i pay paid the in on for to my how much show me spend spent a an of find when last all payments payment kitna kya mera hai'.split(' '));
+  // Honour an explicit calendar year instead of accidentally searching every year.
+  const year = q.match(/\b(19|20)\d{2}\b/);
+  if (year) { f.date_from = `${year[0]}-01-01`; f.date_to = `${year[0]}-12-31`; }
+  // a month name means its latest occurrence up to today, or up to the newest record when the data runs ahead of today (the fictional demo year)
+  const ref = S.txns.reduce((m, t) => t.date > m ? t.date : m, today());
   for (let w of q.toLowerCase().split(/\s+/)) {
     w = w.replace(/[?.,!"']/g, ''); if (!w) continue;
     const mi = MONTHS.findIndex(m => m === w || m.slice(0,3) === w);
-    if (mi >= 0) { const m = mi+1, ty = +today().slice(0,4), y = m <= +today().slice(5,7) ? ty : ty - 1;
+    if (mi >= 0) { const m = mi+1, ty = +ref.slice(0,4), y = m <= +ref.slice(5,7) ? ty : ty - 1;
       f.date_from = `${y}-${String(m).padStart(2,'0')}-01`; f.date_to = fromDay(dayN(m === 12 ? `${y+1}-01-01` : `${y}-${String(m+1).padStart(2,'0')}-01`) - 1); }
     else if (CATS.some(c => c.toLowerCase() === w)) f.category = CATS.find(c => c.toLowerCase() === w);
     else if (!stop.has(w) && !/^\d+$/.test(w)) f.query += (f.query ? ' ' : '') + (w.endsWith('s') && w.length > 4 ? w.slice(0,-1) : w);
@@ -1342,6 +1486,8 @@ function offlineFiling() {
 }
 function offlineAnswer(q) {
   const l = q.toLowerCase(), g = Object.entries({form124:/124|12bb|hra proof/, form121:/121|15g|15h/, advance:/advance/, ais:/\bais\b/, everify:/verify/, itr:/itr|file|return|filing/}).find(([, re]) => re.test(l));
+  // warn only when a secret is being shared or a login is asked for, so 'how do I link PAN with Aadhaar?' still gets an answer
+  if (/\b(?:otp|one[- ]time password|password|upi pin|cvv|pan|aadhaar)\b/i.test(q) && /\d{4,}|\b[a-z]{5}\d{4}[a-z]\b|\blog ?in\b|\bcheck (?:my )?balance\b|\b(?:otp|password|pin|cvv|pan|aadhaar)(?: number)? is\b/i.test(q)) return 'Never share an OTP, password, UPI PIN, CVV, PAN or Aadhaar here. MoneyTrail cannot log in to your bank or check a live balance. Open your bank app directly, and contact your bank if you shared a code.';
   if (/which (itr|form|return)|itr-?[12]\b|how (do|can|to) i file|file my (itr|return|tax)/.test(l)) return offlineFiling();
   if (g) { const G = GUIDES[g[0]]; const R = records(fyOf(today())); return `**${G.title}**\n` + G.steps.map(s => '- ' + s).join('\n') + '\n' + [G.link, ...(G.extra || [])].filter(Boolean).map(k => LINKS[k].url).join('\n')
       + (g[0] === 'form124' && R.status === 'estimate' ? `\n\n${R.demo ? DEMO_LABEL : 'Estimate'}: new regime about ₹${inr(R.nw.total)}, old regime about ₹${inr(R.od.total)} (HRA and EPF not counted). Ask your payroll team which claims they can consider.` : ''); }
@@ -1354,6 +1500,7 @@ function offlineAnswer(q) {
   }
   if (/bill|subscri/.test(l)) return 'Your repeating payments:\n' + recurring().map(r => `- ${r.payee}: ₹${inr(r.amount)}, next around ${r.next}`).join('\n');
   const lib = kbSearch(q, 1)[0], f = ruleQuery(q), r = search(f);
+  if (/\b(?:19|20)\d{2}\b/.test(q) && /\b(i|my|me|spend|spent|pay|paid|payment|transaction)\b/.test(l) && !r.length) return "I couldn't find matching payments in that year. Try a different year or payee name.";
   // a question about the user's own payments ("how much did I spend on Swiggy") answers from their records, not the library
   if (lib && !(r.length && /\b(i|my|me|spend|spent|pay|paid)\b/.test(l)) && /^(what|how|why|explain|define|meaning|is it|should)|kya|matlab|samjha/.test(l)) { pendingSources.push({url: lib.url, title: 'MoneyTrail library: ' + lib.title, lib: true}); return `**${lib.title}**\n${lib.text}`; }
   if (!r.length) return lib ? `**${lib.title}**\n${lib.text}` + (pendingSources.push({url: lib.url, title: 'MoneyTrail library: ' + lib.title, lib: true}), '') : "I couldn't find matching payments. Try a payee name as it appears on your statement, like \"swiggy\" or \"rent\".";
@@ -1382,7 +1529,7 @@ function route() {
   let v = location.hash.slice(1);
   if (!mode) v = 'signin';
   else if (!VIEWS.includes(v) || v === 'signin') v = S.txns.length ? 'start' : 'connect';
-  $('side').hidden = !mode; $('signout').hidden = !mode; $('signout').textContent = mode === 'account' ? 'Sign out' : 'Close workspace'; $('app').classList.toggle('signed-out', !mode);
+  $('side').hidden = !mode; $('signout').hidden = !mode; $('planBtn').hidden = !mode; planLabels(); $('signout').innerHTML = mode === 'account' ? 'Sign out' : 'Close<span class="pl">&nbsp;workspace</span>'; $('signout').setAttribute('aria-label', mode === 'account' ? 'Sign out' : 'Close workspace'); $('app').classList.toggle('signed-out', !mode);
   const show = () => {
     VIEWS.forEach(x => $('v-' + x).hidden = x !== v);
     document.documentElement.dataset.theme = 'dark';
@@ -1491,13 +1638,22 @@ function render(v) {
   $('bellN').hidden = !N.length; $('bellN').textContent = N.length;
   $('noteList').innerHTML = N.length ? N.map(noteItem).join('') : '<li class="mute">Nothing needs you right now.</li>';
   $('who').innerHTML = mode === 'demo' ? 'Demo account<span class="demo-tag">DEMO</span>' : mode ? esc(userName ? 'Signed in as ' + userName : (db ? 'Signed in' : 'Saved in this browser')) : '';
-  if (v === 'signin') { $('goAccount').textContent = userName ? `Continue as ${userName}` : supabaseClient ? 'Continue to my workspace' : 'Open my workspace'; $('signNote').textContent = supabaseClient ? 'Sign in with Google to save your private workspace across devices, or try the demo.' : 'Google sign-in is being connected. The demo remains available.'; return; }
+    $('simBar').hidden = !simState; document.body.classList.toggle('simulation', !!simState);
+    if (simState) { const c = simState.cursor, i = simStop(c), st = SIM_STORY[i], d = Math.max(0, dayN(c) - dayN('2026-04-01'));
+      $('simDate').textContent = fmtD(c); $('simPeriod').textContent = simulationPeriod(c); $('simWhen').textContent = `· ${simState.view === 'day' ? 'daily' : simState.view === 'week' ? 'weekly' : 'monthly'} view`;
+      $('simCount').textContent = `Step ${i + 1} of ${SIM_STORY.length}`; if (!simTimer) $('simPlay').textContent = simDone() ? '↺ Replay' : '▶ Play tour'; $('simProg').style.width = Math.round(d / 364 * 100) + '%';
+      const fresh = simState.prev ? S.txns.filter(t => t.date > simState.prev) : [], sum = f => inr(Math.round(fresh.filter(f).reduce((a, t) => a + Math.abs(t.amount), 0)));
+      $('simStep').innerHTML = st && st[0] === c ? `<b>${esc(st[2])}.</b> ${esc(st[3])}`
+        : `<b>Week ${Math.min(52, Math.ceil((d + 1) / 7))} · ${fresh.length} new transaction${fresh.length === 1 ? '' : 's'} recorded.</b> ₹${sum(t => t.amount > 0)} came in (credit) and ₹${sum(t => t.amount < 0)} went out (debit). The Intake agent reads each line and the Categorise agent tags it.`; }
+    if (v === 'signin') { $('signNote').textContent = supabaseClient ? 'Sign in with Google to save your private workspace across devices, or try the demo.' : 'Google sign-in is being connected. The demo remains available.'; return; }
   const learnedN = Object.values(S.learned).filter(x => x.by === 'you').length, aiN = S.txns.filter(t => t.by === 'ai').length;
 
   if (v === 'connect') {
+    $('simSetup').hidden = !simState;
     $('hiTitle').textContent = mode === 'demo' ? 'Connect your accounts (demo)' : userName ? `Welcome, ${userName.split(' ')[0]}. Connect your accounts` : 'Connect your accounts';
     $('hiText').textContent = (mode === 'demo' ? 'This demo uses made-up data, so you can try linking, uploading and undoing safely. ' : db ? 'Your data is saved privately to your account. ' : 'Your data stays in this browser on this device. ') + 'Choose what you want to bring in. You can change this later.';
     $('setupSteps').innerHTML = [[S.txns.length, 'Bring in transactions'], [S.ais.length, 'Add tax information (optional)'], [0, 'Review your overview']].map(([d, l], i) => `<li class="${d ? 'done' : ''}"><i>${d ? '✓' : i + 1}</i>${l}</li>`).join('');
+    $('reset').textContent = simState ? 'Reset demo to full year' : 'Delete all my data';
     $('toHome').hidden = !S.txns.length;
     if (!$('stmtBank').options.length) $('stmtBank').innerHTML = BANKS.map(b => `<option>${esc(b)}</option>`).join('');
     if (pickedBank) $('stmtBank').value = pickedBank;
@@ -1505,10 +1661,10 @@ function render(v) {
     if (LI?.items?.length) $('receipt').innerHTML = `<p class="small mute" style="margin:0">Imported ${fmtD(LI.when)}</p>` + LI.items.map(x => x.error
       ? `<div class="receipt"><b>${esc(x.file)}</b><div class="small">Import issue — this file couldn't be read. ${esc(x.error)} Nothing from it was saved.</div></div>`
       : `<div class="receipt"><b>${esc(x.file)}</b> <span class="small mute">· ${esc(x.account)}</span><div class="small">${x.added} new · ${x.dup} already saved${x.from ? ` · covers ${fmtD(x.from)} to ${fmtD(x.to)}` : ''}</div>${x.bad ? `<div class="small" style="color:var(--warn)">Import issue — we couldn't read ${x.bad} entr${x.bad > 1 ? 'ies' : 'y'} in this file. The other transactions were saved. <a href="#money">See which ones and how to fix them</a></div>` : ''}</div>`).join('');
-    $('banks').innerHTML = BANKS.map(b => `<button type="button" aria-pressed="${pickedBank === b}" data-bank="${esc(b)}"><b>${esc(b)}</b><small>${S.links?.[b] ? 'Linked automatically' : S.banks.includes(b) ? 'Statement added' : 'Link'}</small></button>`).join('');
+    $('banks').innerHTML = BANKS.map(b => `<button type="button" aria-pressed="${pickedBank === b}" data-bank="${esc(b)}"><b>${esc(b)}</b><small>${S.links?.[b]?.demo ? 'Simulated connection' : S.links?.[b] ? 'Linked automatically' : S.banks.includes(b) ? 'Statement added' : 'Link'}</small></button>`).join('');
     $('aaBox').innerHTML = pickedBank ? aaCard(pickedBank) : '';
     $('acctList').innerHTML = S.banks.length ? '<ul>' + S.banks.map(b => { const tx = S.txns.filter(t => t.account === b), L = S.links?.[b];
-      return `<li><b>${esc(b)}</b>: ${tx.length} transactions, ${tx.filter(isUpi).length} of them UPI · ${L ? `linked via Account Aggregator${L.demo ? ' (demo data)' : ''}, last synced ${esc(L.synced)}` : 'from uploaded statements'}</li>`; }).join('') + (S.ais.length ? `<li><b>AIS</b>: ${S.ais.length} entries</li>` : '') + '</ul>' : '<p class="mute">No accounts yet.</p>';
+      return `<li><b>${esc(b)}</b>: ${tx.length} transactions, ${tx.filter(isUpi).length} of them UPI · ${L ? `${L.demo ? 'simulated sample connection (fictional data)' : 'linked via Account Aggregator'}, last synced ${esc(L.synced)}` : 'from uploaded statements'}</li>`; }).join('') + (S.ais.length ? `<li><b>AIS</b>: ${S.ais.length} entries</li>` : '') + '</ul>' : '<p class="mute">No accounts yet.</p>';
   }
   if (v === 'agents') {
     const by = k => S.txns.filter(t => t.by === k).length, H = taxHeadline(R), open = R.mism.filter(m => !m.res).length, next = R.dl.find(d => d.d && d.d >= today());
@@ -1536,18 +1692,20 @@ function render(v) {
         '<a class="btn pri" href="#assistant">Ask the assistant</a> <button data-run="4">Show alerts</button>')].join('');
   }
   if (v === 'home') {
+    $('simHomeGuide').hidden = !simState;
     const H = taxHeadline(R); budgetPopup();
     const inc = Object.values(R.income).reduce((s,x) => s + x.total, 0), out = Object.values(R.spend).reduce((s,x) => s + x.total, 0);
     const last = S.txns.reduce((m, t) => t.date > m ? t.date : m, ''), hr = new Date().getHours();
     $('homeCrumb').textContent = `Overview · Tax year ${fy}`;
-    $('homeFresh').textContent = last ? `Data up to ${fmtD(last)}` : 'No data yet';
+    $('homeFresh').textContent = last ? `${simState ? 'Simulated data up to' : 'Data up to'} ${fmtD(last)}` : 'No data yet';
     $('homeHi').textContent = (hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening') + (userName ? ', ' + userName.split(' ')[0] : '');
-    $('homeSub').textContent = S.txns.length ? 'A simple view of what came in, went out, and needs your attention.' : 'Add a bank statement on the Accounts page to begin.';
+    $('homeSub').textContent = simState ? `Fictional sample transactions revealed through ${fmtD(simState.cursor)}. The totals below build as you advance the demo.` : S.txns.length ? 'A simple view of what came in, went out, and needs your attention.' : 'Add a bank statement on the Accounts page to begin.';
+    if (simState) { $('simHomeTitle').textContent = simState.cursor <= '2026-04-07' ? 'Your first week, one day at a time' : 'Watch money in and out build over time'; $('simHomeText').textContent = `The chart covers ${fmtD(simState.cursor)}. Each step reveals transactions only through that date. The totals are cumulative sample figures, not a live bank feed.`; }
     $('kpi').innerHTML = [['Money in', inc, R.demo ? 'This tax year · demo data' : 'This tax year'], ['Spent', out, `${S.txns.filter(t => t.amount < 0).length} payments`], ['Saved', inc - out, 'Money in minus spending']]
       .map(([l,x,s]) => `<div><span class="small mute">${l}</span><b>₹${inr(x)}</b><span class="small mute">${s}</span></div>`).join('');
-    const mm = monthly(fy), top = Math.max(1, ...mm.map(([,x]) => Math.max(x.in, x.out)));
-    $('chartLbl').textContent = mm.length ? `${mon(mm[0][0])} – ${mon(mm[mm.length-1][0])}` : '';
-    $('months').innerHTML = mm.length ? `<div class="vchart">${mm.map(([m,x]) => `<div class="col" role="img" aria-label="${mon(m)}: in ₹${inr(x.in)}, out ₹${inr(x.out)}" title="${mon(m)}: in ₹${inr(x.in)} · out ₹${inr(x.out)}"><div class="bars"><i style="height:${x.in/top*100}%"></i><i class="out" style="height:${x.out/top*100}%"></i></div></div>`).join('')}</div><div class="vlabels">${mm.map(([m]) => `<span>${mon(m)}</span>`).join('')}</div>` : '<p class="mute">No data yet.</p>';
+    const chart = simulationChart(fy), mm = chart.rows, top = Math.max(1, ...mm.map(x => Math.max(x.in, x.out)));
+    $('chartLbl').textContent = simState ? chart.label : (mm.length ? `${mm[0].label} – ${mm[mm.length-1].label}` : '');
+    $('months').innerHTML = mm.length ? `<div class="vchart">${mm.map(x => `<div class="col" role="img" aria-label="${x.label}: in ₹${inr(x.in)}, out ₹${inr(x.out)}" title="${x.label}: in ₹${inr(x.in)} · out ₹${inr(x.out)}"><div class="bars"><i style="height:${x.in/top*100}%"></i><i class="out" style="height:${x.out/top*100}%"></i></div></div>`).join('')}</div><div class="vlabels">${mm.map(x => `<span>${x.label}</span>`).join('')}</div>` : '<p class="mute">No data yet.</p>';
     const openM = R.mism.filter(m => m.k !== 'salary' && !m.res).length;
     $('homeTax').innerHTML = '<h3>Tax estimate</h3>' + (!S.txns.length && !S.ais.length ? '<p class="small mute">Shown once you add a statement and your AIS or Form 16 figures.</p>'
       : R.status === 'needs_review' ? `<p class="big">Needs review</p><p class="small mute">${esc(R.needs[0])}</p><a class="link" href="#tax">Open Income &amp; tax →</a>`
@@ -1557,6 +1715,17 @@ function render(v) {
     $('homeNotes').innerHTML = (att.length ? att.map(noteItem).join('') : '<li class="mute small">Nothing needs you right now.</li>') + (N.length > att.length ? `<li><button class="link" data-open="1">See all ${N.length} alerts</button></li>` : '');
   }
   if (v === 'money') {
+    $('simMoneyGuide').hidden = !simState;
+    if (simState) {
+      budgetPopup();
+      const newRows = simState.prev ? S.txns.filter(t => t.date > simState.prev && t.date <= simState.cursor).sort((a,b)=>a.date.localeCompare(b.date)) : S.txns;
+      $('simMoneyTitle').textContent = simState.cursor <= '2026-04-07' ? 'Day by day: transactions arrive and get categorized' : 'The transaction list follows the selected date';
+      $('simMoneyText').textContent = `${newRows.length} transaction${newRows.length===1?'':'s'} appeared in this tour step. The timeline buttons can advance a day, week or month; this chart and the overview update to match.`;
+      $('simMoneyChanges').innerHTML = newRows.length ? `<b>Just revealed:</b> ${newRows.slice(0,5).map(t=>`${fmtD(t.date)} · ${esc(t.desc)} · ${t.amount<0?'−':'+'}₹${inr(Math.abs(t.amount))}`).join('<br>')}${newRows.length>5?`<br>and ${newRows.length-5} more`:''}` : '<span class="mute">No transaction landed on this date. Advance again to see the next activity.</span>';
+      const mc=simulationChart(fy), mt=Math.max(1,...mc.rows.map(x=>Math.max(x.in,x.out)));
+      $('simMoneyChartLabel').textContent=mc.label;
+      $('simMoneyChart').innerHTML=mc.rows.length?`<div class="vchart">${mc.rows.map(x=>`<div class="col" role="img" aria-label="${x.label}: in ₹${inr(x.in)}, out ₹${inr(x.out)}" title="${x.label}: in ₹${inr(x.in)} · out ₹${inr(x.out)}"><div class="bars"><i style="height:${x.in/mt*100}%"></i><i class="out" style="height:${x.out/mt*100}%"></i></div></div>`).join('')}</div><div class="vlabels">${mc.rows.map(x=>`<span>${x.label}</span>`).join('')}</div>`:'<p class="mute">No transactions yet.</p>';
+    }
     if ($('catF').options.length === 1) $('catF').innerHTML += CATS.map(c => `<option>${c}</option>`).join('');
     const fq = $('filter').value.toLowerCase(), cf = $('catF').value;
     const rows = S.txns.filter(t => (!cf || t.cat === cf) && (!fq || `${t.desc} ${t.cat} ${t.date} ${MONTHS[+t.date.slice(5,7)-1]} ${t.account}`.toLowerCase().includes(fq))).sort((a,b) => a.date < b.date ? 1 : -1);
@@ -1564,17 +1733,20 @@ function render(v) {
     $('txNote').textContent = `Showing ${Math.min(rows.length, txLimit)} of ${S.txns.length} transactions` + (sugN ? ` · ${sugN} categor${sugN > 1 ? 'ies' : 'y'} to check or confirm` : '');
     $('txMore').hidden = rows.length <= txLimit;
     $('txBody').innerHTML = rows.slice(0, txLimit).map(t => { const dd = `${+t.date.slice(8)} ${mon3(t.date)}`;
-      return `<div class="tx" role="listitem"><span class="d">${dd}</span><div class="desc">${esc(t.desc)}<div class="tag">${esc(t.account)}${t.tag ? ' · tax: ' + esc(t.tag.split(':')[1].replace(/_/g,' ')) : ''} · ${esc(t.why || (t.by === 'rule' ? 'Matched a merchant rule' : t.by === 'you' ? 'Your choice for this payee' : 'Suggested'))}</div></div>`
-        + `<div class="cat" data-date="${dd} ·"><select data-id="${t.id}" aria-label="Category">${CATS.map(c => `<option${c === t.cat ? ' selected' : ''}>${c}</option>`).join('')}</select>${t.by === 'ai' ? `<span class="pill warn">Suggested</span><button type="button" data-confirm="${t.id}">Confirm</button>` : t.by === 'check' ? '<span class="pill chk">Check</span>' : t.by === 'you' ? '<span class="pill ok">Confirmed</span>' : ''}</div>`
+      const fresh = simState?.prev && t.date > simState.prev && t.date <= simState.cursor;
+      return `<div class="tx${fresh ? ' fresh' : ''}" role="listitem"><span class="d">${dd}</span><div class="desc">${esc(t.desc)}<div class="tag">${esc(t.account)}${t.tag ? ' · tax: ' + esc(t.tag.split(':')[1].replace(/_/g,' ')) : ''} · ${esc(t.why || (t.by === 'rule' ? 'Matched a merchant rule' : t.by === 'you' ? 'Your choice for this payee' : 'Suggested'))}</div></div>`
+        + `<div class="cat" data-date="${dd} ·"><select data-id="${t.id}" aria-label="Category">${CATS.map(c => `<option${c === t.cat ? ' selected' : ''}>${c}</option>`).join('')}</select>${t.by === 'ai' ? `<span class="pill warn">Suggested</span><button type="button" data-confirm="${t.id}">Confirm</button>` : t.by === 'check' ? '<span class="pill chk">Check</span>' : t.by === 'you' ? '<span class="pill ok">Confirmed</span>' : ''}${fresh ? '<span class="pill ok">New</span>' : ''}</div>`
         + `<span class="amt ${t.amount > 0 ? 'pos' : ''}">${t.amount > 0 ? '+' : '−'}₹${inr(Math.abs(t.amount), 2)}</span></div>`; }).join('') || '<p class="mute" style="padding:12px 4px">No transactions match.</p>';
     const rec = recurring();
     $('recur').innerHTML = rec.length ? '<ul class="note">' + rec.map(r => `<li><b>${esc(r.payee)}</b> · ₹${inr(r.amount)} every ${Math.round(r.every)} days<div class="tag">${esc(r.cat)} · next around ${r.next}</div></li>`).join('') + '</ul>' : '<p class="mute">Needs three months of statements.</p>';
     const sp = Object.entries(R.spend).sort((a,b) => b[1].total - a[1].total), top = sp[0]?.[1].total || 1;
     $('spend').innerHTML = sp.map(([k,x]) => `<div style="display:grid;grid-template-columns:7.5em minmax(0,1fr) 6em;gap:8px;align-items:center;margin:6px 0;font-size:14px"><span>${esc(k)}</span><i style="display:block;height:9px;border-radius:2px;background:var(--acc);width:${Math.max(1, x.total/top*100)}%"></i><span class="n">₹${inr(x.total)}</span></div>`).join('') || '<p class="mute">Nothing yet.</p>';
     const bs = budgetStatus(), BB = S.budgets || {}, spendCats = CATS.filter(c => !['Salary','Income','Transfers','Card payment','Refund','Interest','Dividend'].includes(c));
+    const previousMonth = bs.month && bs.month > '2026-04' ? new Date(Date.UTC(+bs.month.slice(0,4), +bs.month.slice(5,7)-2, 1)).toISOString().slice(0,7) : null;
     $('budgets').innerHTML = `<p class="small">${bs.month ? `Checked for <b>${esc(bs.label)}</b>, the latest month in your statements.` : 'Add a statement to start.'}</p>`
-      + bs.list.map(b => `<div style="margin:8px 0"><div class="row" style="justify-content:space-between"><b>${esc(b.cat)}</b><span style="${b.pct >= 100 ? 'color:#c0392b;font-weight:700' : ''}">₹${inr(b.spent)} of ₹${inr(b.limit)}${b.pct >= 100 ? ` · over by ₹${inr(b.spent - b.limit)}` : ` · ${b.pct}%`}</span></div><div style="height:9px;border-radius:4px;background:var(--soft)" role="progressbar" aria-label="${esc(b.cat)} limit used" aria-valuenow="${Math.min(b.pct, 100)}" aria-valuemin="0" aria-valuemax="100"><i style="display:block;height:9px;border-radius:4px;width:${Math.min(b.pct, 100)}%;background:${b.pct >= 100 ? '#c0392b' : b.pct >= 80 ? '#d97706' : '#15803d'}"></i></div></div>`).join('')
-      + `<div class="row" style="margin-top:10px"><select id="budCat" aria-label="Category">${spendCats.map(c => `<option${c === 'Food' ? ' selected' : ''}>${c}</option>`).join('')}</select><input id="budAmt" type="number" min="0" step="100" inputmode="numeric" placeholder="Limit ₹ a month" aria-label="Monthly limit in rupees" style="max-width:170px"><button type="button" id="budSet">Set limit</button></div>`
+      + bs.list.map(b => { const prior = previousMonth ? -S.txns.filter(t => t.cat === b.cat && t.amount < 0 && t.date.startsWith(previousMonth)).reduce((s,t)=>s+t.amount,0) : 0; const priorLabel = previousMonth ? MONTHS[+previousMonth.slice(5,7)-1][0].toUpperCase()+MONTHS[+previousMonth.slice(5,7)-1].slice(1) : ''; return `<div style="margin:8px 0"><div class="row" style="justify-content:space-between"><b>${esc(b.cat)}</b><span style="${b.pct >= 100 ? 'color:#c0392b;font-weight:700' : ''}">₹${inr(b.spent)} of ₹${inr(b.limit)}${b.pct >= 100 ? ` · over by ₹${inr(b.spent - b.limit)}` : ` · ${b.pct}%`}</span></div><div style="height:9px;border-radius:4px;background:var(--soft)" role="progressbar" aria-label="${esc(b.cat)} limit used" aria-valuenow="${Math.min(b.pct, 100)}" aria-valuemin="0" aria-valuemax="100"><i style="display:block;height:9px;border-radius:4px;width:${Math.min(b.pct, 100)}%;background:${b.pct >= 100 ? '#c0392b' : b.pct >= 80 ? '#d97706' : '#15803d'}"></i></div>${simState && previousMonth ? `<div class="small mute">${priorLabel} total: ₹${inr(prior)} of ₹${inr(b.limit)}${prior > b.limit ? ` · exceeded by ₹${inr(prior-b.limit)}` : ''}. This month started a fresh limit.</div>` : ''}</div>`; }).join('')
+      + (simState ? `<p class="small mute" style="margin-top:10px"><b>Limit walkthrough:</b> <b>Shopping</b> has a <b>₹5,000</b> monthly limit in this demo. The limit resets when the next month begins; an alert appears if it goes over.</p>` : '')
+      + `<div class="row" style="margin-top:10px"><select id="budCat" aria-label="Category">${spendCats.map(c => `<option${c === (simState && !BB.Shopping ? 'Shopping' : 'Food') ? ' selected' : ''}>${c}</option>`).join('')}</select><input id="budAmt" type="number" min="0" step="100" inputmode="numeric" value="${simState && !BB.Shopping ? '5000' : ''}" placeholder="Limit ₹ a month" aria-label="Monthly limit in rupees" style="max-width:170px"><button type="button" id="budSet">Set limit</button></div>`
       + (Object.keys(BB).length ? `<p class="small mute">Set a limit to 0 to remove it.</p>` : '');
     $('unclearBox').hidden = !S.unclear.length;
     const byFile = {}; S.unclear.forEach(u => (byFile[u.file] ||= []).push(u));
@@ -1582,11 +1754,21 @@ function render(v) {
   }
   if (v === 'tax') {
     const T = R.nw;
+    $('simTaxGuide').hidden = !simState;
+    if (simState) {
+      const lower=R.nw.total<=R.od.total?'new':'old', diff=Math.abs(R.nw.total-R.od.total);
+      const evidence=`Possible old-regime amounts detected in this fictional sample: 80C ₹${inr(R.d80c)} and 80D ₹${inr(R.d80d)}. These are transaction hints, not confirmed claims; HRA and EPF need salary details and proof.`;
+      const flow = S.txns.filter(t => t.cat !== 'Card payment' && t.cat !== 'Transfers'), cr = flow.filter(t => t.amount > 0).reduce((a, t) => a + t.amount, 0), dr = flow.filter(t => t.amount < 0).reduce((a, t) => a - t.amount, 0);
+      if (R.status === 'estimate') $('simTaxText').innerHTML = `<b>Money in (credits):</b> ₹${inr(Math.round(cr))} · <b>Money out (debits):</b> ₹${inr(Math.round(dr))} · <b>Left over:</b> ₹${inr(Math.round(cr - dr))}<br>`
+        + `<b>Tax:</b> new regime ₹${inr(R.nw.total)}, old regime ₹${inr(R.od.total)}. Choosing the <b>${lower} regime saves about ₹${inr(diff)}</b>. TDS already cut from salary: ₹${inr(R.tds)}, so the result is <b>${esc(taxHeadline(R).short)}</b>.<br>`
+        + `<b>Possible deductions spotted:</b> 80C ₹${inr(R.d80c)} (LIC, PPF) and 80D ₹${inr(R.d80d)} (health insurance). They count only in the old regime and need proof.<br><span class="small mute">Fictional data. An estimate, not advice and not a filed return.</span>`;
+      else $('simTaxText').textContent=R.status==='estimate'?`Estimated total tax under the new regime is ₹${inr(R.nw.total)} with TDS of ₹${inr(R.tds)}. The ${lower} regime is currently lower by about ₹${inr(diff)} on these inputs. ${evidence} Check every calculation and source below; this is a demonstration estimate, not a filed return.`:`The calculation needs review: ${R.needs.join(' ')} ${evidence}`;
+    }
     $('fyLbl').textContent = 'tax year ' + fy;
     const H = taxHeadline(R), est = R.status === 'estimate', rng = est && R.nwHigh.total !== T.total;
-    $('taxDemo').innerHTML = R.demo ? `<span class="pill warn">${DEMO_LABEL}</span>` : '';
+    $('taxDemo').innerHTML = R.demo ? `<span class="pill warn">${DEMO_LABEL}</span>${simState ? ` <a class="small" href="${LINKS.aisGuide.url}" target="_blank" rel="noopener">Official AIS guide</a>` : ''}` : '';
     $('taxHead').innerHTML = '<p class="eyebrow">Estimated tax balance</p>' + (est
-      ? `<p class="big">${esc(H.short)}</p><p class="small mute">${rng ? 'The range reflects an AIS income difference under review. ' : ''}${R.demo ? 'Made-up sample data, not your tax. ' : ''}An estimate until Form 16, AIS/TIS and tax credits are checked.</p><p class="small">${esc(R.advNote)}</p>`
+      ? `<p class="big">${esc(H.short)}</p><p class="small mute">${rng ? 'The range reflects an AIS income difference under review. ' : ''}${simState ? simState.cursor === '2027-03-31' ? 'Estimate — review against your actual Form 16 and AIS. ' : `Annualized projection from simulated data visible through ${fmtD(simState.cursor)}; this is not a final year estimate. ` : R.demo ? 'Made-up sample data, not your tax. ' : ''}An estimate until Form 16, AIS/TIS and tax credits are checked.</p><p class="small">${esc(R.advNote)}</p>`
       : `<p class="big">Calculation needs review</p><p class="small mute">${esc(R.needs[0] || '')} No balance is shown until this is fixed.</p>`);
     $('taxKpi').innerHTML = est ? `<div class="row" style="gap:24px;margin-top:12px;padding-top:12px;border-top:1px solid var(--rule)">${[['Income counted', R.salary + R.otherLow], ['Taxable income', T.taxable], ['Total tax', T.total], ['Tax withheld (TDS)', R.tds]].map(([l,x]) => `<div><span class="small mute">${l}</span><br><b>₹${inr(x)}</b></div>`).join('')}</div>` : '';
     $('taxInputs').innerHTML = R.inputs.map(i => `<tr><td>${esc(i.k)}</td><td class="n">${inr(i.v)}${i.v2 != null ? `<br><span class="small mute">or ${inr(i.v2)}</span>` : ''}</td><td class="small">${esc(i.src)}</td></tr>`).join('') || '<tr><td colspan="3" class="mute">No inputs yet. Upload your AIS and a bank statement.</td></tr>';
@@ -1706,7 +1888,7 @@ $('fAis').onchange = async e => {
   e.target.value = ''; save(); route();
 };
 $('sample').onclick = async () => { snapshot(); const a = importStatement(SAMPLE_STMT, 'hdfc_savings_sample.csv', 'HDFC Bank'); importAis(SAMPLE_AIS, 'ais_sample.csv'); await afterImport([`Sample data loaded (made up): ${a.added} transactions`]); };
-$('reset').onclick = () => { snapshot(); S = EMPTY(); save(); toast('All your data was deleted. Press Undo if that was a mistake.'); route(); };
+$('reset').onclick = () => { if (simState) { exitSimulation(); return; } snapshot(); S = EMPTY(); save(); toast('All your data was deleted. Press Undo if that was a mistake.'); route(); };
 document.addEventListener('click', e => { if (!e.target.closest('[data-undo]')) return; const s = undoStack.pop(); if (s) { S = JSON.parse(s); save(); toast('Undone.'); route(); } undoState(); });
 $('txBody').addEventListener('change', e => { const id = +e.target.dataset.id; if (!id) return; snapshot(); const t = S.txns.find(x => x.id === id); const n = learn(t, e.target.value); save(); render('money'); toast(`Learned: "${merchantKey(t.desc)}" is ${e.target.value}. Updated ${n} payment${n > 1 ? 's' : ''}, and future ones too.`); });
 $('txBody').addEventListener('click', e => { const b = e.target.closest('[data-confirm]'); if (!b) return; const t = S.txns.find(x => x.id === +b.dataset.confirm); if (!t) return;
@@ -1773,7 +1955,7 @@ document.addEventListener('click', e => { if (e.target.id !== 'budSet') return;
 let budgetWarned = '';
 // Pop-up when a limit is crossed: once per change, so it does not repeat on every screen.
 function budgetPopup(force) {
-  const bs = budgetStatus(), over = bs.list.filter(b => b.pct >= 100), key = over.map(b => b.cat + b.spent).join('|');
+  const bs = budgetStatus(), over = bs.list.filter(b => b.pct >= 100), key = bs.label + '|' + over.map(b => b.cat + b.spent).join('|');
   if (over.length && (force || key !== budgetWarned)) toast(`Over your limit in ${bs.label}: ` + over.map(b => `${b.cat} ₹${inr(b.spent)} of ₹${inr(b.limit)}`).join(', ') + '.');
   else if (force) { const b = bs.list.find(x => x.cat === $('budCat')?.value); if (b) toast(`${b.cat}: ₹${inr(b.spent)} of ₹${inr(b.limit)} used in ${bs.label}.`); }
   budgetWarned = key;
@@ -1801,7 +1983,6 @@ $('msgs').addEventListener('click', e => { const b = e.target.closest('[data-act
   snapshot(); const msg = A.run(a); if (a.type !== 'open_page') a.done = true; save(); renderChat(); if (msg) toast(msg); budgetPopup(); });
 
 /* ===== start: sign-in screen, demo account, or the signed-in account ===== */
-function loadLocal() { try { const s = JSON.parse(localStorage.getItem(localKey())); if (s && s.txns) return {...EMPTY(), ...s}; } catch(e) {} return EMPTY(); }
 function setMode(m) { mode = m; try { m ? localStorage.setItem('moneytrail-mode', m) : localStorage.removeItem('moneytrail-mode'); } catch(e) {} }
 async function enterAccount(firstSignInState = null) {
   setMode('account'); db = null; S = firstSignInState?.txns ? {...EMPTY(), ...firstSignInState} : EMPTY(); undoStack = []; undoState();
@@ -1816,9 +1997,10 @@ async function enterAccount(firstSignInState = null) {
   location.hash = S.txns.length ? 'start' : 'connect'; route();
 }
 async function enterDemo(to) {
+  stopSimulationPlayback(); simState = null; try { localStorage.removeItem('moneytrail-demo-sim'); } catch(e) {}
   setMode('demo'); db = null; undoStack = []; undoState();
   S = loadLocal();
-  if (!S.txns.length) { importStatement(SAMPLE_STMT, 'hdfc_savings_sample.csv', 'HDFC Bank'); importAis(SAMPLE_AIS, 'ais_sample.csv'); S.links = {'HDFC Bank': {demo: true, since: today(), synced: today()}}; await categorise(); save(); }
+  if (!S.txns.length || !S.files?.includes('simulated_year.csv')) await loadDemoLedger();
   location.hash = typeof to === 'string' && to ? to : 'start'; route(); toast('Welcome to the demo account. All data here is made up.');
 }
 async function initGoogleSignIn() {
@@ -1836,7 +2018,6 @@ async function initGoogleSignIn() {
     supabaseClient = createClient(url, anonKey);
     button.disabled = false;
     signNote.textContent = oauthError || 'Continue with Google to save your private workspace across devices, or try the demo.';
-    $('goAccount').textContent = 'Continue with Google';
     button.onclick = async () => {
       button.disabled = true;
       button.textContent = 'Connecting to Google…';
@@ -1884,10 +2065,59 @@ $('agents').addEventListener('click', async e => { const b = e.target.closest('[
   else toast('Records & Tax agent: figures recalculated from your ledger.');
   setTimeout(() => { setBusy(n, false); render('agents'); }, 600);
 });
-$('goAccount').onclick = () => { const b = $('googleButton').querySelector('button'); if (b && !b.disabled) b.click(); else toast($('signNote').textContent || 'Google sign-in is still loading. Try the demo meanwhile.'); };
 $('goDemo').onclick = enterDemo; $('goDemoTop').onclick = enterDemo;
+$('watchSim').onclick = () => startSimulation(true);
+$('simNext').onclick = () => { stopSimulationPlayback(); goSimulation(simStep(1)); }; $('simPrev').onclick = () => { stopSimulationPlayback(); goSimulation(simStep(-1)); };
+$('simDay').onclick = () => { stopSimulationPlayback(); advanceSimulation('day'); }; $('simWeek').onclick = () => { stopSimulationPlayback(); advanceSimulation('week'); }; $('simMonth').onclick = () => { stopSimulationPlayback(); advanceSimulation('month'); };
+$('simSkip').onclick = () => { stopSimulationPlayback(); goSimulation('2027-03-31'); };
+$('simExit').onclick = exitSimulation;
+$('simPlay').onclick = () => playSimulation();
 document.querySelectorAll('[data-scroll]').forEach(b => b.onclick = () => $(b.dataset.scroll).scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}));
-$('signout').onclick = async () => { clearTimeout(saveT); const cloud = mode === 'account' && supabaseClient; if (cloud) await supabaseClient.auth.signOut(); setMode(null); if (googleUser) { googleUser = null; userName = ''; try { localStorage.removeItem('moneytrail-google-user'); } catch(e) {} } db = null; uid = null; S = EMPTY(); undoStack = []; undoState(); $('drawer').classList.remove('open'); location.hash = 'signin'; route(); toast('Workspace closed.'); };
+$('signout').onclick = async () => { clearTimeout(saveT); stopSimulationPlayback(); simState = null; const cloud = mode === 'account' && supabaseClient; if (cloud) await supabaseClient.auth.signOut(); setMode(null); if (googleUser) { googleUser = null; userName = ''; try { localStorage.removeItem('moneytrail-google-user'); } catch(e) {} } db = null; uid = null; S = EMPTY(); undoStack = []; undoState(); $('drawer').classList.remove('open'); location.hash = 'signin'; route(); toast('Workspace closed.'); };
+
+/* ===== Plan and subscription (demo checkout) ===== */
+// shortcut: the plan lives in the user's own saved state and payment is only demonstrated. A real launch needs a server
+// that creates the Razorpay order with a private key and marks the plan paid only after verifying Razorpay's signature.
+const PLANS = {
+  free: {name:'Free', price:'₹0', per:'forever', has:['Upload bank statements (CSV)','Auto-sorted spending and monthly limits','Month-by-month view and alerts','Fixby: 20 questions a month']},
+  pro: {name:'Pro', price:'₹999', per:'a year, GST included', has:['Everything in Free','Income tax: both regimes compared, AIS check, deductions found, filing checklist','Bank linking through an Account Aggregator, when available','Fixby: unlimited questions, with web search','Priority help at filing time']}};
+const PAY = {upi:['UPI','Google Pay, PhonePe, Paytm, BHIM or any UPI app'], card:['Debit or credit card','Visa, Mastercard, RuPay'], netbanking:['Net banking','All major Indian banks']};
+const planOf = () => S.plan?.id === 'pro' ? 'pro' : 'free';
+const dateIN = ms => new Date(ms).toLocaleDateString('en-IN', {day:'numeric', month:'short', year:'numeric'});
+function planLabels() {
+  const pro = planOf() === 'pro';
+  $('planBtn').innerHTML = (pro ? '<b>Pro</b>' : 'Free') + '<span class="pl">&nbsp;plan</span>';
+  $('planLine').textContent = pro ? `You are on Pro (demo) until ${dateIN(S.plan.since + 365*864e5)}.` : 'You are on the Free plan. Upgrade to Pro for ₹999 a year.';
+}
+function planView(step = 'plans', method = 'upi') {
+  const cur = planOf(), b = $('planBody'), net = 999 / 1.18;
+  const demoNote = '<p class="small mute" style="margin:12px 0 0">Demo only: no real payment is made and no money is taken. Features are not locked in this demo.</p>';
+  if (step === 'plans') b.innerHTML = `<p class="mute" style="margin:8px 0 0">${cur === 'pro' ? `You are on <b>Pro</b> (demo) since ${dateIN(S.plan.since)}, paid by ${esc(PAY[S.plan.method]?.[0] || 'UPI')}. It renews on ${dateIN(S.plan.since + 365*864e5)}.` : 'You are on the <b>Free</b> plan.'}</p>
+    <div class="plans">${Object.entries(PLANS).map(([id, p]) => `<div class="${id === cur ? 'cur' : ''}"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${p.name}</h3>${id === cur ? '<span class="pill ok">Current plan</span>' : ''}</div>
+      <p class="price">${p.price}</p><p class="small mute" style="margin:0">${p.per}</p><ul class="small">${p.has.map(h => `<li>${h}</li>`).join('')}</ul>
+      ${id === cur ? '' : id === 'pro' ? '<button class="pri" data-pa="pay">Upgrade to Pro · ₹999/year</button>' : '<button data-pa="free">Switch to Free</button>'}</div>`).join('')}</div>${demoNote}`;
+  if (step === 'pay') b.innerHTML = `<p class="mute" style="margin:8px 0 0">Choose how you want to pay for <b>Pro, 1 year</b>.</p>
+    <fieldset class="pay" style="border:0;padding:0;margin:8px 0"><legend class="sr-only">Payment method</legend>${Object.entries(PAY).map(([k, [t, d]]) => `<label><input type="radio" name="payM" value="${k}"${k === method ? ' checked' : ''}><span><b>${t}</b><br><span class="small mute">${d}</span></span></label>`).join('')}</fieldset>
+    <div class="bill"><b>Pro plan, 1 year</b><b>₹${net.toFixed(2)}</b><b>GST (18%)</b><b>₹${(999 - net).toFixed(2)}</b><b>Total</b><b>₹999.00</b></div>
+    <p class="small mute">You never type your card number, UPI PIN or bank password into MoneyTrail. Payment is finished on the payment partner's secure page.</p>
+    <div class="row"><button data-pa="plans">Back</button><button class="pri" data-pa="checkout">Continue to secure checkout</button></div>`;
+  if (step === 'checkout') b.innerHTML = `<div class="card tint" style="margin-top:12px"><p class="eyebrow">Demo checkout</p><h3 style="margin:0 0 6px">Pay ₹999 by ${PAY[method][0]}</h3>
+    <p class="small">In the real app, the secure page of a licensed payment partner (such as Razorpay) opens here, and you pay in your own UPI app or bank page. MoneyTrail never sees your card details, UPI PIN or bank password.</p>
+    <p class="small"><b>This is a demo. No money will be taken.</b></p></div>
+    <div class="row" style="margin-top:12px"><button data-pa="pay" data-m="${method}">Back</button><button class="pri" data-pa="paid" data-m="${method}">Mark as paid (demo)</button></div>`;
+  if (step === 'free') b.innerHTML = `<p style="margin:12px 0">Switch back to the Free plan? Your data stays as it is. In the real app, Pro would stay active until the end of the year you paid for.</p>
+    <div class="row"><button data-pa="plans">Keep Pro</button><button class="pri" data-pa="downgrade">Switch to Free</button></div>`;
+  (b.querySelector('button.pri') || b.querySelector('button'))?.focus();
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-plan]')) { planView(); $('planDlg').showModal(); } });
+$('planX').onclick = () => $('planDlg').close();
+$('planBody').addEventListener('click', e => {
+  const btn = e.target.closest('[data-pa]'); if (!btn) return;
+  const a = btn.dataset.pa, m = btn.dataset.m || $('planBody').querySelector('input[name=payM]:checked')?.value || 'upi';
+  if (a === 'paid') { S.plan = {id:'pro', since: Date.now(), method: m, demo: true}; save(); planLabels(); planView(); toast('Pro plan active (demo). No money was taken.'); return; }
+  if (a === 'downgrade') { S.plan = {id:'free'}; save(); planLabels(); planView(); toast('You are back on the Free plan.'); return; }
+  planView(a, m);
+});
 
 if (mode) S = loadLocal();
 route();
