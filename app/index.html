@@ -908,7 +908,7 @@ function records(fy) {
   const sumBy = (list, key, sign=1) => list.reduce((m, t) => { const k = key(t); (m[k] ||= {total:0, n:0}); m[k].total += sign*t.amount; m[k].n++; return m; }, {});
   const income = sumBy(rows.filter(t => t.tag?.startsWith('income:')), t => t.tag.split(':')[1]);
   const ded = sumBy(rows.filter(t => t.tag?.startsWith('deduction:')), t => t.tag.split(':')[1], -1);
-  const spend = sumBy(rows.filter(t => t.amount < 0 && t.cat !== 'Card payment' && t.cat !== 'Transfers'), t => t.cat, -1);
+  const spend = sumBy(rows.filter(isSpending), t => t.cat, -1);
   const P = S.profile || {}, aisRows = S.ais.filter(x => x.fy === fy), ais = {};
   aisRows.forEach(x => ais[x.type] = (ais[x.type]||0) + x.amount);
   const lastDate = type => aisRows.filter(x => x.type === type && x.date).map(x => x.date).sort().pop();
@@ -1121,23 +1121,50 @@ function notifications(R) {
   if (R.ca) out.push({k:'See a CA', b:'Your income is above ₹50 lakh, which needs surcharge rules not covered yet.'});
   return out;
 }
-function search({query = '', category = null, date_from = null, date_to = null} = {}) {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  return S.txns.filter(t => (!date_from || t.date >= date_from) && (!date_to || t.date <= date_to) && (!category || t.cat === category)
-    && (!words.length || words.some(w => t.desc.toLowerCase().includes(w) || (t.cat||'').toLowerCase().includes(w))))
+const isSpending = t => t.amount < 0 && t.cat !== 'Card payment' && t.cat !== 'Transfers';
+// any = [{query, category}, …] for "food and rent"; spending = leave out income, own transfers and card bills
+function search({query = '', category = null, any = null, date_from = null, date_to = null, spending = false} = {}) {
+  const parts = (any || [{query, category}]).map(p => ({cat: p.category, words: (p.query || '').toLowerCase().split(/\s+/).filter(Boolean)}));
+  return S.txns.filter(t => (!date_from || t.date >= date_from) && (!date_to || t.date <= date_to) && (!spending || isSpending(t))
+    && parts.some(p => (!p.cat || t.cat === p.cat) && p.words.every(w => t.desc.toLowerCase().includes(w) || (t.cat||'').toLowerCase().includes(w))))
     .sort((a,b) => a.date < b.date ? -1 : 1);
 }
-function ruleQuery(q) {  // used when the AI is not available
-  const f = {query:'', category:null, date_from:null, date_to:null}, stop = new Set('what did i pay paid the in on for to my how much show me spend spent a an of find when last all payments payment kitna kya mera hai'.split(' '));
-  for (let w of q.toLowerCase().split(/\s+/)) {
-    w = w.replace(/[?.,!"']/g, ''); if (!w) continue;
-    const mi = MONTHS.findIndex(m => m === w || m.slice(0,3) === w);
-    if (mi >= 0) { const m = mi+1, ty = +today().slice(0,4), y = m <= +today().slice(5,7) ? ty : ty - 1;
-      f.date_from = `${y}-${String(m).padStart(2,'0')}-01`; f.date_to = fromDay(dayN(m === 12 ? `${y+1}-01-01` : `${y}-${String(m+1).padStart(2,'0')}-01`) - 1); }
-    else if (CATS.some(c => c.toLowerCase() === w)) f.category = CATS.find(c => c.toLowerCase() === w);
-    else if (!stop.has(w) && !/^\d+$/.test(w)) f.query += (f.query ? ' ' : '') + (w.endsWith('s') && w.length > 4 ? w.slice(0,-1) : w);
-  }
-  return f;
+// Words that never name a payee. A missing one makes a question find nothing, so tests/exam asks everyday questions.
+const FILLER = new Set(`what whats which who where when how much many did do does have has had been was were is are am be will i ive my me mine we our the a an of on in at for to from with by per each every
+  money rupees rupee rs inr amount sum total totally overall altogether all any so far till until now date pay paid paying payment payments payee spend spent spending expense expenses cost costs transaction transactions
+  purchase purchases buy bought show find list give tell please can could you this last past month months year years week weeks day days today yesterday biggest largest highest most top single
+  kitna kitne kitni kya mera mere meri maine hai tha kharcha kharch kiya kiye pe par mein ka ki ke ko`.split(/\s+/));
+const GENERIC = new Set('bill premium fee fees charge charges membership subscription recharge'.split(' ')); // "electricity bill" means electricity
+function datesIn(l) {
+  const now = today(), y = +now.slice(0,4), m = +now.slice(5,7), first = (y, m) => fromDay(dayN(`${y + Math.floor((m-1)/12)}-${String((m-1+120)%12+1).padStart(2,'0')}-01`)), end = (y, m) => fromDay(dayN(first(y, m+1)) - 1);
+  const fy = l.match(/\b(20\d\d) ?[-–] ?\d\d\b/), year = +(l.match(/\b(?:19|20)\d\d\b/) || [])[0], ago = l.match(/\b(?:last|past) (?:(\d+) )?(day|week|month)s?\b/);
+  const months = l.split(/[^a-z]+/).map(w => MONTHS.findIndex(m => m === w || m.slice(0,3) === w) + 1).filter(Boolean);
+  if (months.length) { const r = months.map(k => [year || (k <= m ? y : y-1), k]).sort((a,b) => a[0]-b[0] || a[1]-b[1]); return [first(...r[0]), end(...r.at(-1))]; }
+  if (fy) return [`${fy[1]}-04-01`, `${+fy[1]+1}-03-31`];
+  if (year) return [`${year}-01-01`, `${year}-12-31`];
+  if (/\bthis month\b/.test(l)) return [first(y, m), now];
+  if (ago && ago[2] === 'month' && !ago[1]) return [first(y, m-1), end(y, m-1)];
+  if (ago) return [fromDay(dayN(now) - Math.round((+ago[1] || 1) * {day:1, week:7, month:30.4}[ago[2]])), now];
+  if (/\bthis week\b/.test(l)) return [fromDay(dayN(now) - 7), now];
+  if (/\btoday\b/.test(l)) return [now, now];
+  if (/\byesterday\b/.test(l)) return [fromDay(dayN(now) - 1), fromDay(dayN(now) - 1)];
+  if (/\b(this|last) year\b/.test(l)) { const k = /last year/.test(l) ? y-1 : y; return [`${k}-01-01`, `${k}-12-31`]; }
+  return [null, null];
+}
+function ruleQuery(q) {  // turns a question into a search of the user's own payments
+  const l = q.toLowerCase().replace(/[?.!"'’]/g, '').replace(/\b(tax|financial) year\b/g, ' '), [date_from, date_to] = datesIn(l);
+  const any = l.split(/,|&|\b(?:and|or|aur)\b/).map(part => {
+    let category = null, words = [];
+    for (const w of part.split(/\s+/)) {
+      const cat = CATS.find(c => c.toLowerCase() === w);
+      if (cat) { if (category) words.push(category.toLowerCase()); category = cat; } // "health insurance": Insurance lines that say health
+      else if (w && !FILLER.has(w) && !/^[\d–-]+$/.test(w) && !MONTHS.some(m => m === w || m.slice(0,3) === w)) words.push(w.endsWith('s') && w.length > 4 ? w.slice(0,-1) : w);
+    }
+    const named = words.filter(w => !GENERIC.has(w)); if (named.length || category) words = named;
+    return {query: words.join(' '), category};
+  }).filter(p => p.query || p.category);
+  const about = /\b(spen[dt]\w*|pay\w*|paid|expenses?|costs?|purchases?|bought|kharch\w*)\b/.test(l) && (date_from || /\b(how much|total|biggest|largest|highest|most|show|list|kitn\w)\b/.test(l));
+  return {any: any.length ? any : null, date_from, date_to, spending: !any.length && !!about};
 }
 function pack(R) {
   const T = R.nw, H = taxHeadline(R), p = S.profile || {}, items = taxItems(R.fy).filter(i => i.status === 'review'), row = (k, v) => `  ${k.padEnd(34)} ₹${inr(v, Number.isInteger(v) ? 0 : 2).padStart(12)}`;
@@ -1213,8 +1240,9 @@ async function webSearch(query) {
 const TOOLS = () => [
   {name:'get_overview', description:'Totals for this tax year: income, spending, tax estimate, refund or balance due, number of transactions, and the current notifications.', inputSchema:{type:'object', properties:{}},
     execute: () => { const R = records(fyOf(today())); return {today: today(), tax_year: R.fy, income: R.income, total_spent: Math.round(Object.values(R.spend).reduce((s,v)=>s+v.total,0)), demo_data: R.demo, label: R.demo ? DEMO_LABEL : 'Estimate', tax_status: R.status, needs_review: R.needs, headline: taxHeadline(R).title, tax_new_regime: R.nw.total, tax_old_regime: R.od.total, tds_full_year: Math.round(R.tds), balance_due: R.due, refund: R.refund, transactions: S.txns.length, accounts: S.banks, notifications: notifications(R).map(n => n.k + ': ' + n.b)}; }},
-  {name:'search_transactions', description:'Find transactions. query = words from the payee/description (e.g. "electrician", "swiggy"); optional category and date range YYYY-MM-DD. Returns up to 25 lines and the total.', inputSchema:{type:'object', properties:{query:{type:'string'}, category:{type:['string','null'], enum:[...CATS, null]}, date_from:{type:['string','null']}, date_to:{type:['string','null']}}},
-    execute: i => { const r = search(i || {}); return {count: r.length, total: Math.round(r.reduce((s,t)=>s+t.amount,0)*100)/100, lines: r.slice(0,25).map(t => ({date:t.date, payee:t.desc, amount:t.amount, category:t.cat, account:t.account}))}; }},
+  {name:'search_transactions', description:'Find transactions. query = words from the payee/description (e.g. "electrician", "swiggy"), all of which must match; optional category and date range YYYY-MM-DD. Returns up to 25 lines and the total.', inputSchema:{type:'object', properties:{query:{type:'string'}, category:{type:['string','null'], enum:[...CATS, null]}, date_from:{type:['string','null']}, date_to:{type:['string','null']}}},
+    execute: i => { const r = search(i || {}); const line = t => ({date:t.date, payee:t.desc, amount:t.amount, category:t.cat, account:t.account});
+      return {searched: i, count: r.length, total: Math.round(r.reduce((s,t)=>s+t.amount,0)*100)/100, largest: [...r].sort((a,b) => Math.abs(b.amount) - Math.abs(a.amount)).slice(0,3).map(line), lines: r.slice(0,25).map(line)}; }},
   {name:'get_spending', description:'Money in and out per month, and spending per category, for this tax year.', inputSchema:{type:'object', properties:{}},
     execute: () => { const R = records(fyOf(today())); return {by_month: monthly(R.fy).map(([m,v]) => ({month:m, in:Math.round(v.in), out:Math.round(v.out)})), by_category: Object.fromEntries(Object.entries(R.spend).map(([k,v]) => [k, Math.round(v.total)]))}; }},
   {name:'get_bills', description:'Bills and subscriptions found from repeating payments, with next expected date.', inputSchema:{type:'object', properties:{}}, execute: () => recurring()},
@@ -1382,17 +1410,18 @@ function offlineAnswer(q) {
     const sg = limitSuggestions().slice(0, 5); sg.forEach(s => pendingActions.push({type:'set_limit', category:s.category, amount:s.suggested_limit, label: ACTIONS.set_limit.label({category:s.category, amount:s.suggested_limit})}));
     return sg.length ? 'Suggested monthly limits from your average spending (about 15% room). Click one to set it:\n' + sg.map(s => `- ${s.category}: average ₹${inr(s.average_per_month)} a month → limit ₹${inr(s.suggested_limit)}`).join('\n') : 'Add a statement first, then I can suggest limits.';
   }
-  if (/bill|subscri/.test(l)) return 'Your repeating payments:\n' + recurring().map(r => `- ${r.payee}: ₹${inr(r.amount)}, next around ${r.next}`).join('\n');
-  const lib = kbSearch(q, 1)[0], f = ruleQuery(q), r = search(f);
+  const past = /\b(did|have) i\b.*\b(pay|paid|spend|spent)\b/.test(l); // about their own payments, even when nothing matches
+  if (/bill|subscri/.test(l) && !past) return 'Your repeating payments:\n' + recurring().map(r => `- ${r.payee}: ₹${inr(r.amount)}, next around ${r.next}`).join('\n');
+  const lib = kbSearch(q, 1)[0], f = ruleQuery(q), r = f.any || f.date_from || f.spending ? search(f) : [];
   // a question about the user's own payments ("how much did I spend on Swiggy") answers from their records, not the library
-  if (lib && !(r.length && /\b(i|my|me|spend|spent|pay|paid)\b/.test(l)) && /^(what|how|why|explain|define|meaning|is it|should)|kya|matlab|samjha/.test(l)) { pendingSources.push({url: lib.url, title: 'MoneyTrail library: ' + lib.title, lib: true}); return `**${lib.title}**\n${lib.text}`; }
-  if (!r.length) return lib ? `**${lib.title}**\n${lib.text}` + (pendingSources.push({url: lib.url, title: 'MoneyTrail library: ' + lib.title, lib: true}), '') : "I couldn't find matching payments. Try a payee name as it appears on your statement, like \"swiggy\" or \"rent\".";
+  if (lib && !past && !(r.length && /\b(i|my|me|spend|spent|pay|paid)\b/.test(l)) && /^(what|how|why|explain|define|meaning|is it|should)|kya|matlab|samjha/.test(l)) { pendingSources.push({url: lib.url, title: 'MoneyTrail library: ' + lib.title, lib: true}); return `**${lib.title}**\n${lib.text}`; }
+  if (!r.length) return lib && !past ? `**${lib.title}**\n${lib.text}` + (pendingSources.push({url: lib.url, title: 'MoneyTrail library: ' + lib.title, lib: true}), '') : "I couldn't find matching payments. Try a payee name as it appears on your statement, like \"swiggy\" or \"rent\".";
   return `I found **${r.length} payment${r.length > 1 ? 's' : ''}**, total **₹${inr(r.reduce((s,t)=>s+t.amount,0),2)}**:\n` + r.slice(0,10).map(t => `- ${t.date} · ${t.desc} · ₹${inr(t.amount,2)}`).join('\n') + (r.length > 10 ? `\n…and ${r.length - 10} more.` : '');
 }
 
 function agentContextFor(q) {
   const l = q.toLowerCase().replace(/\b(tell|show|give|let) me( know)?\b|union budget/g, ' ');
-  if (!/\b(i|me|my|mine|our|ours|account|spend|spent|payment|transaction|bill|budget|limit|tax estimate|refund)\b/.test(l)) return null;
+  if (!/\b(i|me|my|mine|our|ours|account|spend|spent|payment|transaction|bill|budget|limit|tax estimate|refund|mera|mere|meri|maine|kharcha?)\b/.test(l)) return null;
   // "what is the 80C limit" or "latest budget" is a public question, not one about these records
   if (/^(what|when|who)('s| is| are| was)\b|\b(latest|current|announced)\b/.test(l) && !/\b(i|me|my|mine|our|ours)\b/.test(l)) return null;
   const available = Object.fromEntries(TOOLS().map(t => [t.name, t])), context = {};
@@ -1401,7 +1430,10 @@ function agentContextFor(q) {
   context.demo_data = mode === 'demo';
   context.workflow = {statements:S.files.length, transactions:S.txns.length, unclear_lines:S.unclear.length, tax_status:result.status, tax_year:result.fy};
   if (/tax|itr|refund|tds|deduction|ais|income tax|filing/.test(l)) { add('get_tax'); if (/ais|deduction|payment|mismatch|check/.test(l)) add('get_tax_items'); if (/itr|file|return|filing/.test(l)) add('get_filing_review'); }
-  if (/spend|spent|pay|paid|payment|transaction|merchant|payee|cost|purchase/.test(l)) add('search_transactions', ruleQuery(q));
+  if (/spend|spent|pay|paid|payment|transaction|merchant|payee|cost|purchase|expense|bought|kharch/.test(l)) {
+    const f = ruleQuery(q); add('search_transactions', f);
+    if (f.spending || !context.search_transactions?.count) add('get_spending'); // month and category totals, so nothing has to be added up
+  }
   if (/bill|subscri|recurring|netflix|spotify|autopay/.test(l)) add('get_bills');
   if (/budget|limit|category|categor/.test(l)) add('get_limits');
   if (!Object.keys(context).some(k => k !== 'workflow' && k !== 'demo_data')) add('get_overview');
