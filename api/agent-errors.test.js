@@ -36,7 +36,7 @@ test('a LiteRouter setup notice is an error, not an answer', async () => {
 
 const withKeys = async (keys, fetchStub, run) => {
   const realFetch = global.fetch, old = {...process.env};
-  delete process.env.LITEROUTER_API_KEY; delete process.env.LITEROUTER_API_KEY_2; delete process.env.AI_GATEWAY_API_KEY;
+  delete process.env.LITEROUTER_API_KEY; delete process.env.LITEROUTER_API_KEY_2; delete process.env.LITEROUTER_API_KEY_3; delete process.env.AI_GATEWAY_API_KEY;
   Object.assign(process.env, keys); global.fetch = fetchStub;
   try { return await run(); } finally { global.fetch = realFetch; process.env = old; }
 };
@@ -71,5 +71,17 @@ test('the chat uses key 1 and Categorise key 2; each is the other\'s backup', as
     assert.equal((await ask(run, body, [])).body.key, number[first]); assert.deepEqual(used, [first]);
     assert.equal((await ask(run, body, [first])).body.key, number[second]); assert.deepEqual(used, [first, second]);
     assert.equal((await ask(run, body, ['one', 'two'])).code, 502);
+  }
+});
+
+test('Mistral answers on key 3 when DeepSeek is down', async () => {
+  const stub = async (url, o) => JSON.parse(o.body).model.startsWith('deepseek') ? {ok:false, status:503, json: async () => ({})}
+    : answer(`{"results":[{"category":"Food","confidence":0.9}],"seen":"${o.headers.Authorization}"}`);
+  for (const [run, body] of [[handler, {question:'What is PPF?'}], [categorise, {items:[{description:'x cafe', direction:'out'}], categories:['Food','Other']}]]) {
+    const three = reply(), none = reply();
+    await withKeys({LITEROUTER_API_KEY:'one', LITEROUTER_API_KEY_2:'two', LITEROUTER_API_KEY_3:'three'}, stub, () => run({method:'POST', body}, three));
+    assert.deepEqual([three.body.by, three.body.key], ['Mistral', 3]);
+    await withKeys({LITEROUTER_API_KEY:'one', LITEROUTER_API_KEY_2:'two'}, stub, () => run({method:'POST', body}, none));
+    assert.deepEqual([none.body.by, none.body.key], ['Mistral', 1]);
   }
 });
