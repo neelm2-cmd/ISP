@@ -97,3 +97,11 @@ test('Groq answers when LiteRouter is down, with its page links and without its 
   assert.deepEqual(chat.body, {answer:'It is 6.00%.', sources:[{url:'https://www.rbi.org.in/x', title:'RBI'}], key:'groq', by:'GPT-OSS'});
   assert.deepEqual(sort.body, {by:'GPT-OSS', key:'groq', results:[{category:'Food', confidence:0.9}]});
 });
+
+test('a failed chat names what each AI replied, never the key, and pasted spaces are ignored', async () => {
+  const res = reply(), sent = [];
+  const stub = async (url, o) => { sent.push(o.headers.Authorization); return {ok:false, status: url.includes('groq') ? 401 : 429, json: async () => ({})}; };
+  await withKeys({LITEROUTER_API_KEY:' one ', GROQ_API_KEY:'g\n'}, stub, () => handler({method:'POST', body:{question:'What is PPF?'}}, res));
+  assert.deepEqual(res.body.tried, ['DeepSeek 1: 429', 'Mistral 1: 429', 'GPT-OSS groq: 401']);
+  assert.deepEqual(sent, ['Bearer one', 'Bearer one', 'Bearer g']);
+});
