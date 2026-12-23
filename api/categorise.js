@@ -19,8 +19,7 @@ async function suggest({url, key, model}, items, categories) {
 
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({error:'POST required'});
-  // Key 2 belongs to Categorise, so sorting doesn't slow the chat; the chat's key 1 is the backup.
-  const order = tries(2, 1);
+  const order = tries('sort');
   if (!order.length) return res.status(503).json({error:'No category model configured'});
   const {items, categories} = req.body || {};
   if (!Array.isArray(items) || !items.length || items.length > 80 ||
