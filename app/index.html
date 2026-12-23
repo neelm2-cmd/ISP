@@ -443,8 +443,8 @@ main .scene:has(.acc3d)::after{background:linear-gradient(90deg,rgba(11,10,36,.8
       </div>
       <div class="card">
         <h3>Upload a statement</h3>
-        <p class="small"><label><input type="checkbox" id="jevOpt"> Use AI for unclear categories (Jev or a backup)</label></p>
-        <p class="small mute">When enabled, a shortened merchant description and payment direction are sent to Jev (through Vercel) or, if Jev is unavailable, to DeepSeek (through LiteRouter). Free services may use what they receive, so use demo data.</p>
+        <p class="small"><label><input type="checkbox" id="aiSortOpt"> Use AI for unclear categories (DeepSeek)</label></p>
+        <p class="small mute">When enabled, a shortened merchant description and payment direction are sent to DeepSeek (through LiteRouter). Free services may use what they receive, so use demo data.</p>
         <p class="small mute">Add a CSV from your bank (HDFC, SBI, ICICI, Axis and most others). Entries already saved are skipped, so nothing is counted twice.</p>
         <div class="row"><label class="small">Bank <select id="stmtBank" aria-label="Which bank is this statement from?"></select></label>
           <label class="btn">Choose CSV file<input type="file" id="fStmt" accept=".csv,text/csv" multiple></label></div>
@@ -789,11 +789,11 @@ async function categorise() {
   return {byRule, byLearn, byAI, other: fresh.filter(t => t.cat === 'Other').length};
 }
 async function askClaudeForCategories(items) {
-  if ($('jevOpt').checked) {
+  if ($('aiSortOpt').checked) {
     const batch = items.slice(0,80);
     try {
       setBusy(2, true);
-      const r = await fetch('/api/jev.js',{method:'POST',headers:{'Content-Type':'application/json'},
+      const r = await fetch('/api/categorise.js',{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({items: batch.map(i => ({description: merchantKey(i.eg).slice(0,80), direction: i.amt > 0 ? 'in' : 'out'})), categories: CATS})});
       if (!r.ok) throw new Error('unavailable');
       const {by, results} = await r.json();
@@ -1554,7 +1554,7 @@ function render(v) {
         [['files read', S.files.length], ['transactions', S.txns.length], ['unreadable lines', S.unclear.length]],
         [...S.banks.map(b => `${esc(b)}: ${S.txns.filter(t => t.account === b).length} transactions${S.links?.[b]?.demo ? ' (demo link)' : ''}`), ...(S.ais.length ? [`AIS: ${S.ais.length} entries`] : []), ...S.unclear.slice(0, 2).map(u => `Could not read in ${esc(u.file)}: ${esc((u.raw || "").slice(0, 50))}`)].slice(0, 4),
         '<a class="btn" href="#connect">Add a statement</a>'),
-      card(2, 'Categorise agent', $('jevOpt')?.checked ? 'Rules + AI (Jev or a backup)' : 'Rules · AI only if you turn it on', 'Sorts every payment with 100+ merchant rules and your own fixes. AI suggests only the leftovers, with how sure it is; unclear ones are marked Check for you.',
+      card(2, 'Categorise agent', $('aiSortOpt')?.checked ? 'Rules + AI (DeepSeek)' : 'Rules · AI only if you turn it on', 'Sorts every payment with 100+ merchant rules and your own fixes. AI suggests only the leftovers, with how sure it is; unclear ones are marked Check for you.',
         [['by rules', by('rule')], ['by AI', by('ai')], ['need your check', by('check')]],
         [...top.map(([c, x]) => `${esc(c)}: ₹${inr(x.total)}`), ...S.txns.filter(t => t.by === 'check').slice(0, 2).map(t => `Check: ${esc(t.desc.slice(0, 40))} · ${esc(t.why || '')}`)],
         '<button data-run="2">Run again on unclear lines</button> <a class="btn" href="#money">Review</a>'),

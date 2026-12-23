@@ -9,7 +9,7 @@ test('agent failures get a short reason for the app', () => {
   assert.equal(failureReason({name:'GatewayInternalServerError', statusCode:500, message:'oops'}), 'error');
 });
 
-const handler = require('./agent.js');
+const handler = require('./agent.js'), categorise = require('./categorise.js');
 const call = async (body, reply) => {
   const sent = [], res = {setHeader() {}, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; }};
   const realFetch = global.fetch, realKey = process.env.LITEROUTER_API_KEY;
@@ -50,25 +50,26 @@ test('passwords, OTPs and card numbers are refused; safety questions are not', a
     assert.equal(handler.hasSecret(q), false, q);
 });
 
-test('categories: DeepSeek takes over when Jev fails', async () => {
-  const jev = require('./jev.js');
-  const stub = async url => url.includes('ai-gateway') ? {ok:false, status:403} : answer('{"results":[{"category":"Food","confidence":0.9},{"category":"Nonsense","confidence":1}]}');
-  await withKeys({AI_GATEWAY_API_KEY:'a', LITEROUTER_API_KEY:'b'}, stub, async () => {
+test('categories outside the list are dropped, never guessed', async () => {
+  const stub = async () => answer('{"results":[{"category":"Food","confidence":0.9},{"category":"Nonsense","confidence":1}]}');
+  await withKeys({LITEROUTER_API_KEY:'a'}, stub, async () => {
     const res = reply();
-    await jev({method:'POST', body:{items:[{description:'x cafe', direction:'out'}, {description:'y', direction:'out'}], categories:['Food','Other']}}, res);
+    await categorise({method:'POST', body:{items:[{description:'x cafe', direction:'out'}, {description:'y', direction:'out'}], categories:['Food','Other']}}, res);
     assert.deepEqual(res.body, {by:'DeepSeek', key:1, results:[{category:'Food', confidence:0.9}, null]});
   });
 });
 
-test('the second LiteRouter key answers only when the first fails', async () => {
-  const jev = require('./jev.js'), used = [];
+test('the chat uses key 1 and Categorise key 2; each is the other\'s backup', async () => {
+  const used = [];
   const stub = failing => async (url, o) => { const key = o.headers.Authorization.slice(7); used.push(key);
     return failing.includes(key) ? {ok:false, status:429, json: async () => ({error:{message:'Rate limit exceeded'}})} : answer('{"results":[{"category":"Food","confidence":0.9}]}'); };
   const ask = async (run, body, failing) => { const res = reply(); used.length = 0;
     await withKeys({LITEROUTER_API_KEY:'one', LITEROUTER_API_KEY_2:'two'}, stub(failing), () => run({method:'POST', body}, res)); return res; };
-  for (const [run, body] of [[handler, {question:'What is PPF?'}], [jev, {items:[{description:'x cafe', direction:'out'}], categories:['Food','Other']}]]) {
-    assert.equal((await ask(run, body, [])).body.key, 1); assert.deepEqual(used, ['one']);
-    assert.equal((await ask(run, body, ['one'])).body.key, 2); assert.deepEqual(used, ['one', 'two']);
+  const sort = {items:[{description:'x cafe', direction:'out'}], categories:['Food','Other']};
+  for (const [run, body, first, second] of [[handler, {question:'What is PPF?'}, 'one', 'two'], [categorise, sort, 'two', 'one']]) {
+    const number = {one:1, two:2};
+    assert.equal((await ask(run, body, [])).body.key, number[first]); assert.deepEqual(used, [first]);
+    assert.equal((await ask(run, body, [first])).body.key, number[second]); assert.deepEqual(used, [first, second]);
     assert.equal((await ask(run, body, ['one', 'two'])).code, 502);
   }
 });
