@@ -36,7 +36,7 @@ test('a LiteRouter setup notice is an error, not an answer', async () => {
 
 const withKeys = async (keys, fetchStub, run) => {
   const realFetch = global.fetch, old = {...process.env};
-  delete process.env.LITEROUTER_API_KEY; delete process.env.LITEROUTER_API_KEY_2; delete process.env.LITEROUTER_API_KEY_3; delete process.env.AI_GATEWAY_API_KEY;
+  delete process.env.LITEROUTER_API_KEY; delete process.env.LITEROUTER_API_KEY_2; delete process.env.LITEROUTER_API_KEY_3; delete process.env.GROQ_API_KEY; delete process.env.AI_GATEWAY_API_KEY;
   Object.assign(process.env, keys); global.fetch = fetchStub;
   try { return await run(); } finally { global.fetch = realFetch; process.env = old; }
 };
@@ -84,4 +84,16 @@ test('Mistral answers on key 3 when DeepSeek is down', async () => {
     await withKeys({LITEROUTER_API_KEY:'one', LITEROUTER_API_KEY_2:'two'}, stub, () => run({method:'POST', body}, none));
     assert.deepEqual([none.body.by, none.body.key], ['Mistral', 1]);
   }
+});
+
+test('Groq answers when LiteRouter is down, with its page links and without its source marks', async () => {
+  const stub = async (url, o) => { if (url.includes('literouter')) throw new TypeError('fetch failed');
+    assert.equal(o.headers.Authorization, 'Bearer g');
+    const isSort = o.body.includes('You sort Indian bank'), opened = title => ({name:'browser.open', search_results:{results:[{title, url:'https://www.rbi.org.in/x'}]}});
+    return {ok:true, status:200, json: async () => ({choices:[{message:{content: isSort ? '{"results":[{"category":"Food","confidence":0.9}]}' : 'It is 6.00%【1†L18-L20】.', executed_tools: [opened('RBI - viewing lines [0 - 9] of 9'), opened('RBI again')]}}]})}; };
+  const chat = reply(), sort = reply(), keys = {LITEROUTER_API_KEY:'one', LITEROUTER_API_KEY_2:'two', GROQ_API_KEY:'g'};
+  await withKeys(keys, stub, () => handler({method:'POST', body:{question:'What is the repo rate?'}}, chat));
+  await withKeys(keys, stub, () => categorise({method:'POST', body:{items:[{description:'x cafe', direction:'out'}], categories:['Food','Other']}}, sort));
+  assert.deepEqual(chat.body, {answer:'It is 6.00%.', sources:[{url:'https://www.rbi.org.in/x', title:'RBI'}], key:'groq', by:'GPT-OSS'});
+  assert.deepEqual(sort.body, {by:'GPT-OSS', key:'groq', results:[{category:'Food', confidence:0.9}]});
 });
