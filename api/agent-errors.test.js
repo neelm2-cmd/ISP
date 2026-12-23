@@ -105,3 +105,12 @@ test('a failed chat names what each AI replied, never the key, and pasted spaces
   assert.deepEqual(res.body.tried, ['DeepSeek 1: 429', 'Mistral 1: 429', 'GPT-OSS groq: 401']);
   assert.deepEqual(sent, ['Bearer one', 'Bearer one', 'Bearer g']);
 });
+
+test('Categorise asks Groq first, then DeepSeek; the chat asks DeepSeek first', async () => {
+  const keys = {LITEROUTER_API_KEY:'one', LITEROUTER_API_KEY_2:'two', GROQ_API_KEY:'g'}, sort = {items:[{description:'x cafe', direction:'out'}], categories:['Food','Other']};
+  const stub = groqWorks => async url => url.includes('groq') && !groqWorks ? {ok:false, status:429, json: async () => ({})} : answer('{"results":[{"category":"Food","confidence":0.9}]}');
+  const ask = async (run, body, groqWorks) => { const res = reply(); await withKeys(keys, stub(groqWorks), () => run({method:'POST', body}, res)); return [res.body.by, res.body.key]; };
+  assert.deepEqual(await ask(categorise, sort, true), ['GPT-OSS', 'groq']);
+  assert.deepEqual(await ask(categorise, sort, false), ['DeepSeek', 2]);
+  assert.deepEqual(await ask(handler, {question:'What is PPF?'}, true), ['DeepSeek', 1]);
+});
