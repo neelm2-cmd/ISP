@@ -34,9 +34,9 @@ async function chat({url, key, model, ms}, items, categories) {
 }
 
 function models() {
-  const list = [], {AI_GATEWAY_API_KEY: gateway, LITEROUTER_API_KEY: router} = process.env;
+  const list = [], {AI_GATEWAY_API_KEY: gateway, LITEROUTER_API_KEY: router, LITEROUTER_API_KEY_2: backup} = process.env;
   if (gateway) list.push({by:'Jev', run:(items, categories) => Promise.all(items.map(i => jev(i, categories)))});
-  if (router) list.push({by:'DeepSeek', run:(items, categories) => chat({url:'https://api.literouter.com/v1/chat/completions', key:router, model:process.env.LITEROUTER_MODEL || 'deepseek-v4.1-flash:free', ms:20000}, items, categories)});
+  [router, backup].filter(Boolean).forEach((key, i) => list.push({by:'DeepSeek', key: i + 1, run:(items, categories) => chat({url:'https://api.literouter.com/v1/chat/completions', key, model:process.env.LITEROUTER_MODEL || 'deepseek-v4.1-flash:free', ms:20000}, items, categories)}));
   return list;
 }
 
@@ -50,8 +50,8 @@ module.exports = async function handler(req, res) {
       categories.length < 2 || categories.length > 80 ||
       categories.some(c=>typeof c !== 'string' || c.length > 60))
     return res.status(400).json({error:'Invalid category request'});
-  for (const {by, run} of tries) {
-    try { return res.status(200).json({by, results: await run(items, categories)}); }
+  for (const {by, key, run} of tries) {
+    try { return res.status(200).json({by, key, results: await run(items, categories)}); }
     catch (e) { console.error(by+' unavailable:', e.message); }
   }
   return res.status(502).json({error:'Category suggestion unavailable'});
