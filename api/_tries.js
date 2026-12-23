@@ -6,5 +6,5 @@ module.exports = function tries(first, second) {
   const deepseek = [first, second].map(n => ({...router, n, by:'DeepSeek', model: LITEROUTER_MODEL || 'deepseek-v4.1-flash:free'}));
   return [...deepseek, {...router, n: three ? 3 : one ? 1 : 2, by:'Mistral', model:'mistral-5-nano:free'},
     {url:'https://api.groq.com/openai/v1/chat/completions', search:'browser_search', n:'groq', by:'GPT-OSS', model:'openai/gpt-oss-120b'}]
-    .map(t => ({...t, key: keys[t.n]})).filter(t => t.key);
+    .map(t => ({...t, key: keys[t.n]?.trim()})).filter(t => t.key);
 };
