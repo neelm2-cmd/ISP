@@ -36,7 +36,7 @@ test('a LiteRouter setup notice is an error, not an answer', async () => {
 
 const withKeys = async (keys, fetchStub, run) => {
   const realFetch = global.fetch, old = {...process.env};
-  delete process.env.LITEROUTER_API_KEY; delete process.env.AI_GATEWAY_API_KEY;
+  delete process.env.LITEROUTER_API_KEY; delete process.env.LITEROUTER_API_KEY_2; delete process.env.AI_GATEWAY_API_KEY;
   Object.assign(process.env, keys); global.fetch = fetchStub;
   try { return await run(); } finally { global.fetch = realFetch; process.env = old; }
 };
@@ -56,6 +56,19 @@ test('categories: DeepSeek takes over when Jev fails', async () => {
   await withKeys({AI_GATEWAY_API_KEY:'a', LITEROUTER_API_KEY:'b'}, stub, async () => {
     const res = reply();
     await jev({method:'POST', body:{items:[{description:'x cafe', direction:'out'}, {description:'y', direction:'out'}], categories:['Food','Other']}}, res);
-    assert.deepEqual(res.body, {by:'DeepSeek', results:[{category:'Food', confidence:0.9}, null]});
+    assert.deepEqual(res.body, {by:'DeepSeek', key:1, results:[{category:'Food', confidence:0.9}, null]});
   });
+});
+
+test('the second LiteRouter key answers only when the first fails', async () => {
+  const jev = require('./jev.js'), used = [];
+  const stub = failing => async (url, o) => { const key = o.headers.Authorization.slice(7); used.push(key);
+    return failing.includes(key) ? {ok:false, status:429, json: async () => ({error:{message:'Rate limit exceeded'}})} : answer('{"results":[{"category":"Food","confidence":0.9}]}'); };
+  const ask = async (run, body, failing) => { const res = reply(); used.length = 0;
+    await withKeys({LITEROUTER_API_KEY:'one', LITEROUTER_API_KEY_2:'two'}, stub(failing), () => run({method:'POST', body}, res)); return res; };
+  for (const [run, body] of [[handler, {question:'What is PPF?'}], [jev, {items:[{description:'x cafe', direction:'out'}], categories:['Food','Other']}]]) {
+    assert.equal((await ask(run, body, [])).body.key, 1); assert.deepEqual(used, ['one']);
+    assert.equal((await ask(run, body, ['one'])).body.key, 2); assert.deepEqual(used, ['one', 'two']);
+    assert.equal((await ask(run, body, ['one', 'two'])).code, 502);
+  }
 });
