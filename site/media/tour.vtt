@@ -1,0 +1,88 @@
+WEBVTT
+
+00:00.250 --> 00:04.209
+Meet MoneyTrail: a personal-finance hub and income-tax guide,
+
+00:04.209 --> 00:06.480
+built for salaried people in India.
+
+00:07.230 --> 00:13.021
+Sign in with Google to keep your data private, or try the demo with sample data.
+
+00:13.021 --> 00:19.030
+MoneyTrail never asks for your net-banking password, OTP, UPI PIN, or card details.
+
+00:19.780 --> 00:22.708
+First, the Intake agent brings in your money.
+
+00:22.708 --> 00:26.418
+Upload your bank statement, and it reads it line by line.
+
+00:26.418 --> 00:30.322
+If a line is unclear, it shows it to you, and never guesses.
+
+00:30.322 --> 00:32.470
+Here, we use made-up sample data.
+
+00:33.220 --> 00:37.295
+The home screen shows the whole picture: money in, spending, savings,
+
+00:37.295 --> 00:38.890
+and a month-by-month chart.
+
+00:39.640 --> 00:42.847
+Every payment is sorted by the Categorise agent.
+
+00:42.847 --> 00:48.058
+Known merchants use fast rules, and only new payees go to AI for a suggestion.
+
+00:48.058 --> 00:50.730
+You can search, and change any category.
+
+00:51.480 --> 00:55.160
+Set a monthly limit, say five thousand rupees for shopping.
+
+00:55.160 --> 00:59.650
+MoneyTrail warns you at eighty percent, and alerts you when you go over.
+
+01:00.400 --> 01:06.252
+At tax time, the Records and Tax agent estimates your tax with fixed rules, not AI.
+
+01:06.252 --> 01:11.962
+It compares the new and old regimes, shows the TDS already paid and what is left,
+
+01:11.962 --> 01:17.250
+and points out possible savings, like LIC, PPF, health insurance, and rent.
+
+01:18.000 --> 01:21.815
+Fixby, the assistant, answers in English, Hindi or Hinglish.
+
+01:21.815 --> 01:25.376
+It uses your own records, a library of official sources,
+
+01:25.376 --> 01:28.110
+and web search when it needs today's facts.
+
+01:28.860 --> 01:34.569
+The Agents page shows all four agents at work: Intake, Categorise, Records and Tax,
+
+01:34.569 --> 01:35.670
+and Communicate.
+
+01:36.420 --> 01:38.790
+MoneyTrail explains and organises.
+
+01:38.790 --> 01:41.927
+It never files, pays, or moves money for you.
+
+01:41.927 --> 01:43.252
+You stay in charge.
+
+01:43.252 --> 01:46.040
+MoneyTrail: know where every rupee goes.
+
+01:46.790 --> 01:52.325
+MoneyTrail is a group project by Neel Maheshwari, Mansi Mehta, and Aum Gandhi,
+
+01:52.325 --> 01:54.170
+from Ahmedabad University.
