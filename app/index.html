@@ -224,8 +224,8 @@ main>section:not([hidden]) .card:nth-child(2){animation-delay:.06s}main>section:
 .lsec{padding:clamp(40px,6vw,80px) clamp(20px,5vw,72px)}
 .lsec h2{font-size:clamp(26px,3vw,36px);letter-spacing:-.02em;margin:6px 0 26px;max-width:640px}
 .tour{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.1fr);gap:clamp(20px,3.5vw,48px);align-items:center;padding-bottom:0}.tour h2{margin-bottom:14px}.tour p{margin:0}
-.tourv{position:relative;width:100%;max-width:max(280px,calc((100vh - 100px)*1.6));margin:auto;padding:6px;border-radius:22px;background:linear-gradient(135deg,rgba(129,140,248,.75),rgba(56,189,248,.45));box-shadow:0 30px 80px -28px rgba(79,70,229,.9)}.tourv video{display:block;width:100%;aspect-ratio:16/10;border-radius:17px;background:#0f0d2e}
-.tourv button{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);min-height:58px;padding:0 28px;border-radius:99px;font-size:17px;white-space:nowrap;box-shadow:0 14px 40px rgba(0,0,0,.55)}.tourv button[hidden]{display:none}
+.tourv{position:relative;overflow:hidden;width:100%;max-width:max(280px,calc((100vh - 100px)*1.6));margin:auto;padding:6px;border-radius:22px;background:linear-gradient(135deg,rgba(129,140,248,.75),rgba(56,189,248,.45));box-shadow:0 30px 80px -28px rgba(79,70,229,.9)}.tourv video{display:block;width:100%;aspect-ratio:16/10;border-radius:17px;background:#0f0d2e}
+.tourv button{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);min-height:58px;padding:0 28px;border-radius:99px;font-size:17px;white-space:nowrap;box-shadow:0 14px 40px rgba(0,0,0,.55)}.tourv button:before{content:"";position:absolute;inset:-100vmax}.tourv button[hidden]{display:none}
 .eyeb{font-size:12.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--acc)}
 .feat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
 .fc{border:1px solid var(--rule);border-radius:18px;padding:22px;background:var(--panel);transition:transform .2s,box-shadow .2s}
@@ -392,7 +392,7 @@ main .scene:has(.acc3d)::after{background:linear-gradient(90deg,rgba(11,10,36,.8
 <section id="v-signin" hidden>
   <div class="landing">
     <header class="lnav"><span class="logo" style="padding:0"><i>₹</i>MoneyTrail</span><span class="sp"></span>
-      <button type="button" class="lk" data-scroll="lTour">Tutorial</button><button type="button" class="lk" data-scroll="lFeat">Features</button><button type="button" class="lk" data-scroll="lHow">How it works</button><button type="button" class="lk" data-scroll="lSafe">Safety</button>
+      <button type="button" class="lk" id="lkTour">Tutorial</button><button type="button" class="lk" data-scroll="lFeat">Features</button><button type="button" class="lk" data-scroll="lHow">How it works</button><button type="button" class="lk" data-scroll="lSafe">Safety</button>
       <button type="button" id="goDemoTop">Try the demo</button></header>
     <div class="hero">
       <div class="rain" id="rain" aria-hidden="true"></div>
@@ -1956,7 +1956,7 @@ $('agents').addEventListener('click', async e => { const b = e.target.closest('[
 });
 $('goAccount').onclick = () => { const b = $('googleButton').querySelector('button'); if (b && !b.disabled) b.click(); else toast($('signNote').textContent || 'Google sign-in is still loading. Try the demo meanwhile.'); };
 $('goDemo').onclick = enterDemo; $('goDemoTop').onclick = enterDemo;
-$('goTour').onclick = $('tourPlay').onclick = () => { const v = $('tourVid'); v.scrollIntoView({block: 'center', behavior: calm() ? 'auto' : 'smooth'}); v.focus({preventScroll: true}); v.play().catch(() => {}); };
+$('goTour').onclick = $('lkTour').onclick = $('tourPlay').onclick = () => { const v = $('tourVid'); v.scrollIntoView({block: 'center', behavior: calm() ? 'auto' : 'smooth'}); v.focus({preventScroll: true}); v.play().catch(() => {}); };
 $('tourVid').onplay = () => { $('tourPlay').hidden = true; }; $('tourVid').onended = () => { $('tourPlay').hidden = false; };
 document.querySelectorAll('[data-scroll]').forEach(b => b.onclick = () => $(b.dataset.scroll).scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}));
 $('signout').onclick = async () => { clearTimeout(saveT); const cloud = mode === 'account' && supabaseClient; if (cloud) await supabaseClient.auth.signOut(); setMode(null); if (googleUser) { googleUser = null; userName = ''; try { localStorage.removeItem('moneytrail-google-user'); } catch(e) {} } db = null; uid = null; S = EMPTY(); undoStack = []; undoState(); $('drawer').classList.remove('open'); location.hash = 'signin'; route(); toast('Workspace closed.'); };
