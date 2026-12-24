@@ -40,6 +40,7 @@ header nav{display:flex;gap:4px;margin-left:auto}
 header nav a{color:var(--ink);text-decoration:none;font-size:15px;font-weight:500;padding:8px 12px;border-radius:8px}
 header nav a:hover{background:var(--soft2)}
 header .btn{min-height:42px;padding:0 16px;font-size:15px}
+@media(max-width:940px){header nav a{padding:8px 6px}}
 @media(max-width:860px){header nav{display:none}header .btn{margin-left:auto}}
 
 /* hero */
@@ -138,6 +139,14 @@ section.block{padding:clamp(56px,8vw,104px) 0}
 .safe .verb{grid-column:1/-1;margin:0;padding-top:18px;border-top:1px solid rgba(255,255,255,.12);color:#fff;font-weight:600}
 @media(max-width:900px){.safe,.safe ul{grid-template-columns:minmax(0,1fr)}}
 
+/* team */
+.team{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.team li{background:#fff;border:1px solid var(--rule);border-radius:16px;overflow:hidden}
+.team img{display:block;width:100%;height:auto;aspect-ratio:17/12;object-fit:cover}
+.team li>div{padding:20px 20px 24px}
+.team p{margin:16px 0 0;color:var(--mute);font-size:14.5px}.team p b{display:block;color:var(--ink);font-size:16px}
+@media(max-width:760px){.team{grid-template-columns:minmax(0,460px)}}
+
 /* faq */
 .faq{max-width:820px}
 details{border-bottom:1px solid var(--rule)}
@@ -191,7 +200,7 @@ footer a{color:var(--mute)}
   <div class="wrap">
     <a class="logo" href="#top" aria-label="MoneyTrail home"><i aria-hidden="true">₹</i>MoneyTrail</a>
     <nav aria-label="Main">
-      <a href="#tour">Videos</a><a href="#agents">Agents</a><a href="#how">How it works</a><a href="#safety">Safety</a><a href="#faq">FAQ</a><a href="https://github.com/neelm2-cmd/ISP" rel="noopener">GitHub</a>
+      <a href="#tour">Videos</a><a href="#agents">Agents</a><a href="#how">How it works</a><a href="#safety">Safety</a><a href="#team">Team</a><a href="#faq">FAQ</a><a href="https://github.com/neelm2-cmd/ISP" rel="noopener">GitHub</a>
     </nav>
     <a class="btn pri" href="app/">Try the demo</a>
   </div>
@@ -254,7 +263,7 @@ footer a{color:var(--mute)}
 <section class="proof" aria-label="Project facts">
   <div class="wrap">
     <ul>
-      <li><b>4</b><span>AI agents, one job each</span></li>
+      <li><b>4</b><span>agents, one job each</span></li>
       <li><b>100+</b><span>merchant rules for UPI, NEFT and cards</span></li>
       <li><b>12</b><span>tools the assistant can use</span></li>
       <li><b>0</b><span>tax numbers guessed by AI</span></li>
@@ -272,7 +281,7 @@ footer a{color:var(--mute)}
     </div>
     <div class="scene" id="agents3d" role="img" aria-label="Four glowing 3D agent cards joined by lines, with a light travelling from agent 1 to agent 4 as you scroll"></div>
     <div class="agents">
-      <article class="agent reveal" data-i="0"><div class="n">1</div><h3>Intake</h3><p>Reads bank statements and your AIS into one ledger. Lines it can't read come to you, never guessed.</p><span class="badge">AI for PDFs · rules for CSV</span></article>
+      <article class="agent reveal" data-i="0"><div class="n">1</div><h3>Intake</h3><p>Reads bank statements and your AIS into one ledger. Lines it can't read come to you, never guessed.</p><span class="badge plain">Fixed rules, no AI</span></article>
       <article class="agent reveal" data-i="1"><div class="n">2</div><h3>Categorise</h3><p>Sorts every payment with rules and AI. Anything it's unsure about is marked "Check" for you.</p><span class="badge">Rules + AI</span></article>
       <article class="agent reveal" data-i="2"><div class="n">3</div><h3>Records &amp; Tax</h3><p>Income statement, tax estimate for both regimes, AIS mismatches and deadlines.</p><span class="badge plain">Fixed code, no AI</span></article>
       <article class="agent reveal" data-i="3"><div class="n">4</div><h3>Communicate</h3><p>An assistant with tools, a finance library and web search. Sends alerts and review summaries; can't change numbers.</p><span class="badge">AI with 12 tools</span></article>
@@ -334,7 +343,7 @@ footer a{color:var(--mute)}
   <div class="wrap">
     <div class="head reveal"><div class="eyebrow">How it works</div><h2>From statement to answers in three steps.</h2></div>
     <ol class="steps">
-      <li class="reveal"><h3>Upload</h3><p>Download your bank statement (CSV or PDF) and AIS, and add them. Nothing else to set up.</p></li>
+      <li class="reveal"><h3>Upload</h3><p>Download your bank statement and AIS as CSV files, and add them. Nothing else to set up.</p></li>
       <li class="reveal"><h3>Review</h3><p>Check the few lines MoneyTrail is unsure about. Unclear lines are never guessed.</p></li>
       <li class="reveal"><h3>Understand</h3><p>See spending, bills and your tax estimate, then file and pay yourself on the official portal.</p></li>
     </ol>
@@ -352,6 +361,17 @@ footer a{color:var(--mute)}
       </ul>
       <p class="verb">MoneyTrail never asks for your net-banking password, OTP, UPI PIN, or card details.</p>
     </div>
+  </div>
+</section>
+
+<section class="block" id="team" style="padding-top:0">
+  <div class="wrap">
+    <div class="head reveal"><div class="eyebrow">Our team</div><h2>Meet the people behind MoneyTrail.</h2><p class="lede">We are three students at Ahmedabad University. This is our ISP 2026 class project, and this is what each of us did.</p></div>
+    <ul class="team">
+      <li class="reveal"><img src="site/media/team-neel.jpg" width="510" height="360" alt="Neel Maheshwari" loading="lazy"><div><h3>Neel Maheshwari</h3><span class="badge">Product and development</span><p><b>Idea and planning</b>Decided what MoneyTrail should do and planned its features.</p><p><b>Website and app</b>Built both with AI coding tools and put them online.</p></div></li>
+      <li class="reveal"><img src="site/media/team-mansi.jpg" width="565" height="398" alt="Mansi Mehta" loading="lazy"><div><h3>Mansi Mehta</h3><span class="badge">Live demo and testing</span><p><b>Live demo</b>Presents MoneyTrail and shows the app step by step.</p><p><b>Testing</b>Tried the app and its AI assistant, and reported mistakes.</p></div></li>
+      <li class="reveal"><img src="site/media/team-aum.jpg" width="678" height="478" alt="Aum Gandhi" loading="lazy"><div><h3>Aum Gandhi</h3><span class="badge">Tax and safety</span><p><b>Tax check</b>Worked out the tax figure by hand to check the app.</p><p><b>Tax research</b>Looked up tax rules, forms and ways to save tax.</p><p><b>Safety and privacy</b>Worked on how your data stays safe and what the app must never ask for.</p></div></li>
+    </ul>
   </div>
 </section>
 
